@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -183,3 +185,6 @@ private fun validJalali(s: String): Boolean {
     val max = if (m in 1..6) 31 else if (m in 7..11) 30 else if (m == 12 && isJalaliLeap(y)) 30 else if (m == 12) 29 else 0
     return y in 1300..1500 && d in 1..max
 }
+
+private fun isJalaliLeap(year: Int): Boolean =
+    year % 33 in listOf(1, 5, 9, 13, 17, 22, 26, 30)
