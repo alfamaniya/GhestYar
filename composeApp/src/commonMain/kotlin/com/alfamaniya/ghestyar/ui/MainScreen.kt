@@ -42,7 +42,10 @@ fun MainScreen(repository: InstallmentRepository) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
-                GhestYarNavigationDrawerContent(onReportsClick = { coroutineScope.launch { drawerState.close() } })
+                GhestYarNavigationDrawerContent(
+                    onReportsClick = { coroutineScope.launch { drawerState.close() } },
+                    onAboutClick = { coroutineScope.launch { drawerState.close() } }
+                )
             }
         ) {
             Scaffold(
