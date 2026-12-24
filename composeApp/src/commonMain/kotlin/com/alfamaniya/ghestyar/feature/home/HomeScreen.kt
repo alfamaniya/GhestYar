@@ -24,6 +24,7 @@ fun HomeScreen(
     installments: List<InstallmentItem>,
     onAdd: () -> Unit,
     onOpenPlan: (String) -> Unit,
+    onOpenCollections: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val totalAmount = installments.sumOf { it.amountMinor }
@@ -93,7 +94,7 @@ fun HomeScreen(
             }
         }
         item {
-            Button(onClick = { plans.firstOrNull()?.let { onOpenPlan(it.id) } ?: onAdd() },
+            Button(onClick = onOpenCollections,
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
                 Text("مشاهده مجموعه‌های اقساط")
             }
