@@ -134,3 +134,11 @@
 - افزودن داشبورد خانه و اتصال خلاصه مبالغ، تعداد اقساط و نزدیک‌ترین تاریخ‌های ثبت‌شده به داده‌های محلی SQLDelight.
 - اعمال جهت راست‌به‌چپ برای رابط فارسی و حفظ ترتیب بصری منوی پایین مطابق نمونه تأییدشده.
 - Buildهای GitHub Actions برای commitهای پیاده‌سازی در حال اجرا هستند؛ نتیجه موفقیت هنوز تأیید نشده است.
+
+
+## 2026-12-24 — بهینه‌سازی گردش ساخت APK و رفع هشدارهای CI
+- طبق تأیید مدیر پروژه، اجرای خودکار Build با هر push و pull request حذف شد؛ اکنون فقط اجرای دستی workflow با `workflow_dispatch` باعث ساخت APK می‌شود.
+- اکشن‌های GitHub Actions برای استفاده از runtime سازگار با Node.js 24 ارتقا یافتند: `actions/checkout@v7`، `actions/setup-java@v6`، `gradle/actions/setup-gradle@v6` و `actions/upload-artifact@v7`.
+- فایل APK همچنان با نام `ghestyar-debug-apk` بارگذاری می‌شود و مدت نگهداری artifact برابر ۱۴ روز است.
+- این تغییر فقط در شاخه `prototype/android-mvp-foundation` انجام شد؛ شاخه `main` دست‌نخورده باقی ماند.
+- اجرای workflow و بررسی نتیجه Build باید جداگانه انجام شود؛ تغییر فایل workflow به‌تنهایی به معنی Build موفق نیست.
