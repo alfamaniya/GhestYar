@@ -39,7 +39,7 @@ fun MainScreen(repository:InstallmentRepository) {
    navigationIcon={if(screen!=Screen.HOME) TextButton(onClick={screen=when(screen){Screen.EDIT->Screen.ROWS;Screen.ROWS->Screen.PLANS;else->Screen.HOME}}){Text("بازگشت")}}
   )},floatingActionButton={if(screen==Screen.PLANS) FloatingActionButton(onClick={screen=Screen.ADD}){Text("+")}}) { pad ->
    when(screen) {
-    Screen.HOME -> HomeScreen(plans,allInstallments,{screen=Screen.ADD},{planId=it;screen=Screen.ROWS},Modifier.padding(pad))
+    Screen.HOME -> HomeScreen(plans,allInstallments,{screen=Screen.ADD},{planId=it;screen=Screen.ROWS},{screen=Screen.PLANS},Modifier.padding(pad))
     Screen.PLANS -> PlansPage(plans,Modifier.padding(pad)){planId=it;screen=Screen.ROWS}
     Screen.ADD -> AddPage(Modifier.padding(pad)){p,items->repository.addPlan(p,items);revision++;screen=Screen.PLANS}
     Screen.ROWS -> RowsPage(plan,rows,Modifier.padding(pad),{item->repository.updateInstallment(item.copy(isPaid=!item.isPaid));revision++},{rowId=it;screen=Screen.EDIT})
