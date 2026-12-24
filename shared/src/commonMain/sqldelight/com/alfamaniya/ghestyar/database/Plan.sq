@@ -1,0 +1,32 @@
+CREATE TABLE InstallmentPlan (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    bankName TEXT,
+    accountIdentifier TEXT,
+    firstDueDate TEXT NOT NULL,
+    currencyCode TEXT NOT NULL,
+    installmentCount INTEGER,
+    defaultAmountMinor INTEGER
+);
+CREATE TABLE Installment (
+    id TEXT NOT NULL PRIMARY KEY,
+    planId TEXT NOT NULL REFERENCES InstallmentPlan(id) ON DELETE CASCADE,
+    sequenceNumber INTEGER NOT NULL,
+    dueDate TEXT NOT NULL,
+    amountMinor INTEGER NOT NULL,
+    isPaid INTEGER NOT NULL DEFAULT 0
+);
+selectPlans:
+SELECT * FROM InstallmentPlan ORDER BY firstDueDate;
+selectInstallmentsForPlan:
+SELECT * FROM Installment WHERE planId = ? ORDER BY dueDate, sequenceNumber;
+insertPlan:
+INSERT INTO InstallmentPlan(id, title, bankName, accountIdentifier, firstDueDate, currencyCode, installmentCount, defaultAmountMinor)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+insertInstallment:
+INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor, isPaid)
+VALUES (?, ?, ?, ?, ?, ?);
+updateInstallment:
+UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ? WHERE id = ?;
+deletePlan:
+DELETE FROM InstallmentPlan WHERE id = ?;
