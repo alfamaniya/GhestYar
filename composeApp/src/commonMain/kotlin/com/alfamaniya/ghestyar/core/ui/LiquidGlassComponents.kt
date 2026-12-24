@@ -38,9 +38,11 @@ fun GhestYarBottomBar(onHome: () -> Unit, onAdd: () -> Unit) {
             .border(1.dp, Color.White, RoundedCornerShape(30.dp)).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BottomItem("⚙", "تنظیمات", Modifier.weight(1f))
-        BottomItem("☁", "پشتیبان", Modifier.weight(1f))
-        BottomItem("▦", "تقویم", Modifier.weight(1f))
+        Column(Modifier.weight(1f).clickable { onHome() }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("⌂", fontSize = 25.sp, color = Color(0xFF092A72), fontWeight = FontWeight.Bold)
+            Text("خانه", fontSize = 10.sp, color = Color(0xFF092A72), fontWeight = FontWeight.Bold)
+        }
+        BottomItem("▥", "گزارش‌ها", Modifier.weight(1f))
         Column(Modifier.weight(1.35f), horizontalAlignment = Alignment.CenterHorizontally) {
             FilledIconButton(onClick = onAdd, modifier = Modifier.size(58.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF086BFA), contentColor = Color.White)) {
@@ -48,11 +50,9 @@ fun GhestYarBottomBar(onHome: () -> Unit, onAdd: () -> Unit) {
             }
             Text("افزودن اقساط", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF092A72), maxLines = 1)
         }
-        BottomItem("▥", "گزارش‌ها", Modifier.weight(1f))
-        Column(Modifier.weight(1f).clickable { onHome() }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("⌂", fontSize = 25.sp, color = Color(0xFF092A72), fontWeight = FontWeight.Bold)
-            Text("خانه", fontSize = 10.sp, color = Color(0xFF092A72), fontWeight = FontWeight.Bold)
-        }
+        BottomItem("▦", "تقویم", Modifier.weight(1f))
+        BottomItem("☁", "پشتیبان", Modifier.weight(1f))
+        BottomItem("⚙", "تنظیمات", Modifier.weight(1f))
     }
 }
 
