@@ -1,0 +1,35 @@
+plugins {
+    kotlin("multiplatform")
+    id("com.android.application")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+kotlin {
+    androidTarget()
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":shared"))
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+            implementation(compose.ui)
+        }
+        androidMain.dependencies {
+            implementation("androidx.activity:activity-compose:1.10.1")
+            implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
+        }
+    }
+}
+
+android {
+    namespace = "com.alfamaniya.ghestyar"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.alfamaniya.ghestyar"
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+}
