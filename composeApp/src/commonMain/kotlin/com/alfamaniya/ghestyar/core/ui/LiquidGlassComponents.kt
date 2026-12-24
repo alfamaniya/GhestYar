@@ -2,6 +2,7 @@ package com.alfamaniya.ghestyar.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
@@ -48,7 +49,7 @@ fun GhestYarBottomBar(onHome: () -> Unit, onAdd: () -> Unit) {
             Text("افزودن اقساط", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF092A72), maxLines = 1)
         }
         BottomItem("▥", "گزارش‌ها", Modifier.weight(1f))
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).clickable { onHome() }, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("⌂", fontSize = 25.sp, color = Color(0xFF092A72), fontWeight = FontWeight.Bold)
             Text("خانه", fontSize = 10.sp, color = Color(0xFF092A72), fontWeight = FontWeight.Bold)
         }
