@@ -18,10 +18,11 @@ import com.alfamaniya.ghestyar.data.*
 import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
+import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import kotlin.random.Random
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT }
+private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +45,7 @@ fun MainScreen(repository: InstallmentRepository) {
             drawerContent = {
                 GhestYarNavigationDrawerContent(
                     onReportsClick = { coroutineScope.launch { drawerState.close() } },
-                    onAboutClick = { coroutineScope.launch { drawerState.close() } }
+                    onAboutClick = { screen = Screen.ABOUT; coroutineScope.launch { drawerState.close() } }
                 )
             }
         ) {
@@ -62,6 +63,7 @@ fun MainScreen(repository: InstallmentRepository) {
                                     Screen.ADD -> "افزودن اقساط"
                                     Screen.ROWS -> plan?.title ?: "فهرست اقساط"
                                     Screen.EDIT -> "ویرایش قسط"
+                                    Screen.ABOUT -> "درباره برنامه"
                                 },
                                 fontWeight = FontWeight.Bold
                             )
@@ -76,6 +78,7 @@ fun MainScreen(repository: InstallmentRepository) {
                                     screen = when (screen) {
                                         Screen.EDIT -> Screen.ROWS
                                         Screen.ROWS -> Screen.PLANS
+                                        Screen.ABOUT -> Screen.HOME
                                         else -> Screen.HOME
                                     }
                                 }) { Text("بازگشت") }
@@ -97,6 +100,7 @@ fun MainScreen(repository: InstallmentRepository) {
                     Screen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
                         { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
                         { rowId = it; screen = Screen.EDIT })
+                    Screen.ABOUT -> AboutScreen(Modifier.padding(pad))
                     Screen.EDIT -> row?.let {
                         EditPage(it, Modifier.padding(pad)) { repository.updateInstallment(it); revision++; screen = Screen.ROWS }
                     }
