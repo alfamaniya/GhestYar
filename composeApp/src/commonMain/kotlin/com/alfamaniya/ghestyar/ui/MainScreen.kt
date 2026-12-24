@@ -104,5 +104,7 @@ fun MainScreen(repository:InstallmentRepository) {
 }
 
 private fun digits(s:String):String {val fa="۰۱۲۳۴۵۶۷۸۹";val ar="٠١٢٣٤٥٦٧٨٩";return s.map{c->val p=fa.indexOf(c);val a=ar.indexOf(c);when{p>=0->('0'.code+p).toChar();a>=0->('0'.code+a).toChar();else->c}}.joinToString("")}
-private fun validJalali(s:String):Boolean {val p=digits(s).split("/");if(p.size!=3)return false;val y=p[0].toIntOrNull()?:return false;val m=p[1].toIntOrNull()?:return false;val d=p[2].toIntOrNull()?:return false;val max=if(m in 1..6)31 else if(m in 7..11)30 else if(m==12)30 else 0;return y in 1300..1500&&d in 1..max}
-private fun plusMonths(date:String,offset:Int):String {val p=date.split("/");val y=p[0].toInt();val m=p[1].toInt();val d=p[2].toInt();val total=y*12+m-1+offset;val ny=total/12;val nm=total%12+1;val max=if(nm<=6)31 else if(nm<=11)30 else 29;return "%04d/%02d/%02d".format(ny,nm,minOf(d,max))}
+private fun validJalali(s:String):Boolean {val p=digits(s).split("/");if(p.size!=3)return false;val y=p[0].toIntOrNull()?:return false;val m=p[1].toIntOrNull()?:return false;val d=p[2].toIntOrNull()?:return false;val max=if(m in 1..6)31 else if(m in 7..11)30 else if(m==12&&isJalaliLeap(y))30 else if(m==12)29 else 0;return y in 1300..1500&&d in 1..max}
+private fun plusMonths(date:String,offset:Int):String {val p=date.split("/");val y=p[0].toInt();val m=p[1].toInt();val d=p[2].toInt();val total=y*12+m-1+offset;val ny=total/12;val nm=total%12+1;val max=if(nm<=6)31 else if(nm<=11)30 else if(isJalaliLeap(ny))30 else 29;return ny.toString().padStart(4,'0')+"/"+nm.toString().padStart(2,'0')+"/"+minOf(d,max).toString().padStart(2,'0')}
+
+private fun isJalaliLeap(year:Int):Boolean = year % 33 in listOf(1,5,9,13,17,22,26,30)
