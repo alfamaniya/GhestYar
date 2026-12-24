@@ -30,6 +30,19 @@ jobs:
         run: gradle :composeApp:assembleDebug
       - name: Rename APK
         run: mv composeApp/build/outputs/apk/debug/composeApp-debug.apk composeApp/build/outputs/apk/debug/GhestYar.apk
+      - name: Verify APK
+        run: |
+          APK=composeApp/build/outputs/apk/debug/GhestYar.apk
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          echo "== Signature"
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+          echo "== Alignment"
+          "$BT/zipalign" -c -v 4 "$APK" | tail -1
+          echo "== Manifest"
+          "$BT/aapt" dump badging "$APK"
+          echo "== File"
+          ls -l "$APK"
+          sha256sum "$APK"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
