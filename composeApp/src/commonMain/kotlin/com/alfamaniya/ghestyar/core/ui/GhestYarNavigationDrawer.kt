@@ -7,33 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Right-edge RTL drawer for secondary navigation items. */
+/** Drawer content is isolated from the app's navigation state. */
 @Composable
-fun GhestYarNavigationDrawer(
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    ModalNavigationDrawer(
-        drawerState = rememberDrawerState(DrawerValue.Closed),
-        drawerContent = {
-            ModalDrawerSheet(
-                modifier = Modifier.width(280.dp)
-            ) {
-                Spacer(Modifier.height(28.dp))
-                Text(
-                    "منوی برنامه",
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                NavigationDrawerItem(
-                    label = { Text("گزارش‌ها") },
-                    selected = false,
-                    onClick = onDismiss,
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-            }
-        },
-        content = content
-    )
+fun GhestYarNavigationDrawerContent(onReportsClick: () -> Unit) {
+    ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
+        Spacer(Modifier.height(28.dp))
+        Text("منوی برنامه", modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        NavigationDrawerItem(label = { Text("گزارش‌ها") }, selected = false,
+            onClick = onReportsClick, modifier = Modifier.padding(horizontal = 12.dp))
+    }
 }
