@@ -15,27 +15,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.*
+import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
+import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import kotlin.random.Random
 
-private enum class Screen { PLANS, ADD, ROWS, EDIT }
+private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(repository:InstallmentRepository) {
- var screen by remember { mutableStateOf(Screen.PLANS) }
+ var screen by remember { mutableStateOf(Screen.HOME) }
  var planId by remember { mutableStateOf<String?>(null) }
  var rowId by remember { mutableStateOf<String?>(null) }
  var revision by remember { mutableIntStateOf(0) }
  val plans=remember(revision){repository.getPlans()}
+ val allInstallments=remember(revision,plans){plans.flatMap { repository.getInstallments(it.id) }}
  val rows=remember(revision,planId){planId?.let(repository::getInstallments).orEmpty()}
  val plan=plans.firstOrNull{it.id==planId}
  val row=rows.firstOrNull{it.id==rowId}
  MaterialTheme(colorScheme=lightColorScheme(primary=Color(0xFF176B58))) {
-  Scaffold(topBar={CenterAlignedTopAppBar(
-   title={Text(when(screen){Screen.PLANS->"قسط‌یار";Screen.ADD->"افزودن اقساط";Screen.ROWS->plan?.title?:"فهرست اقساط";Screen.EDIT->"ویرایش قسط"},fontWeight=FontWeight.Bold)},
-   navigationIcon={if(screen!=Screen.PLANS) TextButton(onClick={screen=if(screen==Screen.EDIT) Screen.ROWS else Screen.PLANS}){Text("بازگشت")}}
+  Scaffold(bottomBar={GhestYarBottomBar(onHome={screen=Screen.HOME},onAdd={screen=Screen.ADD})},topBar={CenterAlignedTopAppBar(
+   title={Text(when(screen){Screen.HOME->"قسط‌یار";Screen.PLANS->"مجموعه‌های اقساط";Screen.ADD->"افزودن اقساط";Screen.ROWS->plan?.title?:"فهرست اقساط";Screen.EDIT->"ویرایش قسط"},fontWeight=FontWeight.Bold)},
+   navigationIcon={if(screen!=Screen.HOME) TextButton(onClick={screen=when(screen){Screen.EDIT->Screen.ROWS;Screen.ROWS->Screen.PLANS;else->Screen.HOME}}){Text("بازگشت")}}
   )},floatingActionButton={if(screen==Screen.PLANS) FloatingActionButton(onClick={screen=Screen.ADD}){Text("+")}}) { pad ->
    when(screen) {
+    Screen.HOME -> HomeScreen(plans,allInstallments,{screen=Screen.ADD},{planId=it;screen=Screen.ROWS},Modifier.padding(pad))
     Screen.PLANS -> PlansPage(plans,Modifier.padding(pad)){planId=it;screen=Screen.ROWS}
     Screen.ADD -> AddPage(Modifier.padding(pad)){p,items->repository.addPlan(p,items);revision++;screen=Screen.PLANS}
     Screen.ROWS -> RowsPage(plan,rows,Modifier.padding(pad),{item->repository.updateInstallment(item.copy(isPaid=!item.isPaid));revision++},{rowId=it;screen=Screen.EDIT})
