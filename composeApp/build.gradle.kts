@@ -18,6 +18,7 @@ kotlin {
         androidMain.dependencies {
             implementation("androidx.activity:activity-compose:1.10.1")
             implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
+            implementation("app.cash.sqldelight:android-driver:2.0.2")
         }
     }
 }
