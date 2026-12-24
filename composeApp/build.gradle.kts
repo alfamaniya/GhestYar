@@ -33,4 +33,22 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+
+    signingConfigs {
+        create("stableDebug") {
+            storeFile = rootProject.file("composeApp/ghestyar-debug.keystore")
+            storePassword = System.getenv("GHESYAR_DEBUG_STORE_PASSWORD")
+                ?: error("GHESYAR_DEBUG_STORE_PASSWORD is required for a stable debug signature")
+            keyAlias = System.getenv("GHESYAR_DEBUG_KEY_ALIAS")
+                ?: error("GHESYAR_DEBUG_KEY_ALIAS is required for a stable debug signature")
+            keyPassword = System.getenv("GHESYAR_DEBUG_KEY_PASSWORD")
+                ?: error("GHESYAR_DEBUG_KEY_PASSWORD is required for a stable debug signature")
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("stableDebug")
+        }
+    }
 }
