@@ -16,9 +16,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.*
 import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
-import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawer
+import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import kotlin.random.Random
+import kotlinx.coroutines.launch
 
 private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT }
 
@@ -30,6 +31,7 @@ fun MainScreen(repository: InstallmentRepository) {
     var rowId by remember { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val coroutineScope = rememberCoroutineScope()
     val plans = remember(revision) { repository.getPlans() }
     val allInstallments = remember(revision, plans) { plans.flatMap { repository.getInstallments(it.id) } }
     val rows = remember(revision, planId) { planId?.let(repository::getInstallments).orEmpty() }
@@ -40,15 +42,7 @@ fun MainScreen(repository: InstallmentRepository) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
-                ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
-                    Spacer(Modifier.height(28.dp))
-                    Text("منوی برنامه", modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    NavigationDrawerItem(
-                        label = { Text("گزارش‌ها") }, selected = false,
-                        onClick = { drawerState.close() }, modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-                }
+                GhestYarNavigationDrawerContent(onReportsClick = { coroutineScope.launch { drawerState.close() } })
             }
         ) {
             Scaffold(
@@ -71,7 +65,7 @@ fun MainScreen(repository: InstallmentRepository) {
                         },
                         navigationIcon = {
                             if (screen == Screen.HOME) {
-                                IconButton(onClick = { kotlinx.coroutines.MainScope().launch { drawerState.open() } }) {
+                                IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
                                     Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize)
                                 }
                             } else {
