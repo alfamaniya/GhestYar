@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import com.alfamaniya.ghestyar.feature.calendar.jalaliFromEpochDay
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -187,6 +187,7 @@ private fun InstallmentManagementCard(
     }
 }
 
+@OptIn(kotlin.time.ExperimentalTime::class)
 private fun currentJalaliDate(): String {
     val localDate = Clock.System.now()
         .toLocalDateTime(TimeZone.currentSystemDefault())
