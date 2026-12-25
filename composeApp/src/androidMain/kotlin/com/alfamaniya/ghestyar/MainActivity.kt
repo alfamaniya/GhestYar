@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.lifecycleScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.alfamaniya.ghestyar.backup.DriveBackupPreferences
 import com.alfamaniya.ghestyar.backup.DriveBackupScheduler
@@ -58,15 +60,23 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val driver = AndroidSqliteDriver(GhestYarDatabase.Schema, this, DriveBackupStore.DATABASE_NAME)
         repository = AndroidInstallmentRepository(GhestYarDatabase(driver))
+        val themePreferences = AndroidThemePreferences(this)
+        val installedVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "نامشخص"
         backupPreferences = DriveBackupPreferences(this)
         refreshBackupState()
+        WorkManager.getInstance(this)
+            .getWorkInfosForUniqueWorkLiveData(DriveBackupScheduler.UNIQUE_WORK_NAME)
+            .observe(this) { workInfos ->
+                val running = workInfos.any { it.state == WorkInfo.State.RUNNING }
+                refreshBackupState(busy = running)
+            }
 
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 MainScreen(
                     repository = repository,
-                    themePreferences = AndroidThemePreferences(this),
-                    appVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "نامشخص",
+                    themePreferences = themePreferences,
+                    appVersion = installedVersion,
                     driveBackupState = backupUiState.value,
                     onConnectDrive = { authorizeDrive(DriveAction.CONNECT) },
                     onBackupNow = { authorizeDrive(DriveAction.BACKUP) },
