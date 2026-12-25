@@ -62,7 +62,12 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                     GhestYarBottomBar(
                         onHome = { screen = Screen.HOME },
                         onAdd = { screen = Screen.ADD },
-                        onSettings = { screen = Screen.SETTINGS }
+                        onSettings = { screen = Screen.SETTINGS },
+                        selectedTab = when (screen) {
+                            Screen.HOME, Screen.PLANS, Screen.ROWS, Screen.EDIT, Screen.ABOUT -> "home"
+                            Screen.ADD -> "add"
+                            Screen.SETTINGS, Screen.COLOR_SETTINGS -> "settings"
+                        }
                     )
                 },
                 topBar = {
