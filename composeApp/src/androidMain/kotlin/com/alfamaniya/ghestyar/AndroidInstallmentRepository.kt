@@ -9,5 +9,6 @@ class AndroidInstallmentRepository(private val db:GhestYarDatabase):InstallmentR
   installments.forEach { db.planQueries.insertInstallment(it.id,it.planId,it.sequenceNumber,it.dueDate,it.amountMinor,if(it.isPaid) 1L else 0L) }
  } }
  override fun updateInstallment(item:InstallmentItem) { db.planQueries.updateInstallment(item.dueDate,item.amountMinor,if(item.isPaid) 1L else 0L,item.id) }
+ override fun deleteInstallment(installmentId:String) { db.planQueries.deleteInstallment(installmentId) }
  override fun deletePlan(planId:String) { db.planQueries.deletePlan(planId) }
 }
