@@ -30,11 +30,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
-import com.faridsolgi.persiandatemultiplatform.converter.nowPersianDate
-import com.faridsolgi.persiandatemultiplatform.converter.monthLength
-import com.faridsolgi.persiandatemultiplatform.converter.toLocalDate
-import com.faridsolgi.persiandatemultiplatform.domain.PersianDateTime
-import kotlinx.datetime.Clock
+import io.github.faridsolgi.persiandatetime.extensions.nowPersianDate
+import io.github.faridsolgi.persiandatetime.extensions.monthLength
+import io.github.faridsolgi.persiandatetime.extensions.toLocalDate
+import io.github.faridsolgi.persiandatetime.domain.PersianDateTime
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.datetime.TimeZone
 
 private val monthNames = listOf(
@@ -43,6 +44,7 @@ private val monthNames = listOf(
 )
 private val weekDays = listOf("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
 
+@OptIn(ExperimentalTime::class)
 @Composable
 fun CalendarScreen(
     installments: List<InstallmentItem>,
