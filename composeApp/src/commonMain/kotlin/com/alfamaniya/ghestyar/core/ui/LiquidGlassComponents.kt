@@ -2,21 +2,32 @@ package com.alfamaniya.ghestyar.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun LiquidGlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier.clip(RoundedCornerShape(26.dp))
-            .background(Brush.linearGradient(listOf(Color(0xDDF7FBFF), Color(0xBBD8E8FF), Color(0xCCD9D8FF))))
-            .border(1.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(26.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        colors.surface.copy(alpha = 0.96f),
+                        colors.primaryContainer.copy(alpha = 0.72f),
+                        colors.secondaryContainer.copy(alpha = 0.78f)
+                    )
+                )
+            )
+            .border(1.dp, colors.surface.copy(alpha = 0.92f), RoundedCornerShape(26.dp))
             .padding(18.dp),
         content = content
     )

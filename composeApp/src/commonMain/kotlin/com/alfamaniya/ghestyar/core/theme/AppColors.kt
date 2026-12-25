@@ -1,0 +1,45 @@
+package com.alfamaniya.ghestyar.core.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+object AppColors {
+    val defaultPrimary = Color(0xFF176B58)
+
+    fun parseHex(value: String): Color? {
+        val normalized = value.trim().removePrefix("#")
+        if (normalized.length != 6 || normalized.any { it.digitToIntOrNull(16) == null }) return null
+        return runCatching { Color(0xFF000000L or normalized.toLong(16)) }.getOrNull()
+    }
+
+    fun toHex(color: Color): String {
+        fun channel(value: Float): String = (value.coerceIn(0f, 1f) * 255f)
+            .toInt().toString(16).uppercase().padStart(2, '0')
+        return "#${channel(color.red)}${channel(color.green)}${channel(color.blue)}"
+    }
+
+    fun scheme(primary: Color): ColorScheme {
+        val lightPrimary = Color.lerp(Color.White, primary, 0.13f)
+        val lighterPrimary = Color.lerp(Color.White, primary, 0.07f)
+        val darkPrimary = Color.lerp(primary, Color.Black, 0.22f)
+        return lightColorScheme(
+            primary = primary,
+            onPrimary = Color.White,
+            primaryContainer = lightPrimary,
+            onPrimaryContainer = darkPrimary,
+            secondary = darkPrimary,
+            onSecondary = Color.White,
+            secondaryContainer = lighterPrimary,
+            onSecondaryContainer = darkPrimary,
+            background = Color(0xFFF6F8FB),
+            onBackground = Color(0xFF17212B),
+            surface = Color(0xFFFCFDFE),
+            onSurface = Color(0xFF17212B),
+            surfaceVariant = lightPrimary,
+            onSurfaceVariant = Color(0xFF536171),
+            outline = Color(0xFF8995A3),
+            outlineVariant = Color(0xFFD8DEE6)
+        )
+    }
+}
