@@ -158,8 +158,8 @@
 |---|---|---|
 | ۰. سند و ممیزی پایه | انجام شد | راهنما در ریشه ایجاد و در docs/README و ROADMAP ثبت شد؛ ممیزی اولیه انجام شد |
 | ۱. قراردادهای دامنه | تأیید شد | مدل‌ها و قرارداد Repository مستقل شدند؛ برنامه پس از این تغییر دانلود، نصب و روی گوشی اجرا شد؛ typealias سازگاری فعلاً برای مهاجرت تدریجی باقی است |
-| ۲. Use Caseها | در حال انجام | شش Use Case پایه ساخته شد؛ MainScreen به‌صورت جزئی به آن‌ها منتقل شد؛ آزمون واحد افزوده شد؛ Build این مرحله هنوز اجرا نشده |
-| ۳. لایه داده | شروع نشده | adapter و SQLDelight نیازمند مرزبندی‌اند |
+| ۲. Use Caseها | تأیید شد | شش Use Case مستقل اضافه شد؛ تمام عملیات خواندن/نوشتن MainScreen از مسیر Use Case است؛ تست واحد افزوده شد؛ نسخه روی گوشی دانلود، نصب و اجرا شد |
+| ۳. لایه داده | در حال انجام | SQLDelight LocalDataSource و Repository adapter در shared/commonMain تفکیک شدند؛ MainActivity فقط DB/driver را می‌سازد و adapter را متصل می‌کند؛ Build هنوز لازم است |
 | ۴. presentation | شروع نشده | MainScreen مسئولیت‌های متعدد دارد |
 | ۵. navigation و composition root | شروع نشده | MainActivity و MainScreen نیازمند سبک‌سازی‌اند |
 | ۶. استقلال featureها | شروع نشده | مرزهای بین featureها باید بررسی شوند |
@@ -196,3 +196,15 @@
 - تست مشترک `InstallmentUseCasesTest` برای مسیرهای خواندن، افزودن، ویرایش و حذف اضافه شد.
 - کدهای Google Drive و مسیر پشتیبان‌گیری بدون تغییر باقی ماندند.
 - **وضعیت تأیید:** کد مرحله ۲ ثبت شده؛ Build، تست‌های مرحله ۲ و اجرای نسخه جدید هنوز تأیید نشده‌اند. پیش از ادامه تغییرات، اجرای `gradle :composeApp:assembleDebug` و تست‌های commonTest لازم است.
+
+
+## ۱۲. تأیید مرحله ۲ و اجرای مرحله ۳ — ۲۰۲۶-۱۲-۲۵
+- مدیر پروژه تأیید کرد نسخه دارای Use Caseها دانلود، نصب و روی گوشی اجرا شده است؛ مرحله ۲ تأیید شد.
+- بررسی نهایی MainScreen نشان داد عملیات افزودن، خواندن، ویرایش و حذف اقساط مستقیماً روی Repository انجام نمی‌شوند و از Use Caseها عبور می‌کنند.
+- مرحله ۳ آغاز شد: دسترسی SQLDelight و نگاشت رکوردها به مدل دامنه در `shared/.../data/local/InstallmentLocalDataSource.kt` قرار گرفت.
+- پیاده‌سازی قرارداد دامنه در `shared/.../data/repository/SqlDelightInstallmentRepository.kt` ساخته شد و فقط LocalDataSource را فراخوانی می‌کند.
+- ساخت Database و AndroidSqliteDriver در MainActivity باقی مانده و به‌عنوان composition root موقت، Repository جدید را به صفحه اصلی تزریق می‌کند؛ ساده‌سازی کامل Activity در مرحله ۵ انجام می‌شود.
+- adapter قدیمی Android از composeApp حذف شد؛ schema، نام دیتابیس و queryها تغییر نکردند و migration لازم نبود.
+- وابستگی driver در composeApp حذف نشد، چون MainActivity هنوز AndroidSqliteDriver را می‌سازد. dependency مربوط به shared نیز حفظ شد.
+- Google Drive، WorkManager، فایل‌ها، مجوزها و مسیر پشتیبان‌گیری در این تغییرات دست‌نخورده ماندند.
+- **وضعیت تأیید:** تغییرات مرحله ۳ ثبت شده‌اند؛ Build، تست و اجرای نسخه این مرحله هنوز انجام/تأیید نشده‌اند.
