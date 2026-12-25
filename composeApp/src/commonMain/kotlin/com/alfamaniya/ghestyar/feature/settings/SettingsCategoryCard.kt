@@ -33,9 +33,9 @@ fun SettingsCategoryCard(
             .then(if (isEnabled) Modifier.clickable(onClick = onClick!!) else Modifier),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (isEnabled) MaterialTheme.colorScheme.surface
+            else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
