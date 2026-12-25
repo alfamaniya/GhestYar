@@ -11,26 +11,35 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.alfamaniya.ghestyar.data.*
+import com.alfamaniya.ghestyar.core.theme.AppColors
+import com.alfamaniya.ghestyar.core.theme.GhestYarTheme
 import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
+import com.alfamaniya.ghestyar.data.*
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
+import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
+import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
+import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
+import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
 import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT }
+private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS, CALENDAR }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(repository: InstallmentRepository) {
+fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePreferences) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var planId by remember { mutableStateOf<String?>(null) }
     var rowId by remember { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
+    var primaryColorHex by remember {
+        mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
+    }
+    val primaryColor = AppColors.parseHex(primaryColorHex) ?: AppColors.defaultPrimary
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
     val plans = remember(revision) { repository.getPlans() }
@@ -39,7 +48,7 @@ fun MainScreen(repository: InstallmentRepository) {
     val plan = plans.firstOrNull { it.id == planId }
     val row = rows.firstOrNull { it.id == rowId }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF176B58))) {
+    GhestYarTheme(primaryColor) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = {
@@ -51,7 +60,18 @@ fun MainScreen(repository: InstallmentRepository) {
         ) {
             Scaffold(
                 bottomBar = {
-                    GhestYarBottomBar(onHome = { screen = Screen.HOME }, onAdd = { screen = Screen.ADD })
+                    GhestYarBottomBar(
+                        onHome = { screen = Screen.HOME },
+                        onAdd = { screen = Screen.ADD },
+                        onSettings = { screen = Screen.SETTINGS },
+                        onCalendar = { screen = Screen.CALENDAR },
+                        selectedTab = when (screen) {
+                            Screen.HOME, Screen.PLANS, Screen.ROWS, Screen.EDIT, Screen.ABOUT -> "home"
+                            Screen.ADD -> "add"
+                            Screen.CALENDAR -> "calendar"
+                            Screen.SETTINGS, Screen.COLOR_SETTINGS -> "settings"
+                        }
+                    )
                 },
                 topBar = {
                     CenterAlignedTopAppBar(
@@ -64,6 +84,9 @@ fun MainScreen(repository: InstallmentRepository) {
                                     Screen.ROWS -> plan?.title ?: "فهرست اقساط"
                                     Screen.EDIT -> "ویرایش قسط"
                                     Screen.ABOUT -> "درباره برنامه"
+                                    Screen.SETTINGS -> "تنظیمات"
+                                    Screen.COLOR_SETTINGS -> "رنگ‌بندی رابط کاربری"
+                                    Screen.CALENDAR -> "تقویم اقساط"
                                 },
                                 fontWeight = FontWeight.Bold
                             )
@@ -78,7 +101,9 @@ fun MainScreen(repository: InstallmentRepository) {
                                     screen = when (screen) {
                                         Screen.EDIT -> Screen.ROWS
                                         Screen.ROWS -> Screen.PLANS
-                                        Screen.ABOUT -> Screen.HOME
+                                        Screen.COLOR_SETTINGS -> Screen.SETTINGS
+                                        Screen.CALENDAR -> Screen.HOME
+                                        Screen.SETTINGS, Screen.ABOUT -> Screen.HOME
                                         else -> Screen.HOME
                                     }
                                 }) { Text("بازگشت") }
@@ -101,6 +126,20 @@ fun MainScreen(repository: InstallmentRepository) {
                         { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
                         { rowId = it; screen = Screen.EDIT })
                     Screen.ABOUT -> AboutScreen(Modifier.padding(pad))
+                    Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
+                    Screen.SETTINGS -> SettingsScreen(
+                        onOpenColorSettings = { screen = Screen.COLOR_SETTINGS },
+                        modifier = Modifier.padding(pad)
+                    )
+                    Screen.COLOR_SETTINGS -> ColorSettingsScreen(
+                        currentColorHex = primaryColorHex,
+                        onApplyColor = { selectedHex ->
+                            primaryColorHex = selectedHex
+                            themePreferences.savePrimaryColorHex(selectedHex)
+                            screen = Screen.SETTINGS
+                        },
+                        modifier = Modifier.padding(pad)
+                    )
                     Screen.EDIT -> row?.let {
                         EditPage(it, Modifier.padding(pad)) { repository.updateInstallment(it); revision++; screen = Screen.ROWS }
                     }
@@ -185,6 +224,5 @@ private fun validJalali(s: String): Boolean {
     val max = if (m in 1..6) 31 else if (m in 7..11) 30 else if (m == 12 && isJalaliLeap(y)) 30 else if (m == 12) 29 else 0
     return y in 1300..1500 && d in 1..max
 }
-
 private fun isJalaliLeap(year: Int): Boolean =
     year % 33 in listOf(1, 5, 9, 13, 17, 22, 26, 30)

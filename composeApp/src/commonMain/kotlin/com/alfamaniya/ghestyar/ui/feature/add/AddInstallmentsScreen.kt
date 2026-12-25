@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -37,14 +36,12 @@ import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import kotlin.random.Random
 
-private val AddPrimary = Color(0xFF176B58)
-private val AddMuted = Color(0xFF667085)
-
 @Composable
 fun AddInstallmentsScreen(
     modifier: Modifier = Modifier,
     onSave: (PlanItem, List<InstallmentItem>) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     var title by remember { mutableStateOf("") }
     var bank by remember { mutableStateOf("") }
     var account by remember { mutableStateOf("") }
@@ -54,89 +51,53 @@ fun AddInstallmentsScreen(
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text("یک قدم تا نظم مالی بیشتر", color = AddPrimary,
+            Text("یک قدم تا نظم مالی بیشتر", color = colors.primary,
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(7.dp))
             Text("ثبت مجموعه اقساط", style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold, color = Color(0xFF172B4D))
+                fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
             Spacer(Modifier.height(5.dp))
             Text("اطلاعات اصلی را وارد کن؛ جزئیات هر قسط بعداً قابل ویرایش است.",
-                style = MaterialTheme.typography.bodyMedium, color = AddMuted)
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
 
         FormSectionCard(title = "اطلاعات اصلی", subtitle = "این دو مورد برای ثبت مجموعه ضروری هستند.") {
-            FormField(
-                value = title,
-                onValueChange = { title = it; error = null },
-                label = "نام مجموعه اقساط",
-                placeholder = "مثلاً وام مسکن یا خرید خودرو",
-                required = true
-            )
-            FormField(
-                value = date,
-                onValueChange = { date = it; error = null },
-                label = "تاریخ سررسید اولین قسط",
-                placeholder = "۱۴۰۵/۰۱/۱۵",
-                supporting = "تاریخ را به شمسی وارد کن.",
-                required = true
-            )
+            FormField(title, { title = it; error = null }, "نام مجموعه اقساط",
+                "مثلاً وام مسکن یا خرید خودرو", required = true)
+            FormField(date, { date = it; error = null }, "تاریخ سررسید اولین قسط",
+                "۱۴۰۵/۰۱/۱۵", supporting = "تاریخ را به شمسی وارد کن.", required = true)
         }
 
         FormSectionCard(title = "اطلاعات تکمیلی", subtitle = "تکمیل این بخش اختیاری است.") {
-            FormField(
-                value = bank,
-                onValueChange = { bank = it },
-                label = "نام بانک یا مؤسسه",
-                placeholder = "نام بانک"
-            )
-            FormField(
-                value = account,
-                onValueChange = { account = it },
-                label = "شناسه یا شماره حساب اقساط",
-                placeholder = "در صورت نیاز وارد کن"
-            )
+            FormField(bank, { bank = it }, "نام بانک یا مؤسسه", "نام بانک")
+            FormField(account, { account = it }, "شناسه یا شماره حساب اقساط", "در صورت نیاز وارد کن")
         }
 
         FormSectionCard(title = "برنامه پرداخت", subtitle = "در صورت مشخص بودن، تعداد و مبلغ را وارد کن.") {
-            FormField(
-                value = count,
-                onValueChange = { count = it.filter(Char::isDigit); error = null },
-                label = "تعداد اقساط",
-                placeholder = "مثلاً ۱۲",
-                keyboardType = KeyboardType.Number,
-                supporting = "بین ۱ تا ۶۰۰ قسط"
-            )
-            FormField(
-                value = amount,
-                onValueChange = { amount = it.filter(Char::isDigit); error = null },
-                label = "مبلغ پایه هر قسط",
-                placeholder = "مثلاً ۵۰۰۰۰۰۰",
-                keyboardType = KeyboardType.Number,
-                supporting = "واحد پول: ریال"
-            )
+            FormField(count, { count = it.filter(Char::isDigit); error = null },
+                "تعداد اقساط", "مثلاً ۱۲", keyboardType = KeyboardType.Number,
+                supporting = "بین ۱ تا ۶۰۰ قسط")
+            FormField(amount, { amount = it.filter(Char::isDigit); error = null },
+                "مبلغ پایه هر قسط", "مثلاً ۵۰۰۰۰۰۰", keyboardType = KeyboardType.Number,
+                supporting = "واحد پول: ریال")
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("ریال", color = AddPrimary, fontWeight = FontWeight.Bold,
+                Text("ریال", color = colors.primary, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.weight(1f))
                 Text("مبلغ هر قسط بعداً جداگانه قابل ویرایش است.",
-                    color = AddMuted, style = MaterialTheme.typography.bodySmall)
+                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
 
         if (error != null) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(error!!, modifier = Modifier.padding(14.dp),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+            Card(colors = CardDefaults.cardColors(containerColor = colors.errorContainer),
+                shape = RoundedCornerShape(16.dp)) {
+                Text(error!!, modifier = Modifier.padding(14.dp), color = colors.onErrorContainer,
                     style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -152,22 +113,18 @@ fun AddInstallmentsScreen(
                 } else {
                     val id = Random.nextLong().toString()
                     val normalized = normalizeDigits(date)
-                    val plan = PlanItem(
-                        id, title.trim(), bank.ifBlank { null }, account.ifBlank { null },
-                        normalized, "IRR", n
-                    )
+                    val plan = PlanItem(id, title.trim(), bank.ifBlank { null },
+                        account.ifBlank { null }, normalized, "IRR", n)
                     val installments = if (n != null) (1..n.toInt()).map { index ->
-                        InstallmentItem(
-                            Random.nextLong().toString(), id, index.toLong(),
-                            addJalaliMonths(normalized, index - 1), a, false
-                        )
+                        InstallmentItem(Random.nextLong().toString(), id, index.toLong(),
+                            addJalaliMonths(normalized, index - 1), a, false)
                     } else emptyList()
                     onSave(plan, installments)
                 }
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AddPrimary)
+            colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
         ) {
             Text("ذخیره مجموعه اقساط", style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold)
@@ -177,25 +134,16 @@ fun AddInstallmentsScreen(
 }
 
 @Composable
-private fun FormSectionCard(
-    title: String,
-    subtitle: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+private fun FormSectionCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold, color = Color(0xFF172B4D))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AddMuted)
+                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             content()
         }
@@ -212,30 +160,19 @@ private fun FormField(
     required: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            text = if (required) "$label *" else label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = Color(0xFF344054)
-        )
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder, color = AddMuted.copy(alpha = 0.7f)) },
-            singleLine = true,
-            shape = RoundedCornerShape(15.dp),
+        Text(if (required) "$label *" else label,
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface)
+        OutlinedTextField(value, onValueChange, modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(placeholder, color = colors.onSurfaceVariant.copy(alpha = 0.7f)) },
+            singleLine = true, shape = RoundedCornerShape(15.dp),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = AddPrimary,
-                focusedLabelColor = AddPrimary,
-                cursorColor = AddPrimary
-            )
-        )
-        if (supporting != null) {
-            Text(supporting, style = MaterialTheme.typography.bodySmall, color = AddMuted)
-        }
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.primary,
+                focusedLabelColor = colors.primary, cursorColor = colors.primary))
+        if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant)
     }
 }
 
