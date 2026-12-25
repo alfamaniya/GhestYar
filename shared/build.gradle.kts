@@ -10,6 +10,9 @@ kotlin {
         commonMain.dependencies {
             implementation("app.cash.sqldelight:runtime:2.0.2")
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         androidMain.dependencies {
             implementation("app.cash.sqldelight:android-driver:2.0.2")
         }
