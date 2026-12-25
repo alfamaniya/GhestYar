@@ -34,17 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.theme.AppColors
-
-private data class ColorPreset(val name: String, val hex: String)
-
-private val presets = listOf(
-    ColorPreset("سبز زمردی", "#176B58"),
-    ColorPreset("آبی اقیانوسی", "#176BCE"),
-    ColorPreset("بنفش", "#7952B3"),
-    ColorPreset("کهربایی", "#C47720"),
-    ColorPreset("صورتی", "#C34E76"),
-    ColorPreset("سرمه‌ای", "#374C70")
-)
+import com.alfamaniya.ghestyar.core.theme.AppColorPalette
 
 @Composable
 fun ColorSettingsScreen(
@@ -64,7 +54,7 @@ fun ColorSettingsScreen(
     ) {
         Text("رنگ‌های آماده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            presets.chunked(3).forEach { rowPresets ->
+            AppColorPalette.presets.chunked(3).forEach { rowPresets ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     rowPresets.forEach { preset ->
                         val color = AppColors.parseHex(preset.hex) ?: AppColors.defaultPrimary
