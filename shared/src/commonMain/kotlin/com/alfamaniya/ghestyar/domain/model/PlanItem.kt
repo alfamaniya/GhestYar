@@ -1,0 +1,16 @@
+package com.alfamaniya.ghestyar.domain.model
+
+/**
+ * A named installment plan and its shared metadata.
+ *
+ * Amounts are stored on individual installments in the currency's minor unit.
+ */
+data class PlanItem(
+    val id: String,
+    val title: String,
+    val bankName: String?,
+    val accountIdentifier: String?,
+    val firstDueDate: String,
+    val currencyCode: String,
+    val installmentCount: Long?
+)
