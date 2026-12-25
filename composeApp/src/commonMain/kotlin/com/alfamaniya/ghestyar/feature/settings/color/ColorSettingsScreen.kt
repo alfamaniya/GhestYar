@@ -57,7 +57,6 @@ fun ColorSettingsScreen(
     var red by remember(selectedHex) { mutableFloatStateOf(selectedColor.red) }
     var green by remember(selectedHex) { mutableFloatStateOf(selectedColor.green) }
     var blue by remember(selectedHex) { mutableFloatStateOf(selectedColor.blue) }
-    val customHex = AppColors.toHex(Color(red, green, blue))
 
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
@@ -149,7 +148,7 @@ fun ColorSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("قسط‌یار", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("قسط‌یار", color = AppColors.scheme(selectedColor).onPrimary, fontWeight = FontWeight.Bold)
                     Text("دکمه نمونه", color = selectedColor,
                         modifier = Modifier.background(Color.White, RoundedCornerShape(10.dp)).padding(9.dp))
                 }
