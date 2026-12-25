@@ -15,6 +15,8 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+class DriveBackupHttpException(val statusCode: Int, message: String) : IOException(message)
+
 class DriveBackupStore(context: Context) {
     private val appContext = context.applicationContext
     private val client = OkHttpClient.Builder()
@@ -75,8 +77,18 @@ class DriveBackupStore(context: Context) {
 
     fun restoreLatestBackup(accessToken: String) {
         val preferences = DriveBackupPreferences(appContext)
-        val fileId = preferences.backupFileId ?: findLatestBackup(accessToken)
-            ?: throw IOException("هیچ نسخه پشتیبانی در Google Drive پیدا نشد.")
+        val savedFileId = preferences.backupFileId
+        val fileId = if (savedFileId != null) {
+            try {
+                downloadFile(accessToken, savedFileId)
+                savedFileId
+            } catch (error: DriveBackupHttpException) {
+                if (error.statusCode != 404) throw error
+                findLatestBackup(accessToken) ?: throw IOException("هیچ نسخه پشتیبانی در Google Drive پیدا نشد.")
+            }
+        } else {
+            findLatestBackup(accessToken) ?: throw IOException("هیچ نسخه پشتیبانی در Google Drive پیدا نشد.")
+        }
         val payload = downloadFile(accessToken, fileId)
         restoreSnapshot(payload)
         preferences.setBackupFileId(fileId)
@@ -151,7 +163,7 @@ class DriveBackupStore(context: Context) {
             .build()
         val request = authorizedRequest(url.toString(), accessToken).get().build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("خواندن فهرست پشتیبان‌ها ناموفق بود (${response.code}).")
+            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "خواندن فهرست پشتیبان‌ها ناموفق بود.")
             val files = JSONObject(response.body?.string().orEmpty()).optJSONArray("files") ?: JSONArray()
             return if (files.length() == 0) null else files.getJSONObject(0).getString("id")
         }
@@ -170,7 +182,7 @@ class DriveBackupStore(context: Context) {
             .post(body)
             .build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("ساخت فایل پشتیبان ناموفق بود (${response.code}).")
+            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "ساخت فایل پشتیبان ناموفق بود.")
             return JSONObject(response.body?.string().orEmpty()).getString("id")
         }
     }
@@ -184,7 +196,7 @@ class DriveBackupStore(context: Context) {
             .build()
         client.newCall(request).execute().use { response ->
             if (response.code == 404) return false
-            if (!response.isSuccessful) throw IOException("به‌روزرسانی نسخه پشتیبان ناموفق بود (${response.code}).")
+            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "به‌روزرسانی نسخه پشتیبان ناموفق بود.")
             return true
         }
     }
@@ -201,7 +213,7 @@ class DriveBackupStore(context: Context) {
             .build()
         val request = authorizedRequest(url.toString(), accessToken).get().build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("دریافت نسخه پشتیبان ناموفق بود (${response.code}).")
+            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "دریافت نسخه پشتیبان ناموفق بود.")
             return response.body?.string() ?: throw IOException("فایل پشتیبان خالی است.")
         }
     }
