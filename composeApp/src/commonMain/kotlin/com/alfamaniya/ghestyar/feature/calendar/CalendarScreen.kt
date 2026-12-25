@@ -37,6 +37,7 @@ import io.github.faridsolgi.persiandatetime.domain.PersianDateTime
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
 
 private val monthNames = listOf(
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -59,7 +60,7 @@ fun CalendarScreen(
     var selectedDay by remember { mutableStateOf(today.day) }
 
     val firstDay = remember(year, month) { PersianDateTime(year, month, 1) }
-    val leadingBlankDays = (firstDay.toLocalDate().dayOfWeek.value + 1) % 7
+    val leadingBlankDays = (firstDay.toLocalDate().dayOfWeek.isoDayNumber + 1) % 7
     val monthLength = firstDay.monthLength()
     val selectedDate = jalaliDate(year, month, selectedDay)
     val selectedInstallments = installments.filter { normalizeDate(it.dueDate) == selectedDate }
