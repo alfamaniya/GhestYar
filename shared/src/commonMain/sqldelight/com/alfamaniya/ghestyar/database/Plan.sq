@@ -33,3 +33,15 @@ DELETE FROM InstallmentPlan WHERE id = ?;
 
 deleteInstallment:
 DELETE FROM Installment WHERE id = ?;
+
+selectAllPlansForBackup:
+SELECT * FROM InstallmentPlan ORDER BY firstDueDate;
+
+selectAllInstallmentsForBackup:
+SELECT * FROM Installment ORDER BY dueDate, sequenceNumber;
+
+deleteAllInstallments:
+DELETE FROM Installment;
+
+deleteAllPlans:
+DELETE FROM InstallmentPlan;
