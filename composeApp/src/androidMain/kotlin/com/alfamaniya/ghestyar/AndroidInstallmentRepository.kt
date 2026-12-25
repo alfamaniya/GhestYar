@@ -1,5 +1,7 @@
 package com.alfamaniya.ghestyar
-import com.alfamaniya.ghestyar.data.*
+import com.alfamaniya.ghestyar.domain.model.InstallmentItem
+import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 class AndroidInstallmentRepository(private val db:GhestYarDatabase):InstallmentRepository {
  override fun getPlans()=db.planQueries.selectPlans().executeAsList().map { PlanItem(it.id,it.title,it.bankName,it.accountIdentifier,it.firstDueDate,it.currencyCode,it.installmentCount) }
