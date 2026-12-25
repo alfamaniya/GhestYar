@@ -42,6 +42,7 @@ class DriveBackupPreferences(context: Context) {
             .putBoolean("connected", false)
             .putBoolean("automatic_enabled", false)
             .remove("backup_file_id")
+            .remove("last_backup_at")
             .remove("last_error")
             .apply()
     }
