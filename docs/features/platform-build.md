@@ -231,3 +231,11 @@
 - برای حفظ سازگاری در بازآرایی مرحله‌ای، package قدیمی `data` فعلاً typealias نگه می‌دارد.
 - Google Drive و dependencyهای مرتبط در این مرحله دست‌نخورده باقی مانده‌اند.
 - Build پس از این تغییر هنوز اجرا و تأیید نشده است.
+
+
+## 2026-12-25 — جداسازی اولیه پیاده‌سازی داده SQLDelight
+- دسترسی به queryهای SQLDelight و نگاشت داده‌ها به مدل‌های دامنه در کلاس `InstallmentLocalDataSource` در source set مشترک قرار گرفت.
+- کلاس `SqlDelightInstallmentRepository` به‌عنوان پیاده‌ساز قرارداد domain اضافه شد و عملیات را به LocalDataSource واگذار می‌کند.
+- MainActivity همچنان مسئول ساخت AndroidSqliteDriver و GhestYarDatabase است، اما دیگر پیاده‌سازی Repository را در فایل Activity نگه نمی‌دارد.
+- adapter قدیمی در composeApp حذف شد؛ schema و queryهای SQLDelight بدون تغییر ماندند و migration داده لازم نبود.
+- Build و آزمون این بازآرایی هنوز اجرا/تأیید نشده‌اند.
