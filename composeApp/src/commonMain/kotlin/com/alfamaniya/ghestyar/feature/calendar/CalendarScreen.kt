@@ -29,6 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
+import com.alfamaniya.ghestyar.domain.date.epochDayOfMonthStart
+import com.alfamaniya.ghestyar.domain.date.formatJalaliDate
+import com.alfamaniya.ghestyar.domain.date.jalaliFromEpochDay
+import com.alfamaniya.ghestyar.domain.date.jalaliMonthLength
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
+import com.alfamaniya.ghestyar.domain.date.saturdayBasedWeekday
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.TimeZone
@@ -56,8 +62,8 @@ fun CalendarScreen(
 
     val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
     val monthLength = jalaliMonthLength(year, month)
-    val selectedDate = jalaliDate(year, month, selectedDay)
-    val selectedInstallments = installments.filter { normalizeDate(it.dueDate) == selectedDate }
+    val selectedDate = formatJalaliDate(year, month, selectedDay)
+    val selectedInstallments = installments.filter { normalizeJalaliDate(it.dueDate) == selectedDate }
     val planById = remember(plans) { plans.associateBy { it.id } }
 
     Column(
@@ -98,7 +104,7 @@ fun CalendarScreen(
                         for (column in 0 until 7) {
                             val day = week * 7 + column - leadingBlankDays + 1
                             if (day in 1..monthLength) {
-                                val date = jalaliDate(year, month, day)
+                                val date = formatJalaliDate(year, month, day)
                                 val hasInstallment = installments.any { normalizeDate(it.dueDate) == date }
                                 val isSelected = selectedDay == day
                                 val isToday = today.year == year && today.month == month && today.day == day
@@ -170,19 +176,3 @@ fun CalendarScreen(
     }
 }
 
-private fun normalizeDate(value: String): String {
-    val persian = "۰۱۲۳۴۵۶۷۸۹"
-    val arabic = "٠١٢٣٤٥٦٧٨٩"
-    return value.map { char ->
-        val p = persian.indexOf(char)
-        val a = arabic.indexOf(char)
-        when {
-            p >= 0 -> ('0'.code + p).toChar()
-            a >= 0 -> ('0'.code + a).toChar()
-            else -> char
-        }
-    }.joinToString("").replace('-', '/')
-}
-
-private fun jalaliDate(year: Int, month: Int, day: Int): String =
-    "${year.toString().padStart(4, '0')}/${month.toString().padStart(2, '0')}/${day.toString().padStart(2, '0')}"
