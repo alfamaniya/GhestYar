@@ -34,8 +34,18 @@ class DriveBackupWorker(
             DriveBackupStore(applicationContext).createBackup(token)
             Result.success()
         } catch (error: Exception) {
-            preferences.setLastError("پشتیبان‌گیری انجام نشد. اتصال اینترنت و مجوز Google Drive را بررسی کنید.")
-            if (error is IOException) Result.retry() else Result.failure()
+            preferences.setLastError(
+                if (error is DriveBackupHttpException && error.statusCode in listOf(401, 403)) {
+                    "مجوز Google Drive معتبر نیست؛ قسط‌یار را باز و اتصال را دوباره تأیید کنید."
+                } else {
+                    "پشتیبان‌گیری انجام نشد. اتصال اینترنت را بررسی کنید."
+                }
+            )
+            when {
+                error is DriveBackupHttpException && (error.statusCode == 429 || error.statusCode >= 500) -> Result.retry()
+                error is IOException && error !is DriveBackupHttpException -> Result.retry()
+                else -> Result.failure()
+            }
         }
     }
 }
