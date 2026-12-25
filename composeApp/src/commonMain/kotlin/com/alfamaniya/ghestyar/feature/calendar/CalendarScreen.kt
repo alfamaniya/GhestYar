@@ -29,13 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
-import com.faridsolgi.persiandatemultiplatform.converter.monthLength
-import com.faridsolgi.persiandatemultiplatform.converter.nowPersianDate
-import com.faridsolgi.persiandatemultiplatform.converter.toLocalDate
-import com.faridsolgi.persiandatemultiplatform.domain.PersianDateTime
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.todayIn
 
 private val monthNames = listOf(
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -43,6 +40,7 @@ private val monthNames = listOf(
 )
 private val weekDays = listOf("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
 
+@OptIn(ExperimentalTime::class)
 @Composable
 fun CalendarScreen(
     installments: List<InstallmentItem>,
@@ -50,15 +48,14 @@ fun CalendarScreen(
     modifier: Modifier = Modifier
 ) {
     val today = remember {
-        Clock.System.nowPersianDate(TimeZone.currentSystemDefault())
+        jalaliFromEpochDay(Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays().toLong())
     }
     var year by remember { mutableStateOf(today.year) }
     var month by remember { mutableStateOf(today.month) }
     var selectedDay by remember { mutableStateOf(today.day) }
 
-    val firstDay = remember(year, month) { PersianDateTime(year, month, 1) }
-    val leadingBlankDays = (firstDay.toLocalDate().dayOfWeek.isoDayNumber + 1) % 7
-    val monthLength = firstDay.monthLength()
+    val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
+    val monthLength = jalaliMonthLength(year, month)
     val selectedDate = jalaliDate(year, month, selectedDay)
     val selectedInstallments = installments.filter { normalizeDate(it.dueDate) == selectedDate }
     val planById = remember(plans) { plans.associateBy { it.id } }
