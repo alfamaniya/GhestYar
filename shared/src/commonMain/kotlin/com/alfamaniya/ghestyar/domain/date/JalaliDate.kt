@@ -53,9 +53,10 @@ fun addJalaliMonths(value: String, offset: Int): String {
     val year = parts[0].toInt()
     val month = parts[1].toInt()
     val day = parts[2].toInt()
+    require(offset >= 0) { "Month offset cannot be negative" }
     val totalMonths = year * 12 + month - 1 + offset
-    val newYear = Math.floorDiv(totalMonths, 12)
-    val newMonth = Math.floorMod(totalMonths, 12) + 1
+    val newYear = totalMonths / 12
+    val newMonth = totalMonths % 12 + 1
     val maxDay = jalaliMonthLength(newYear, newMonth)
 
     return formatJalaliDate(newYear, newMonth, minOf(day, maxDay))
