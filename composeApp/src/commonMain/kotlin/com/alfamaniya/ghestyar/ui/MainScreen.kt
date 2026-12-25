@@ -17,7 +17,14 @@ import com.alfamaniya.ghestyar.core.theme.AppColors
 import com.alfamaniya.ghestyar.core.theme.GhestYarTheme
 import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
-import com.alfamaniya.ghestyar.data.*
+import com.alfamaniya.ghestyar.domain.model.InstallmentItem
+import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
+import com.alfamaniya.ghestyar.domain.usecase.AddPlan
+import com.alfamaniya.ghestyar.domain.usecase.DeleteInstallment
+import com.alfamaniya.ghestyar.domain.usecase.GetInstallments
+import com.alfamaniya.ghestyar.domain.usecase.GetPlans
+import com.alfamaniya.ghestyar.domain.usecase.UpdateInstallment
 import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
@@ -59,9 +66,14 @@ fun MainScreen(
     val primaryColor = AppColors.parseHex(primaryColorHex) ?: AppColors.defaultPrimary
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
-    val plans = remember(revision) { repository.getPlans() }
-    val allInstallments = remember(revision, plans) { plans.flatMap { repository.getInstallments(it.id) } }
-    val rows = remember(revision, planId) { planId?.let(repository::getInstallments).orEmpty() }
+    val getPlans = remember(repository) { GetPlans(repository) }
+    val getInstallments = remember(repository) { GetInstallments(repository) }
+    val addPlan = remember(repository) { AddPlan(repository) }
+    val updateInstallment = remember(repository) { UpdateInstallment(repository) }
+    val deleteInstallment = remember(repository) { DeleteInstallment(repository) }
+    val plans = remember(revision) { getPlans() }
+    val allInstallments = remember(revision, plans) { plans.flatMap { getInstallments(it.id) } }
+    val rows = remember(revision, planId) { planId?.let(getInstallments::invoke).orEmpty() }
     LaunchedEffect(driveBackupState.restoreGeneration) { if (driveBackupState.restoreGeneration > 0) revision++ }
     val plan = plans.firstOrNull { it.id == planId }
     val row = rows.firstOrNull { it.id == rowId }
@@ -143,17 +155,17 @@ fun MainScreen(
                     Screen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
                         plans = plans,
                         installments = allInstallments,
-                        onTogglePayment = { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++; onLocalDataChanged() },
+                        onTogglePayment = { item -> updateInstallment(item.copy(isPaid = !item.isPaid)); revision++; onLocalDataChanged() },
                         onEdit = { id ->
                             val selected = allInstallments.firstOrNull { it.id == id }
                             if (selected != null) { planId = selected.planId; rowId = id; editReturnScreen = Screen.ALL_INSTALLMENTS; screen = Screen.EDIT }
                         },
-                        onDelete = { id -> repository.deleteInstallment(id); revision++; onLocalDataChanged() },
+                        onDelete = { id -> deleteInstallment(id); revision++; onLocalDataChanged() },
                         modifier = Modifier.padding(pad)
                     )
                     Screen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { planId = it; screen = Screen.ROWS }
                     Screen.ADD -> AddInstallmentsScreen(Modifier.padding(pad)) { p, items ->
-                        repository.addPlan(p, items); revision++; onLocalDataChanged(); screen = Screen.PLANS
+                        addPlan(p, items); revision++; onLocalDataChanged(); screen = Screen.PLANS
                     }
                     Screen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
                         { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++; onLocalDataChanged() },
