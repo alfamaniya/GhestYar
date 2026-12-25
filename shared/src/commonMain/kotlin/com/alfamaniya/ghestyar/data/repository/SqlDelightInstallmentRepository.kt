@@ -1,0 +1,31 @@
+package com.alfamaniya.ghestyar.data.repository
+
+import com.alfamaniya.ghestyar.data.local.InstallmentLocalDataSource
+import com.alfamaniya.ghestyar.domain.model.InstallmentItem
+import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
+
+/**
+ * Data-layer implementation of the domain repository contract.
+ * All SQLDelight access is delegated to the local data source.
+ */
+class SqlDelightInstallmentRepository(
+    private val localDataSource: InstallmentLocalDataSource
+) : InstallmentRepository {
+    override fun getPlans(): List<PlanItem> = localDataSource.getPlans()
+
+    override fun getInstallments(planId: String): List<InstallmentItem> =
+        localDataSource.getInstallments(planId)
+
+    override fun addPlan(plan: PlanItem, installments: List<InstallmentItem>) =
+        localDataSource.addPlan(plan, installments)
+
+    override fun updateInstallment(item: InstallmentItem) =
+        localDataSource.updateInstallment(item)
+
+    override fun deleteInstallment(installmentId: String) =
+        localDataSource.deleteInstallment(installmentId)
+
+    override fun deletePlan(planId: String) =
+        localDataSource.deletePlan(planId)
+}
