@@ -163,7 +163,10 @@ class DriveBackupStore(context: Context) {
             put("mimeType", "application/json")
             put("parents", JSONArray().put("appDataFolder"))
         }.toString().toRequestBody(JSON_MEDIA_TYPE)
-        val request = authorizedRequest("$DRIVE_API/files", accessToken)
+        val createUrl = "$DRIVE_API/files".toHttpUrl().newBuilder()
+            .addQueryParameter("fields", "id")
+            .build()
+        val request = authorizedRequest(createUrl.toString(), accessToken)
             .post(body)
             .build()
         client.newCall(request).execute().use { response ->
