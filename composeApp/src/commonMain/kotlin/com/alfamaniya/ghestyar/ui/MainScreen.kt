@@ -19,6 +19,7 @@ import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.data.*
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
+import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
 import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
 import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
@@ -26,7 +27,7 @@ import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS }
+private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS, CALENDAR }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,9 +64,11 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                         onHome = { screen = Screen.HOME },
                         onAdd = { screen = Screen.ADD },
                         onSettings = { screen = Screen.SETTINGS },
+                        onCalendar = { screen = Screen.CALENDAR },
                         selectedTab = when (screen) {
                             Screen.HOME, Screen.PLANS, Screen.ROWS, Screen.EDIT, Screen.ABOUT -> "home"
                             Screen.ADD -> "add"
+                            Screen.CALENDAR -> "calendar"
                             Screen.SETTINGS, Screen.COLOR_SETTINGS -> "settings"
                         }
                     )
@@ -83,6 +86,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                                     Screen.ABOUT -> "درباره برنامه"
                                     Screen.SETTINGS -> "تنظیمات"
                                     Screen.COLOR_SETTINGS -> "رنگ‌بندی رابط کاربری"
+                                    Screen.CALENDAR -> "تقویم اقساط"
                                 },
                                 fontWeight = FontWeight.Bold
                             )
@@ -98,6 +102,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                                         Screen.EDIT -> Screen.ROWS
                                         Screen.ROWS -> Screen.PLANS
                                         Screen.COLOR_SETTINGS -> Screen.SETTINGS
+                                        Screen.CALENDAR -> Screen.HOME
                                         Screen.SETTINGS, Screen.ABOUT -> Screen.HOME
                                         else -> Screen.HOME
                                     }
@@ -121,6 +126,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                         { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
                         { rowId = it; screen = Screen.EDIT })
                     Screen.ABOUT -> AboutScreen(Modifier.padding(pad))
+                    Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
                     Screen.SETTINGS -> SettingsScreen(
                         onOpenColorSettings = { screen = Screen.COLOR_SETTINGS },
                         modifier = Modifier.padding(pad)
