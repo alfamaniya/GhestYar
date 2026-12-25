@@ -49,7 +49,7 @@ class DriveBackupPreferences(context: Context) {
 }
 
 object DriveBackupScheduler {
-    private const val UNIQUE_WORK_NAME = "ghestyar-drive-backup-on-data-change"
+    const val UNIQUE_WORK_NAME = "ghestyar-drive-backup-on-data-change"
 
     fun schedule(context: Context) {
         val preferences = DriveBackupPreferences(context)
