@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import com.faridsolgi.persiandatemultiplatform.converter.nowPersianDate
+import com.faridsolgi.persiandatemultiplatform.converter.monthLength
+import com.faridsolgi.persiandatemultiplatform.converter.toLocalDate
 import com.faridsolgi.persiandatemultiplatform.domain.PersianDateTime
 import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
@@ -55,8 +57,8 @@ fun CalendarScreen(
     var selectedDay by remember { mutableStateOf(today.day) }
 
     val firstDay = remember(year, month) { PersianDateTime(year, month, 1) }
-    val leadingBlankDays = firstDay.dayOfWeekNumber() - 1
-    val monthLength = firstDay.monthLength
+    val leadingBlankDays = (firstDay.toLocalDate().dayOfWeek.value + 1) % 7
+    val monthLength = firstDay.monthLength()
     val selectedDate = jalaliDate(year, month, selectedDay)
     val selectedInstallments = installments.filter { normalizeDate(it.dueDate) == selectedDate }
     val planById = remember(plans) { plans.associateBy { it.id } }
