@@ -19,10 +19,20 @@ object AppColors {
         return "#${channel(color.red)}${channel(color.green)}${channel(color.blue)}"
     }
 
+    private fun blend(start: Color, end: Color, fraction: Float): Color {
+        val t = fraction.coerceIn(0f, 1f)
+        return Color(
+            red = start.red + (end.red - start.red) * t,
+            green = start.green + (end.green - start.green) * t,
+            blue = start.blue + (end.blue - start.blue) * t,
+            alpha = start.alpha + (end.alpha - start.alpha) * t
+        )
+    }
+
     fun scheme(primary: Color): ColorScheme {
-        val lightPrimary = Color.lerp(Color.White, primary, 0.13f)
-        val lighterPrimary = Color.lerp(Color.White, primary, 0.07f)
-        val darkPrimary = Color.lerp(primary, Color.Black, 0.22f)
+        val lightPrimary = blend(Color.White, primary, 0.13f)
+        val lighterPrimary = blend(Color.White, primary, 0.07f)
+        val darkPrimary = blend(primary, Color.Black, 0.22f)
         val luminance = 0.2126f * primary.red + 0.7152f * primary.green + 0.0722f * primary.blue
         val onPrimary = if (luminance > 0.58f) Color(0xFF17212B) else Color.White
         return lightColorScheme(
