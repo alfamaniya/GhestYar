@@ -16,7 +16,7 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.alfamaniya.ghestyar.backup.DriveBackupPreferences
 import com.alfamaniya.ghestyar.backup.DriveBackupScheduler
 import com.alfamaniya.ghestyar.backup.DriveBackupStore
-import com.alfamaniya.ghestyar.data.InstallmentRepository
+import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.ui.MainScreen
