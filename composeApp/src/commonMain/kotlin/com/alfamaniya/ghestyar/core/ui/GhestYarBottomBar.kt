@@ -23,6 +23,7 @@ fun GhestYarBottomBar(
     onHome: () -> Unit,
     onAdd: () -> Unit,
     onSettings: () -> Unit,
+    onCalendar: () -> Unit,
     selectedTab: String
 ) {
     val colors = MaterialTheme.colorScheme
@@ -39,7 +40,7 @@ fun GhestYarBottomBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BottomItem("⌂", "خانه", Modifier.weight(1f), selected = selectedTab == "home", onClick = onHome)
-        BottomItem("▦", "تقویم", Modifier.weight(1f), selected = selectedTab == "calendar")
+        BottomItem("▦", "تقویم", Modifier.weight(1f), selected = selectedTab == "calendar", onClick = onCalendar)
         Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.CenterHorizontally) {
             FilledIconButton(
                 onClick = onAdd,
