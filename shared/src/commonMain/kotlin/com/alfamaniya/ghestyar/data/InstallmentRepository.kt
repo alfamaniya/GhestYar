@@ -7,5 +7,6 @@ interface InstallmentRepository {
  fun getInstallments(planId:String):List<InstallmentItem>
  fun addPlan(plan:PlanItem, installments:List<InstallmentItem>)
  fun updateInstallment(item:InstallmentItem)
+ fun deleteInstallment(installmentId:String)
  fun deletePlan(planId:String)
 }
