@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,12 +29,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
-import io.github.faridsolgi.persiandatetime.extensions.nowPersianDate
-import io.github.faridsolgi.persiandatetime.extensions.monthLength
-import io.github.faridsolgi.persiandatetime.extensions.toLocalDate
-import io.github.faridsolgi.persiandatetime.domain.PersianDateTime
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import com.faridsolgi.persiandatemultiplatform.converter.monthLength
+import com.faridsolgi.persiandatemultiplatform.converter.nowPersianDate
+import com.faridsolgi.persiandatemultiplatform.converter.toLocalDate
+import com.faridsolgi.persiandatemultiplatform.domain.PersianDateTime
+import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
 
@@ -45,7 +43,6 @@ private val monthNames = listOf(
 )
 private val weekDays = listOf("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
 
-@OptIn(ExperimentalTime::class)
 @Composable
 fun CalendarScreen(
     installments: List<InstallmentItem>,
