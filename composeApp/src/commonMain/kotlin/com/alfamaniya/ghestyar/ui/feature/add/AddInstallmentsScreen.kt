@@ -34,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
+import com.alfamaniya.ghestyar.domain.date.addJalaliMonths
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import kotlin.random.Random
 
 @Composable
@@ -106,13 +109,13 @@ fun AddInstallmentsScreen(
             onClick = {
                 val n = count.toLongOrNull()
                 val a = amount.toLongOrNull() ?: 0L
-                if (title.isBlank() || !validJalali(date)) {
+                if (title.isBlank() || !isValidJalaliDate(date)) {
                     error = "نام مجموعه و تاریخ شمسی معتبر را وارد کن."
                 } else if (count.isNotBlank() && (n == null || n !in 1..600)) {
                     error = "تعداد اقساط باید بین ۱ تا ۶۰۰ باشد."
                 } else {
                     val id = Random.nextLong().toString()
-                    val normalized = normalizeDigits(date)
+                    val normalized = normalizeJalaliDate(date)
                     val plan = PlanItem(id, title.trim(), bank.ifBlank { null },
                         account.ifBlank { null }, normalized, "IRR", n)
                     val installments = if (n != null) (1..n.toInt()).map { index ->
@@ -176,52 +179,3 @@ private fun FormField(
     }
 }
 
-private fun normalizeDigits(value: String): String {
-    val persian = "۰۱۲۳۴۵۶۷۸۹"
-    val arabic = "٠١٢٣٤٥٦٧٨٩"
-    return value.map { character ->
-        val p = persian.indexOf(character)
-        val a = arabic.indexOf(character)
-        when {
-            p >= 0 -> ('0'.code + p).toChar()
-            a >= 0 -> ('0'.code + a).toChar()
-            else -> character
-        }
-    }.joinToString("")
-}
-
-private fun validJalali(value: String): Boolean {
-    val parts = normalizeDigits(value).split("/")
-    if (parts.size != 3) return false
-    val year = parts[0].toIntOrNull() ?: return false
-    val month = parts[1].toIntOrNull() ?: return false
-    val day = parts[2].toIntOrNull() ?: return false
-    val maxDay = when (month) {
-        in 1..6 -> 31
-        in 7..11 -> 30
-        12 -> if (isJalaliLeap(year)) 30 else 29
-        else -> 0
-    }
-    return year in 1300..1500 && day in 1..maxDay
-}
-
-private fun addJalaliMonths(date: String, offset: Int): String {
-    val parts = date.split("/")
-    val year = parts[0].toInt()
-    val month = parts[1].toInt()
-    val day = parts[2].toInt()
-    val totalMonths = year * 12 + month - 1 + offset
-    val newYear = totalMonths / 12
-    val newMonth = totalMonths % 12 + 1
-    val maxDay = when (newMonth) {
-        in 1..6 -> 31
-        in 7..11 -> 30
-        else -> if (isJalaliLeap(newYear)) 30 else 29
-    }
-    return newYear.toString().padStart(4, '0') + "/" +
-        newMonth.toString().padStart(2, '0') + "/" +
-        minOf(day, maxDay).toString().padStart(2, '0')
-}
-
-private fun isJalaliLeap(year: Int): Boolean =
-    year % 33 in listOf(1, 5, 9, 13, 17, 22, 26, 30)
