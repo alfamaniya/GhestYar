@@ -105,7 +105,7 @@ fun CalendarScreen(
                             val day = week * 7 + column - leadingBlankDays + 1
                             if (day in 1..monthLength) {
                                 val date = formatJalaliDate(year, month, day)
-                                val hasInstallment = installments.any { normalizeDate(it.dueDate) == date }
+                                val hasInstallment = installments.any { normalizeJalaliDate(it.dueDate) == date }
                                 val isSelected = selectedDay == day
                                 val isToday = today.year == year && today.month == month && today.day == day
                                 Column(
