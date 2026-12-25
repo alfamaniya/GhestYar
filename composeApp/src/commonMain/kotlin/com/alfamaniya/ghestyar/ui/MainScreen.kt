@@ -19,6 +19,8 @@ import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.data.*
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
+import com.alfamaniya.ghestyar.feature.backup.BackupScreen
+import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
@@ -28,11 +30,22 @@ import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS, CALENDAR, ALL_INSTALLMENTS }
+private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS, CALENDAR, ALL_INSTALLMENTS, BACKUP }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePreferences, appVersion: String) {
+fun MainScreen(
+    repository: InstallmentRepository,
+    themePreferences: ThemePreferences,
+    appVersion: String,
+    driveBackupState: DriveBackupUiState,
+    onConnectDrive: () -> Unit,
+    onBackupNow: () -> Unit,
+    onRestoreDrive: () -> Unit,
+    onSetAutomaticBackup: (Boolean) -> Unit,
+    onDisconnectDrive: () -> Unit,
+    onLocalDataChanged: () -> Unit
+) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var planId by remember { mutableStateOf<String?>(null) }
     var rowId by remember { mutableStateOf<String?>(null) }
@@ -47,6 +60,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
     val plans = remember(revision) { repository.getPlans() }
     val allInstallments = remember(revision, plans) { plans.flatMap { repository.getInstallments(it.id) } }
     val rows = remember(revision, planId) { planId?.let(repository::getInstallments).orEmpty() }
+    LaunchedEffect(driveBackupState.restoreGeneration) { if (driveBackupState.restoreGeneration > 0) revision++ }
     val plan = plans.firstOrNull { it.id == planId }
     val row = rows.firstOrNull { it.id == rowId }
 
@@ -72,7 +86,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                             Screen.ADD -> "add"
                             Screen.CALENDAR -> "calendar"
                             Screen.ALL_INSTALLMENTS -> "home"
-                            Screen.SETTINGS, Screen.COLOR_SETTINGS -> "settings"
+                            Screen.SETTINGS, Screen.COLOR_SETTINGS, Screen.BACKUP -> "settings"
                         }
                     )
                 },
@@ -91,6 +105,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                                     Screen.COLOR_SETTINGS -> "رنگ‌بندی رابط کاربری"
                                     Screen.CALENDAR -> "تقویم اقساط"
                                     Screen.ALL_INSTALLMENTS -> "مشاهده اقساط"
+                                    Screen.BACKUP -> "پشتیبان‌گیری و بازیابی"
                                 },
                                 fontWeight = FontWeight.Bold
                             )
@@ -108,6 +123,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                                         Screen.COLOR_SETTINGS -> Screen.SETTINGS
                                         Screen.CALENDAR -> Screen.HOME
                                         Screen.SETTINGS, Screen.ABOUT -> Screen.HOME
+                                        Screen.BACKUP -> Screen.SETTINGS
                                         else -> Screen.HOME
                                     }
                                 }) { Text("بازگشت") }
@@ -125,26 +141,36 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                     Screen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
                         plans = plans,
                         installments = allInstallments,
-                        onTogglePayment = { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
+                        onTogglePayment = { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++; onLocalDataChanged() },
                         onEdit = { id ->
                             val selected = allInstallments.firstOrNull { it.id == id }
                             if (selected != null) { planId = selected.planId; rowId = id; editReturnScreen = Screen.ALL_INSTALLMENTS; screen = Screen.EDIT }
                         },
-                        onDelete = { id -> repository.deleteInstallment(id); revision++ },
+                        onDelete = { id -> repository.deleteInstallment(id); revision++; onLocalDataChanged() },
                         modifier = Modifier.padding(pad)
                     )
                     Screen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { planId = it; screen = Screen.ROWS }
                     Screen.ADD -> AddInstallmentsScreen(Modifier.padding(pad)) { p, items ->
-                        repository.addPlan(p, items); revision++; screen = Screen.PLANS
+                        repository.addPlan(p, items); revision++; onLocalDataChanged(); screen = Screen.PLANS
                     }
                     Screen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
-                        { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
+                        { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++; onLocalDataChanged() },
                         { rowId = it; editReturnScreen = Screen.ROWS; screen = Screen.EDIT })
                     Screen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
                     Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
                     Screen.SETTINGS -> SettingsScreen(
                         onOpenColorSettings = { screen = Screen.COLOR_SETTINGS },
                         onOpenAbout = { screen = Screen.ABOUT },
+                        onOpenBackup = { screen = Screen.BACKUP },
+                        modifier = Modifier.padding(pad)
+                    )
+                    Screen.BACKUP -> BackupScreen(
+                        state = driveBackupState,
+                        onConnect = onConnectDrive,
+                        onBackupNow = onBackupNow,
+                        onRestore = onRestoreDrive,
+                        onSetAutomatic = onSetAutomaticBackup,
+                        onDisconnect = onDisconnectDrive,
                         modifier = Modifier.padding(pad)
                     )
                     Screen.COLOR_SETTINGS -> ColorSettingsScreen(
@@ -157,7 +183,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                         modifier = Modifier.padding(pad)
                     )
                     Screen.EDIT -> row?.let {
-                        EditPage(it, Modifier.padding(pad)) { repository.updateInstallment(it); revision++; screen = editReturnScreen }
+                        EditPage(it, Modifier.padding(pad)) { repository.updateInstallment(it); revision++; onLocalDataChanged(); screen = editReturnScreen }
                     }
                 }
             }
