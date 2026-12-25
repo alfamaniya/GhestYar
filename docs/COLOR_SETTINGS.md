@@ -27,6 +27,7 @@
 
 ## معماری
 - `core/theme/AppColors.kt`: تعریف رنگ پیش‌فرض، تبدیل HEX و ساخت ColorScheme.
+- `core/theme/ColorPalette.kt`: نگهداری مستقل نام و کد HEX پالت‌های آماده.
 - `core/theme/AppTheme.kt`: اعمال ColorScheme در ریشه رابط کاربری.
 - `feature/settings/SettingsScreen.kt`: صفحه فهرست تنظیمات.
 - `feature/settings/color/ColorSettingsScreen.kt`: انتخاب پالت، کنترل RGB، ورود HEX و پیش‌نمایش.

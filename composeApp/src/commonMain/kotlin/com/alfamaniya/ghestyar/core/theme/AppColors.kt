@@ -3,6 +3,7 @@ package com.alfamaniya.ghestyar.core.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import kotlin.math.pow
 
 object AppColors {
     val defaultPrimary = Color(0xFF176B58)
@@ -33,17 +34,21 @@ object AppColors {
         val lightPrimary = blend(Color.White, primary, 0.13f)
         val lighterPrimary = blend(Color.White, primary, 0.07f)
         val darkPrimary = blend(primary, Color.Black, 0.22f)
-        val luminance = 0.2126f * primary.red + 0.7152f * primary.green + 0.0722f * primary.blue
-        val onPrimary = if (luminance > 0.58f) Color(0xFF17212B) else Color.White
+        fun linear(channel: Float): Float =
+            if (channel <= 0.04045f) channel / 12.92f
+            else ((channel + 0.055f) / 1.055f).pow(2.4f)
+        val luminance = 0.2126f * linear(primary.red) +
+            0.7152f * linear(primary.green) + 0.0722f * linear(primary.blue)
+        val onPrimary = if (luminance > 0.179f) Color(0xFF17212B) else Color.White
         return lightColorScheme(
             primary = primary,
             onPrimary = onPrimary,
             primaryContainer = lightPrimary,
-            onPrimaryContainer = darkPrimary,
+            onPrimaryContainer = Color(0xFF17212B),
             secondary = darkPrimary,
             onSecondary = Color.White,
             secondaryContainer = lighterPrimary,
-            onSecondaryContainer = darkPrimary,
+            onSecondaryContainer = Color(0xFF17212B),
             background = Color(0xFFF6F8FB),
             onBackground = Color(0xFF17212B),
             surface = Color(0xFFFCFDFE),

@@ -42,11 +42,12 @@ fun ColorSettingsScreen(
     onApplyColor: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val initialColor = AppColors.parseHex(currentColorHex) ?: AppColors.defaultPrimary
     var selectedHex by remember(currentColorHex) { mutableStateOf(currentColorHex) }
     val selectedColor = AppColors.parseHex(selectedHex) ?: AppColors.defaultPrimary
-    var red by remember(selectedHex) { mutableFloatStateOf(selectedColor.red) }
-    var green by remember(selectedHex) { mutableFloatStateOf(selectedColor.green) }
-    var blue by remember(selectedHex) { mutableFloatStateOf(selectedColor.blue) }
+    var red by remember(currentColorHex) { mutableFloatStateOf(initialColor.red) }
+    var green by remember(currentColorHex) { mutableFloatStateOf(initialColor.green) }
+    var blue by remember(currentColorHex) { mutableFloatStateOf(initialColor.blue) }
 
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
@@ -59,7 +60,12 @@ fun ColorSettingsScreen(
                     rowPresets.forEach { preset ->
                         val color = AppColors.parseHex(preset.hex) ?: AppColors.defaultPrimary
                         Card(
-                            modifier = Modifier.weight(1f).clickable { selectedHex = preset.hex },
+                            modifier = Modifier.weight(1f).clickable {
+                                selectedHex = preset.hex
+                                red = color.red
+                                green = color.green
+                                blue = color.blue
+                            },
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             border = if (selectedHex.equals(preset.hex, true))
@@ -139,7 +145,7 @@ fun ColorSettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("قسط‌یار", color = AppColors.scheme(selectedColor).onPrimary, fontWeight = FontWeight.Bold)
-                    Text("دکمه نمونه", color = selectedColor,
+                    Text("دکمه نمونه", color = AppColors.scheme(selectedColor).onPrimaryContainer,
                         modifier = Modifier.background(Color.White, RoundedCornerShape(10.dp)).padding(9.dp))
                 }
                 Text(selectedHex, color = MaterialTheme.colorScheme.onSurfaceVariant)
