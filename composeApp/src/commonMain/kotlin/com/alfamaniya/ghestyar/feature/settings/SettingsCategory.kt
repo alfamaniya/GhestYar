@@ -40,8 +40,8 @@ object SettingsCategories {
             icon = "☁️",
             title = "پشتیبان‌گیری و بازیابی",
             description = "مدیریت نسخه پشتیبان و بازیابی اطلاعات",
-            status = "به‌زودی",
-            enabled = false
+            status = "فعال",
+            enabled = true
         ),
         SettingsCategory(
             id = "data",
