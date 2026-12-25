@@ -168,7 +168,7 @@ fun MainScreen(
                         addPlan(p, items); revision++; onLocalDataChanged(); screen = Screen.PLANS
                     }
                     Screen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
-                        { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++; onLocalDataChanged() },
+                        { item -> updateInstallment(item.copy(isPaid = !item.isPaid)); revision++; onLocalDataChanged() },
                         { rowId = it; editReturnScreen = Screen.ROWS; screen = Screen.EDIT })
                     Screen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
                     Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
@@ -197,7 +197,7 @@ fun MainScreen(
                         modifier = Modifier.padding(pad)
                     )
                     Screen.EDIT -> row?.let {
-                        EditPage(it, Modifier.padding(pad)) { repository.updateInstallment(it); revision++; onLocalDataChanged(); screen = editReturnScreen }
+                        EditPage(it, Modifier.padding(pad)) { updateInstallment(it); revision++; onLocalDataChanged(); screen = editReturnScreen }
                     }
                 }
             }
