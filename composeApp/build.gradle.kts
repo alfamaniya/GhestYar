@@ -15,7 +15,7 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
-            implementation("io.github.faridsolgi:persianDateTime:0.0.3")
+            implementation("io.github.faridsolgi:persianDateTime:0.2.3")
         }
         androidMain.dependencies {
             implementation("androidx.activity:activity-compose:1.10.1")
