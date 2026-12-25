@@ -18,6 +18,8 @@ import com.alfamaniya.ghestyar.core.theme.GhestYarTheme
 import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.data.*
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
@@ -248,23 +250,9 @@ fun MainScreen(
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }; Spacer(Modifier.height(16.dp))
         Button(onClick = {
             val v = amount.toLongOrNull()
-            if (!validJalali(date) || v == null) error = "تاریخ یا مبلغ معتبر نیست."
-            else onSave(row.copy(dueDate = digits(date), amountMinor = v, isPaid = paid))
+            if (!isValidJalaliDate(date) || v == null) error = "تاریخ یا مبلغ معتبر نیست."
+            else onSave(row.copy(dueDate = normalizeJalaliDate(date), amountMinor = v, isPaid = paid))
         }, modifier = Modifier.fillMaxWidth()) { Text("ذخیره تغییرات") }
     }
 }
 
-private fun digits(s: String): String {
-    val fa = "۰۱۲۳۴۵۶۷۸۹"; val ar = "٠١٢٣٤٥٦٧٨٩"
-    return s.map { c -> val p = fa.indexOf(c); val a = ar.indexOf(c); when {
-        p >= 0 -> ('0'.code + p).toChar(); a >= 0 -> ('0'.code + a).toChar(); else -> c
-    } }.joinToString("")
-}
-private fun validJalali(s: String): Boolean {
-    val p = digits(s).split("/"); if (p.size != 3) return false
-    val y = p[0].toIntOrNull() ?: return false; val m = p[1].toIntOrNull() ?: return false; val d = p[2].toIntOrNull() ?: return false
-    val max = if (m in 1..6) 31 else if (m in 7..11) 30 else if (m == 12 && isJalaliLeap(y)) 30 else if (m == 12) 29 else 0
-    return y in 1300..1500 && d in 1..max
-}
-private fun isJalaliLeap(year: Int): Boolean =
-    year % 33 in listOf(1, 5, 9, 13, 17, 22, 26, 30)
