@@ -1,0 +1,218 @@
+package com.alfamaniya.ghestyar.backup
+
+import android.content.Context
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import com.alfamaniya.ghestyar.database.GhestYarDatabase
+import com.alfamaniya.ghestyar.data.InstallmentItem
+import com.alfamaniya.ghestyar.data.PlanItem
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+class DriveBackupStore(context: Context) {
+    private val appContext = context.applicationContext
+    private val client = OkHttpClient.Builder()
+        .callTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    fun createBackup(accessToken: String) {
+        val database = openDatabase()
+        val snapshot = database.transactionWithResult {
+            val plans = database.planQueries.selectAllPlansForBackup().executeAsList()
+            val installments = database.planQueries.selectAllInstallmentsForBackup().executeAsList()
+            JSONObject().apply {
+                put("format", "ghestyar-backup")
+                put("formatVersion", BACKUP_FORMAT_VERSION)
+                put("createdAt", System.currentTimeMillis())
+                put("plans", JSONArray().apply {
+                    plans.forEach { plan ->
+                        put(JSONObject().apply {
+                            put("id", plan.id)
+                            put("title", plan.title)
+                            put("bankName", plan.bankName ?: JSONObject.NULL)
+                            put("accountIdentifier", plan.accountIdentifier ?: JSONObject.NULL)
+                            put("firstDueDate", plan.firstDueDate)
+                            put("currencyCode", plan.currencyCode)
+                            put("installmentCount", plan.installmentCount ?: JSONObject.NULL)
+                        })
+                    }
+                })
+                put("installments", JSONArray().apply {
+                    installments.forEach { installment ->
+                        put(JSONObject().apply {
+                            put("id", installment.id)
+                            put("planId", installment.planId)
+                            put("sequenceNumber", installment.sequenceNumber)
+                            put("dueDate", installment.dueDate)
+                            put("amountMinor", installment.amountMinor)
+                            put("isPaid", installment.isPaid != 0L)
+                        })
+                    }
+                })
+            }
+        }
+
+        val preferences = DriveBackupPreferences(appContext)
+        var fileId = preferences.backupFileId
+        if (fileId == null || !updateFile(accessToken, fileId, snapshot.toString())) {
+            fileId = findLatestBackup(accessToken)
+            if (fileId != null && updateFile(accessToken, fileId, snapshot.toString())) {
+                preferences.setBackupFileId(fileId)
+            } else {
+                val createdId = createFileMetadata(accessToken)
+                uploadFileContent(accessToken, createdId, snapshot.toString())
+                preferences.setBackupFileId(createdId)
+            }
+        }
+        preferences.setLastBackupAt(System.currentTimeMillis())
+    }
+
+    fun restoreLatestBackup(accessToken: String) {
+        val preferences = DriveBackupPreferences(appContext)
+        val fileId = preferences.backupFileId ?: findLatestBackup(accessToken)
+            ?: throw IOException("هیچ نسخه پشتیبانی در Google Drive پیدا نشد.")
+        val payload = downloadFile(accessToken, fileId)
+        restoreSnapshot(payload)
+        preferences.setBackupFileId(fileId)
+    }
+
+    private fun openDatabase(): GhestYarDatabase {
+        val driver = AndroidSqliteDriver(GhestYarDatabase.Schema, appContext, DATABASE_NAME)
+        return GhestYarDatabase(driver)
+    }
+
+    private fun restoreSnapshot(payload: String) {
+        val root = JSONObject(payload)
+        require(root.optString("format") == "ghestyar-backup") { "قالب فایل پشتیبان معتبر نیست." }
+        require(root.optInt("formatVersion", -1) == BACKUP_FORMAT_VERSION) {
+            "نسخه این فایل پشتیبان با نسخه فعلی برنامه سازگار نیست."
+        }
+
+        val plansJson = root.getJSONArray("plans")
+        val installmentsJson = root.getJSONArray("installments")
+        val plans = (0 until plansJson.length()).map { index ->
+            val item = plansJson.getJSONObject(index)
+            PlanItem(
+                id = item.getString("id"),
+                title = item.getString("title"),
+                bankName = if (item.isNull("bankName")) null else item.getString("bankName"),
+                accountIdentifier = if (item.isNull("accountIdentifier")) null else item.getString("accountIdentifier"),
+                firstDueDate = item.getString("firstDueDate"),
+                currencyCode = item.getString("currencyCode"),
+                installmentCount = if (item.isNull("installmentCount")) null else item.getLong("installmentCount")
+            )
+        }
+        val installments = (0 until installmentsJson.length()).map { index ->
+            val item = installmentsJson.getJSONObject(index)
+            InstallmentItem(
+                id = item.getString("id"),
+                planId = item.getString("planId"),
+                sequenceNumber = item.getLong("sequenceNumber"),
+                dueDate = item.getString("dueDate"),
+                amountMinor = item.getLong("amountMinor"),
+                isPaid = item.getBoolean("isPaid")
+            )
+        }
+        val planIds = plans.map { it.id }.toSet()
+        require(installments.all { it.planId in planIds }) { "ارتباط بعضی اقساط با مجموعه‌ها معتبر نیست." }
+
+        val database = openDatabase()
+        database.transaction {
+            database.planQueries.deleteAllInstallments()
+            database.planQueries.deleteAllPlans()
+            plans.forEach { plan ->
+                database.planQueries.insertPlan(
+                    plan.id, plan.title, plan.bankName, plan.accountIdentifier,
+                    plan.firstDueDate, plan.currencyCode, plan.installmentCount, null
+                )
+            }
+            installments.forEach { item ->
+                database.planQueries.insertInstallment(
+                    item.id, item.planId, item.sequenceNumber, item.dueDate,
+                    item.amountMinor, if (item.isPaid) 1L else 0L
+                )
+            }
+        }
+    }
+
+    private fun findLatestBackup(accessToken: String): String? {
+        val url = "$DRIVE_API/files".toHttpUrl().newBuilder()
+            .addQueryParameter("spaces", "appDataFolder")
+            .addQueryParameter("q", "name = '$BACKUP_FILE_NAME' and trashed = false")
+            .addQueryParameter("orderBy", "modifiedTime desc")
+            .addQueryParameter("pageSize", "1")
+            .addQueryParameter("fields", "files(id,modifiedTime)")
+            .build()
+        val request = authorizedRequest(url.toString(), accessToken).get().build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("خواندن فهرست پشتیبان‌ها ناموفق بود (${response.code}).")
+            val files = JSONObject(response.body?.string().orEmpty()).optJSONArray("files") ?: JSONArray()
+            return if (files.length() == 0) null else files.getJSONObject(0).getString("id")
+        }
+    }
+
+    private fun createFileMetadata(accessToken: String): String {
+        val body = JSONObject().apply {
+            put("name", BACKUP_FILE_NAME)
+            put("mimeType", "application/json")
+            put("parents", JSONArray().put("appDataFolder"))
+        }.toString().toRequestBody(JSON_MEDIA_TYPE)
+        val request = authorizedRequest("$DRIVE_API/files", accessToken)
+            .post(body)
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("ساخت فایل پشتیبان ناموفق بود (${response.code}).")
+            return JSONObject(response.body?.string().orEmpty()).getString("id")
+        }
+    }
+
+    private fun updateFile(accessToken: String, fileId: String, content: String): Boolean {
+        val url = "$DRIVE_UPLOAD/files/$fileId".toHttpUrl().newBuilder()
+            .addQueryParameter("uploadType", "media")
+            .build()
+        val request = authorizedRequest(url.toString(), accessToken)
+            .patch(content.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (response.code == 404) return false
+            if (!response.isSuccessful) throw IOException("به‌روزرسانی نسخه پشتیبان ناموفق بود (${response.code}).")
+            return true
+        }
+    }
+
+    private fun uploadFileContent(accessToken: String, fileId: String, content: String) {
+        if (!updateFile(accessToken, fileId, content)) {
+            throw IOException("بارگذاری محتوای نسخه پشتیبان انجام نشد.")
+        }
+    }
+
+    private fun downloadFile(accessToken: String, fileId: String): String {
+        val url = "$DRIVE_API/files/$fileId".toHttpUrl().newBuilder()
+            .addQueryParameter("alt", "media")
+            .build()
+        val request = authorizedRequest(url.toString(), accessToken).get().build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("دریافت نسخه پشتیبان ناموفق بود (${response.code}).")
+            return response.body?.string() ?: throw IOException("فایل پشتیبان خالی است.")
+        }
+    }
+
+    private fun authorizedRequest(url: String, accessToken: String): Request.Builder =
+        Request.Builder().url(url).header("Authorization", "Bearer $accessToken")
+
+    companion object {
+        const val DATABASE_NAME = "ghestyar.db"
+        const val BACKUP_FORMAT_VERSION = 1
+        const val BACKUP_FILE_NAME = "ghestyar-backup.json"
+        const val DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        private const val DRIVE_API = "https://www.googleapis.com/drive/v3"
+        private const val DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3"
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+    }
+}
