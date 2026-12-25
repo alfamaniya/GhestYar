@@ -55,9 +55,9 @@ object SettingsCategories {
             id = "about",
             icon = "ⓘ",
             title = "درباره قسط‌یار",
-            description = "نسخه برنامه، راهنما و راه‌های ارتباطی",
-            status = "به‌زودی",
-            enabled = false
+            description = "اطلاعات برنامه، نسخه و توسعه‌دهنده",
+            status = "فعال",
+            enabled = true
         )
     )
 }

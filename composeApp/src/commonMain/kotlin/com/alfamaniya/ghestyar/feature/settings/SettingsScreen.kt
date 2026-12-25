@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SettingsScreen(
     onOpenColorSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -51,7 +52,11 @@ fun SettingsScreen(
             items(SettingsCategories.all, key = { it.id }) { category ->
                 SettingsCategoryCard(
                     category = category,
-                    onClick = if (category.id == "appearance") onOpenColorSettings else null
+                    onClick = when (category.id) {
+                        "appearance" -> onOpenColorSettings
+                        "about" -> onOpenAbout
+                        else -> null
+                    }
                 )
             }
         }

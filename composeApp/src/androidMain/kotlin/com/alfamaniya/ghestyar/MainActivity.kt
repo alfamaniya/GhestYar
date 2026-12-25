@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         val themePreferences = AndroidThemePreferences(this)
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MainScreen(repository, themePreferences)
+                MainScreen(repository, themePreferences, packageManager.getPackageInfo(packageName, 0).versionName ?: "نامشخص")
             }
         }
     }

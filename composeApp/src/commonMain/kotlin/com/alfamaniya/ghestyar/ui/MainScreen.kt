@@ -129,6 +129,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                     Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
                     Screen.SETTINGS -> SettingsScreen(
                         onOpenColorSettings = { screen = Screen.COLOR_SETTINGS },
+                        onOpenAbout = { screen = Screen.ABOUT },
                         modifier = Modifier.padding(pad)
                     )
                     Screen.COLOR_SETTINGS -> ColorSettingsScreen(
