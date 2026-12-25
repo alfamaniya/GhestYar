@@ -31,7 +31,7 @@ private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePreferences) {
+fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePreferences, appVersion: String) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var planId by remember { mutableStateOf<String?>(null) }
     var rowId by remember { mutableStateOf<String?>(null) }
@@ -125,7 +125,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                     Screen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
                         { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
                         { rowId = it; screen = Screen.EDIT })
-                    Screen.ABOUT -> AboutScreen(Modifier.padding(pad))
+                    Screen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
                     Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
                     Screen.SETTINGS -> SettingsScreen(
                         onOpenColorSettings = { screen = Screen.COLOR_SETTINGS },
