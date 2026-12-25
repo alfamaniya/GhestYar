@@ -19,6 +19,7 @@ import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.data.*
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
+import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
 import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
@@ -27,7 +28,7 @@ import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS, CALENDAR }
+private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS, CALENDAR, ALL_INSTALLMENTS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,6 +36,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
     var screen by remember { mutableStateOf(Screen.HOME) }
     var planId by remember { mutableStateOf<String?>(null) }
     var rowId by remember { mutableStateOf<String?>(null) }
+    var editReturnScreen by remember { mutableStateOf(Screen.ROWS) }
     var revision by remember { mutableIntStateOf(0) }
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
@@ -69,6 +71,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                             Screen.HOME, Screen.PLANS, Screen.ROWS, Screen.EDIT, Screen.ABOUT -> "home"
                             Screen.ADD -> "add"
                             Screen.CALENDAR -> "calendar"
+                            Screen.ALL_INSTALLMENTS -> "home"
                             Screen.SETTINGS, Screen.COLOR_SETTINGS -> "settings"
                         }
                     )
@@ -87,6 +90,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                                     Screen.SETTINGS -> "تنظیمات"
                                     Screen.COLOR_SETTINGS -> "رنگ‌بندی رابط کاربری"
                                     Screen.CALENDAR -> "تقویم اقساط"
+                                    Screen.ALL_INSTALLMENTS -> "مشاهده اقساط"
                                 },
                                 fontWeight = FontWeight.Bold
                             )
@@ -99,7 +103,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                             } else {
                                 TextButton(onClick = {
                                     screen = when (screen) {
-                                        Screen.EDIT -> Screen.ROWS
+                                        Screen.EDIT -> editReturnScreen
                                         Screen.ROWS -> Screen.PLANS
                                         Screen.COLOR_SETTINGS -> Screen.SETTINGS
                                         Screen.CALENDAR -> Screen.HOME
@@ -117,14 +121,25 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
             ) { pad ->
                 when (screen) {
                     Screen.HOME -> HomeScreen(plans, allInstallments, { screen = Screen.ADD },
-                        { planId = it; screen = Screen.ROWS }, { screen = Screen.PLANS }, Modifier.padding(pad))
+                        { planId = it; screen = Screen.ROWS }, { screen = Screen.ALL_INSTALLMENTS }, Modifier.padding(pad))
+                    Screen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
+                        plans = plans,
+                        installments = allInstallments,
+                        onTogglePayment = { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
+                        onEdit = { id ->
+                            val selected = allInstallments.firstOrNull { it.id == id }
+                            if (selected != null) { planId = selected.planId; rowId = id; editReturnScreen = Screen.ALL_INSTALLMENTS; screen = Screen.EDIT }
+                        },
+                        onDelete = { id -> repository.deleteInstallment(id); revision++ },
+                        modifier = Modifier.padding(pad)
+                    )
                     Screen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { planId = it; screen = Screen.ROWS }
                     Screen.ADD -> AddInstallmentsScreen(Modifier.padding(pad)) { p, items ->
                         repository.addPlan(p, items); revision++; screen = Screen.PLANS
                     }
                     Screen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
                         { item -> repository.updateInstallment(item.copy(isPaid = !item.isPaid)); revision++ },
-                        { rowId = it; screen = Screen.EDIT })
+                        { rowId = it; editReturnScreen = Screen.ROWS; screen = Screen.EDIT })
                     Screen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
                     Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
                     Screen.SETTINGS -> SettingsScreen(
@@ -142,7 +157,7 @@ fun MainScreen(repository: InstallmentRepository, themePreferences: ThemePrefere
                         modifier = Modifier.padding(pad)
                     )
                     Screen.EDIT -> row?.let {
-                        EditPage(it, Modifier.padding(pad)) { repository.updateInstallment(it); revision++; screen = Screen.ROWS }
+                        EditPage(it, Modifier.padding(pad)) { repository.updateInstallment(it); revision++; screen = editReturnScreen }
                     }
                 }
             }
