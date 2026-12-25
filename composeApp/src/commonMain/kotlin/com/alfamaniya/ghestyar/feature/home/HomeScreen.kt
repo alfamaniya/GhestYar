@@ -23,7 +23,7 @@ fun HomeScreen(
     installments: List<InstallmentItem>,
     onAdd: () -> Unit,
     onOpenPlan: (String) -> Unit,
-    onOpenCollections: () -> Unit,
+    onOpenInstallments: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -96,9 +96,9 @@ fun HomeScreen(
             }
         }
         item {
-            Button(onClick = onOpenCollections,
+            Button(onClick = onOpenInstallments,
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
-                Text("مشاهده مجموعه‌های اقساط")
+                Text("مشاهده اقساط")
             }
         }
     }
