@@ -29,6 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
+import com.alfamaniya.ghestyar.feature.calendar.jalaliFromEpochDay
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 @Composable
 fun AllInstallmentsScreen(
@@ -40,6 +44,7 @@ fun AllInstallmentsScreen(
     modifier: Modifier = Modifier
 ) {
     var pendingDelete by remember { mutableStateOf<InstallmentItem?>(null) }
+    val today = remember { currentJalaliDate() }
     val installmentsByPlan = remember(plans, installments) {
         plans.associate { plan ->
             plan.id to installments.filter { it.planId == plan.id }.sortedBy { it.dueDate }
@@ -83,13 +88,28 @@ fun AllInstallmentsScreen(
                                     )
                                 }
                             }
-                            val unpaidItems = planItems.filterNot { it.isPaid }
+                            val overdueItems = planItems.filter { !it.isPaid && it.dueDate < today }
+                            val upcomingItems = planItems.filter { !it.isPaid && it.dueDate >= today }
                             val paidItems = planItems.filter { it.isPaid }
-                            if (unpaidItems.isNotEmpty()) {
-                                Text("پرداخت‌نشده (${unpaidItems.size})",
+                            if (overdueItems.isNotEmpty()) {
+                                Text("اقساط معوق (${overdueItems.size})",
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold)
-                                unpaidItems.forEach { item ->
+                                overdueItems.forEach { item ->
+                                    InstallmentManagementCard(
+                                        item = item,
+                                        currencyCode = plan.currencyCode,
+                                        onTogglePayment = { onTogglePayment(item) },
+                                        onEdit = { onEdit(item.id) },
+                                        onDelete = { pendingDelete = item }
+                                    )
+                                }
+                            }
+                            if (upcomingItems.isNotEmpty()) {
+                                Text("پرداخت‌نشده (${upcomingItems.size})",
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    fontWeight = FontWeight.Bold)
+                                upcomingItems.forEach { item ->
                                     InstallmentManagementCard(
                                         item = item,
                                         currencyCode = plan.currencyCode,
@@ -165,4 +185,12 @@ private fun InstallmentManagementCard(
             }
         }
     }
+}
+
+private fun currentJalaliDate(): String {
+    val localDate = Clock.System.now()
+        .toLocalDateTime(TimeZone.currentSystemDefault())
+        .date
+    val date = jalaliFromEpochDay(localDate.toEpochDays().toLong())
+    return "${date.year.toString().padStart(4, '0')}/${date.month.toString().padStart(2, '0')}/${date.day.toString().padStart(2, '0')}"
 }
