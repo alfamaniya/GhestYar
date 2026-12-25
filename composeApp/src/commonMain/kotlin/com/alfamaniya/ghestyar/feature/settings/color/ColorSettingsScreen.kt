@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -51,8 +53,12 @@ fun ColorSettingsScreen(
 
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
         Text("رنگ‌های آماده", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             AppColorPalette.presets.chunked(3).forEach { rowPresets ->
@@ -152,7 +158,7 @@ fun ColorSettingsScreen(
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        }
         Button(
             onClick = { if (AppColors.parseHex(selectedHex) != null) onApplyColor(selectedHex.uppercase()) },
             modifier = Modifier.fillMaxWidth().height(54.dp),
