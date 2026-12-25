@@ -30,3 +30,6 @@ updateInstallment:
 UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ? WHERE id = ?;
 deletePlan:
 DELETE FROM InstallmentPlan WHERE id = ?;
+
+deleteInstallment:
+DELETE FROM Installment WHERE id = ?;
