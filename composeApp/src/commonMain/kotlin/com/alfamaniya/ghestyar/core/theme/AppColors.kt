@@ -10,7 +10,7 @@ object AppColors {
     fun parseHex(value: String): Color? {
         val normalized = value.trim().removePrefix("#")
         if (normalized.length != 6 || normalized.any { it.digitToIntOrNull(16) == null }) return null
-        return runCatching { Color(0xFF000000L or normalized.toLong(16)) }.getOrNull()
+        return runCatching { Color(0xFF000000.toInt() or normalized.toInt(16)) }.getOrNull()
     }
 
     fun toHex(color: Color): String {
@@ -23,9 +23,11 @@ object AppColors {
         val lightPrimary = Color.lerp(Color.White, primary, 0.13f)
         val lighterPrimary = Color.lerp(Color.White, primary, 0.07f)
         val darkPrimary = Color.lerp(primary, Color.Black, 0.22f)
+        val luminance = 0.2126f * primary.red + 0.7152f * primary.green + 0.0722f * primary.blue
+        val onPrimary = if (luminance > 0.58f) Color(0xFF17212B) else Color.White
         return lightColorScheme(
             primary = primary,
-            onPrimary = Color.White,
+            onPrimary = onPrimary,
             primaryContainer = lightPrimary,
             onPrimaryContainer = darkPrimary,
             secondary = darkPrimary,
