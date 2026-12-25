@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 fun SettingsScreen(
     onOpenColorSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -55,6 +56,7 @@ fun SettingsScreen(
                     onClick = when (category.id) {
                         "appearance" -> onOpenColorSettings
                         "about" -> onOpenAbout
+                        "backup" -> onOpenBackup
                         else -> null
                     }
                 )
