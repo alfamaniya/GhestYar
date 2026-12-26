@@ -25,9 +25,8 @@ import com.alfamaniya.ghestyar.ui.screen.EditPage
 import com.alfamaniya.ghestyar.ui.screen.PlansPage
 import com.alfamaniya.ghestyar.ui.screen.RowsPage
 import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
+import com.alfamaniya.ghestyar.ui.navigation.AppScreen
 import kotlinx.coroutines.launch
-
-private enum class Screen { HOME, PLANS, ADD, ROWS, EDIT, ABOUT, SETTINGS, COLOR_SETTINGS, CALENDAR, ALL_INSTALLMENTS, BACKUP }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,7 +42,7 @@ fun MainScreen(
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit
 ) {
-    var screen by remember { mutableStateOf(Screen.HOME) }
+    var screen by remember { mutableStateOf(AppScreen.HOME) }
     var editReturnScreen by remember { mutableStateOf(Screen.ROWS) }
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
