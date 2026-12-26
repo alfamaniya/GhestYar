@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.theme.AppColors
@@ -39,6 +40,7 @@ fun MainScreen(
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
     val primaryColor = AppColors.parseHex(primaryColorHex) ?: AppColors.defaultPrimary
+    val headerColor = Color(primaryColor.red * 0.80f, primaryColor.green * 0.80f, primaryColor.blue * 0.80f, primaryColor.alpha)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
     val installmentState = remember(repository) { InstallmentManagementState(repository) }
@@ -69,21 +71,33 @@ fun MainScreen(
                 },
                 topBar = {
                     CenterAlignedTopAppBar(
+                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                            containerColor = headerColor,
+                            titleContentColor = Color.White,
+                            navigationIconContentColor = Color.White,
+                            actionIconContentColor = Color.White
+                        ),
                         title = {
-                            Text(
-                                screen.title(plan?.title),
-                                fontWeight = FontWeight.Bold
-                            )
+                            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                Text(
+                                    if (screen == AppScreen.HOME) "قسط‌یار" else screen.title(plan?.title),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (screen == AppScreen.HOME) {
+                                    Text("یادآور هوشمند اقساط", style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.9f))
+                                }
+                            }
                         },
                         navigationIcon = {
                             if (screen == AppScreen.HOME) {
                                 IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
-                                    Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize)
+                                    Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize, color = Color.White)
                                 }
                             } else {
                                 TextButton(onClick = {
                                     navigationState.goBack()
-                                }) { Text("بازگشت") }
+                                }) { Text("بازگشت", color = Color.White) }
                             }
                         }
                     )
