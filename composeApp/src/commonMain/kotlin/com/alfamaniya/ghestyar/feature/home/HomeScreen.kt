@@ -57,7 +57,7 @@ fun HomeScreen(
                 Text("مجموع مبالغ اقساط ثبت‌شده", color = colors.onSurface, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text("${formatGroupedNumber(totalAmount)} ریال", color = colors.primary, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                Text("${plans.size} مجموعه اقساط", color = colors.onSurfaceVariant)
+                Text("${formatGroupedNumber(plans.size.toLong())} مجموعه اقساط", color = colors.onSurfaceVariant)
             }
         }
         item {
@@ -168,7 +168,7 @@ fun HomeScreen(
                     Text(planNames[installment.planId] ?: "قسط", color = colors.onSurface, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("قسط ${installment.sequenceNumber}", color = colors.onSurfaceVariant)
+                        Text("قسط ${formatGroupedNumber(installment.sequenceNumber)}", color = colors.onSurfaceVariant)
                         Text(formatPersianDate(installment.dueDate), color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold)
                     }
                     Text("${formatGroupedNumber(installment.amountMinor)} ریال", color = colors.primary, fontWeight = FontWeight.Bold)
