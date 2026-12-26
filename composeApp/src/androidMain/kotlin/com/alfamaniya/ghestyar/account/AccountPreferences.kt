@@ -13,9 +13,14 @@ class AccountPreferences(context: Context) {
         preferences.edit().putString(KEY_ACCESS_MODE, MODE_LOCAL).apply()
     }
 
+    fun selectGoogleMode() {
+        preferences.edit().putString(KEY_ACCESS_MODE, MODE_GOOGLE).apply()
+    }
+
     private companion object {
         const val FILE_NAME = "ghestyar_account"
         const val KEY_ACCESS_MODE = "access_mode"
         const val MODE_LOCAL = "local"
+        const val MODE_GOOGLE = "google"
     }
 }
