@@ -19,6 +19,7 @@
 ## معماری و فایل‌ها
 - `feature/account/AccountScreen.kt`: رابط مستقل و انتخاب روش استفاده.
 - `androidMain/.../account/AccountPreferences.kt`: نگهداری انتخاب کاربر در SharedPreferences؛ مستقل از دیتابیس اقساط.
+- `androidMain/.../account/GoogleAuthManager.kt`: انتخاب حساب با Credential Manager و تبادل Google ID token با Firebase Authentication.
 - `ui/navigation/AppScreen.kt`: مقصد ACCOUNT و فراداده ناوبری.
 - `ui/navigation/AppNavigationState.kt`: پشتیبانی از مقصد آغازین.
 - `ui/navigation/AppScreenContent.kt`: واگذاری نمایش صفحه به feature حساب.
@@ -28,7 +29,7 @@
 ## مرزهای امنیتی و داده
 - اطلاعات اقساط همچنان در SQLDelight محلی ذخیره می‌شوند.
 - انتخاب «بدون گوگل» نباید هیچ دسترسی یا داده محلی را محدود کند.
-- وضعیت ورود، شناسه کاربر و توکن‌های احراز هویت در آینده باید از حالت انتخاب روش استفاده جدا نگهداری شوند.
+- وضعیت Firebase Authentication از انتخاب روش استفاده جداست؛ انتخاب روش فقط برای تعیین مسیر ورود اولیه نگهداری می‌شود. توکن Google در SharedPreferences یا فایل محلی ذخیره نمی‌شود.
 - کلیدهای محرمانه Firebase یا service-role نباید در مخزن یا APK قرار گیرند.
 - Google Drive backup همچنان مستقل است و نباید با حساب ابری برنامه یکی فرض شود.
 
@@ -83,7 +84,8 @@
 
 ### 2026-12-26 — پیاده‌سازی ورود Google با Firebase Authentication
 - افزونه Google Services نسخه 4.6.0 به پیکربندی Gradle اضافه شد؛ نسخه‌های Gradle، AGP و Kotlin تغییر نکردند.
-- Firebase Android BoM نسخه 35.3.0، Firebase Auth و Credential Manager به وابستگی‌های Android اضافه شدند.
+- Firebase Android BoM نسخه 35.3.0، Firebase Auth، Credential Manager، Google ID و پشتیبانی coroutine Task به وابستگی‌های Android اضافه شدند.
+- منطق احراز هویت از `MainActivity` به `account/GoogleAuthManager.kt` منتقل شد تا با منطق مستقل Google Drive ترکیب نشود.
 - ورود با Google ID token و Firebase `signInWithCredential` در `MainActivity` پیاده‌سازی شد.
 - حالت احراز هویت‌شده `google` مستقل از حالت `local` ذخیره می‌شود؛ اطلاعات محلی و Google Drive Backup دست‌کاری نشده‌اند.
 - Workflow موجود فایل JSON را از Secret تزریق می‌کند؛ فایل در مخزن Commit نمی‌شود.
