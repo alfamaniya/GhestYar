@@ -42,11 +42,7 @@ fun MainScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
     val installmentState = remember(repository) { InstallmentManagementState(repository) }
-    val plans = installmentState.plans
-    val allInstallments = installmentState.allInstallments
-    val rows = installmentState.selectedPlanInstallments
     val plan = installmentState.selectedPlan
-    val row = installmentState.selectedInstallment
     LaunchedEffect(driveBackupState.restoreGeneration) {
         if (driveBackupState.restoreGeneration > 0) installmentState.refresh()
     }
@@ -101,6 +97,7 @@ fun MainScreen(
                     navigationState = navigationState,
                     installmentState = installmentState,
                     themePreferences = themePreferences,
+                    currentColorHex = primaryColorHex,
                     appVersion = appVersion,
                     driveBackupState = driveBackupState,
                     onConnectDrive = onConnectDrive,
