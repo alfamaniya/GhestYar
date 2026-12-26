@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
+import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
@@ -65,7 +67,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LiquidGlassCard(
-                    Modifier.weight(1f).height(112.dp).clickable(onClick = onOpenPlans)
+                    Modifier.weight(1f).height(116.dp).clickable(onClick = onOpenPlans), contentPadding = 8.dp
                 ) {
                     Column(
                         Modifier.fillMaxSize(),
@@ -77,20 +79,22 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                            fontSize = 10.sp,
+                            maxLines = 2,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
                             formatGroupedNumber(plans.size.toLong()),
                             color = colors.primary,
-                            fontSize = 25.sp,
+                            fontSize = 19.sp,
+                            maxLines = 1,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center
                         )
                     }
                 }
-                LiquidGlassCard(Modifier.weight(1f).height(112.dp)) {
+                LiquidGlassCard(Modifier.weight(1f).height(116.dp), contentPadding = 8.dp) {
                     Column(
                         Modifier.fillMaxSize(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -162,7 +166,7 @@ fun HomeScreen(
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("قسط ${installment.sequenceNumber}", color = colors.onSurfaceVariant)
-                        Text(installment.dueDate, color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                        Text(formatPersianDate(installment.dueDate), color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold)
                     }
                     Text("${formatGroupedNumber(installment.amountMinor)} ریال", color = colors.primary, fontWeight = FontWeight.Bold)
                     Text(if (installment.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
@@ -177,12 +181,4 @@ fun HomeScreen(
             }
         }
     }
-}
-
-
-private fun formatGroupedNumber(value: Long): String {
-    val digits = value.toString()
-    val sign = if (digits.startsWith("-")) "-" else ""
-    val unsignedDigits = digits.removePrefix("-")
-    return sign + unsignedDigits.reversed().chunked(3).joinToString(",").reversed()
 }
