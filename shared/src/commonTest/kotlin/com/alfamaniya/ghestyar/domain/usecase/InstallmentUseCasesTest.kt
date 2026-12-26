@@ -8,17 +8,17 @@ import kotlin.test.assertEquals
 
 class InstallmentUseCasesTest {
     private class FakeInstallmentRepository : InstallmentRepository {
-        val plans = mutableListOf<PlanItem>()
+        val storedPlans = mutableListOf<PlanItem>()
         val installments = mutableListOf<InstallmentItem>()
         var deletedInstallmentId: String? = null
         var deletedPlanId: String? = null
 
-        override fun getPlans(): List<PlanItem> = plans.toList()
+        override fun getPlans(): List<PlanItem> = storedPlans.toList()
         override fun getInstallments(planId: String): List<InstallmentItem> =
             installments.filter { it.planId == planId }
 
         override fun addPlan(plan: PlanItem, installments: List<InstallmentItem>) {
-            plans += plan
+            storedPlans += plan
             this.installments += installments
         }
 
@@ -34,7 +34,7 @@ class InstallmentUseCasesTest {
 
         override fun deletePlan(planId: String) {
             deletedPlanId = planId
-            plans.removeAll { it.id == planId }
+            storedPlans.removeAll { it.id == planId }
         }
     }
 
@@ -59,7 +59,7 @@ class InstallmentUseCasesTest {
     @Test
     fun readUseCasesReturnRepositoryData() {
         val repository = FakeInstallmentRepository().apply {
-            plans += plan
+            storedPlans += plan
             installments += installment
         }
 
@@ -72,7 +72,7 @@ class InstallmentUseCasesTest {
         val repository = FakeInstallmentRepository()
 
         AddPlan(repository)(plan, listOf(installment))
-        assertEquals(listOf(plan), repository.plans)
+        assertEquals(listOf(plan), repository.storedPlans)
         assertEquals(listOf(installment), repository.installments)
 
         val updated = installment.copy(isPaid = true)
@@ -85,6 +85,6 @@ class InstallmentUseCasesTest {
 
         DeletePlan(repository)(plan.id)
         assertEquals(plan.id, repository.deletedPlanId)
-        assertEquals(emptyList(), repository.plans)
+        assertEquals(emptyList(), repository.storedPlans)
     }
 }
