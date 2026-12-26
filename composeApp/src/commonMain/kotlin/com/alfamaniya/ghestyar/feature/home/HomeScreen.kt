@@ -47,12 +47,6 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("قسط‌یار", color = colors.onPrimary, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
-                Text("یادآور هوشمند اقساط", color = colors.onPrimary.copy(alpha = 0.95f), fontSize = 15.sp)
-            }
-        }
-        item {
             LiquidGlassCard(Modifier.fillMaxWidth()) {
                 Text("مجموع مبالغ اقساط ثبت‌شده", color = colors.onSurface, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
