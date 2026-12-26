@@ -3,6 +3,7 @@ package com.alfamaniya.ghestyar.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.alfamaniya.ghestyar.feature.account.AccountScreen
+import com.alfamaniya.ghestyar.feature.account.AccountUiState
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
@@ -27,6 +28,9 @@ fun AppScreenContent(
     onApplyColor: (String) -> Unit,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
+    accountUiState: AccountUiState,
+    onSignInWithGoogle: () -> Unit,
+    onSignOut: () -> Unit,
     onConnectDrive: () -> Unit,
     onBackupNow: () -> Unit,
     onRestoreDrive: () -> Unit,
@@ -44,7 +48,12 @@ fun AppScreenContent(
     val row = installmentState.selectedInstallment
 
     when (screen) {
-        AppScreen.ACCOUNT -> AccountScreen(modifier = modifier)
+        AppScreen.ACCOUNT -> AccountScreen(
+            state = accountUiState,
+            onSignInWithGoogle = onSignInWithGoogle,
+            onSignOut = onSignOut,
+            modifier = modifier
+        )
         AppScreen.HOME -> HomeScreen(
             plans = activePlans,
             installments = activeInstallments,
