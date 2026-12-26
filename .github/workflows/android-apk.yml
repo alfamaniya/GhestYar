@@ -22,6 +22,18 @@ jobs:
           test -n "$DEBUG_KEYSTORE_BASE64" || (echo "Missing GHESYAR_DEBUG_KEYSTORE_BASE64 repository secret" && exit 1)
           mkdir -p composeApp
           echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-debug.keystore
+      - name: Print Firebase SHA certificate fingerprints
+        env:
+          GHESYAR_DEBUG_STORE_PASSWORD: ${{ secrets.GHESYAR_DEBUG_STORE_PASSWORD }}
+          GHESYAR_DEBUG_KEY_ALIAS: ${{ secrets.GHESYAR_DEBUG_KEY_ALIAS }}
+        run: |
+          test -n "$GHESYAR_DEBUG_STORE_PASSWORD" || (echo "Missing GHESYAR_DEBUG_STORE_PASSWORD repository secret" && exit 1)
+          test -n "$GHESYAR_DEBUG_KEY_ALIAS" || (echo "Missing GHESYAR_DEBUG_KEY_ALIAS repository secret" && exit 1)
+          keytool -list -v \
+            -keystore composeApp/ghestyar-debug.keystore \
+            -storepass "$GHESYAR_DEBUG_STORE_PASSWORD" \
+            -alias "$GHESYAR_DEBUG_KEY_ALIAS" \
+            | grep -E '^[[:space:]]*SHA(1|256):'
       - name: Run shared unit tests
         run: gradle :shared:testDebugUnitTest
       - name: Build debug APK
