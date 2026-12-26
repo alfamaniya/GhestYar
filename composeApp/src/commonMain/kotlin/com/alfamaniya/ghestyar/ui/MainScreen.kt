@@ -32,6 +32,7 @@ fun MainScreen(
     googleAccountEmail: String?,
     onSelectLocalMode: () -> Unit,
     onGoogleSignIn: () -> Unit,
+    onGoogleSignOut: () -> Unit,
     onConnectDrive: () -> Unit,
     onBackupNow: () -> Unit,
     onRestoreDrive: () -> Unit,
@@ -43,7 +44,7 @@ fun MainScreen(
         AppNavigationState(if (initialAccountMode == null) AppScreen.ACCOUNT else AppScreen.HOME)
     }
     val screen = navigationState.currentScreen
-    var accountMode by remember { mutableStateOf(initialAccountMode) }
+    var accountMode by remember(initialAccountMode) { mutableStateOf(initialAccountMode) }
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
@@ -145,6 +146,11 @@ fun MainScreen(
                     onDisconnectDrive = onDisconnectDrive,
                     onLocalDataChanged = onLocalDataChanged,
                     onGoogleSignIn = onGoogleSignIn,
+                    onGoogleSignOut = {
+                        onGoogleSignOut()
+                        accountMode = "local"
+                    },
+                    isGoogleAccountActive = initialAccountMode == "google",
                     googleAccountName = googleAccountName,
                     googleAccountEmail = googleAccountEmail,
                     onContinueLocally = {
