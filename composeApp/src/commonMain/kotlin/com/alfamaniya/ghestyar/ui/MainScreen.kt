@@ -40,11 +40,14 @@ fun MainScreen(
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit
 ) {
-    val navigationState = remember(initialAccountMode) {
+    val navigationState = remember {
         AppNavigationState(if (initialAccountMode == null) AppScreen.ACCOUNT else AppScreen.HOME)
     }
     val screen = navigationState.currentScreen
-    var accountMode by remember(initialAccountMode) { mutableStateOf(initialAccountMode) }
+    var accountMode by remember { mutableStateOf(initialAccountMode) }
+    LaunchedEffect(initialAccountMode) {
+        accountMode = initialAccountMode
+    }
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
