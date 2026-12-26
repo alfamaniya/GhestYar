@@ -27,6 +27,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import com.google.android.gms.common.api.Scope
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity() {
                 accountUiState.value = when (status) {
                     is SessionStatus.Authenticated -> AccountUiState(
                         isLoading = false,
-                        email = status.session.user.email
+                        email = status.session.user?.email
                     )
                     is SessionStatus.NotAuthenticated -> AccountUiState(isLoading = false)
                     SessionStatus.Initializing -> AccountUiState(isLoading = true)
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
                         isBusy = false,
                         error = "تمدید نشست حساب گوگل انجام نشد. اتصال اینترنت را بررسی کنید."
                     )
+                    else -> AccountUiState(isLoading = false)
                 }
             }
         }
