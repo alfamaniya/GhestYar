@@ -15,6 +15,8 @@ import androidx.work.WorkManager
 import com.alfamaniya.ghestyar.backup.DriveBackupPreferences
 import com.alfamaniya.ghestyar.backup.DriveBackupScheduler
 import com.alfamaniya.ghestyar.backup.DriveBackupStore
+import com.alfamaniya.ghestyar.backup.DriveBackupAction
+import com.alfamaniya.ghestyar.backup.DriveBackupCoordinator
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.ui.MainScreen
 import com.alfamaniya.ghestyar.platform.AndroidAppDependencies
@@ -22,19 +24,16 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import com.google.android.gms.common.api.Scope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
-    private enum class DriveAction { CONNECT, BACKUP, RESTORE }
-
     private lateinit var backupPreferences: DriveBackupPreferences
+    private lateinit var driveBackupCoordinator: DriveBackupCoordinator
     private val backupUiState = mutableStateOf(DriveBackupUiState())
-    private var pendingDriveAction: DriveAction? = null
+    private var pendingDriveAction: DriveBackupAction? = null
 
     private val authorizationLauncher =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -57,6 +56,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val appDependencies = AndroidAppDependencies.create(this)
         backupPreferences = DriveBackupPreferences(this)
+        driveBackupCoordinator = DriveBackupCoordinator(this, backupPreferences)
         refreshBackupState()
         WorkManager.getInstance(this)
             .getWorkInfosForUniqueWorkLiveData(DriveBackupScheduler.UNIQUE_WORK_NAME)
@@ -72,9 +72,9 @@ class MainActivity : ComponentActivity() {
                     themePreferences = appDependencies.themePreferences,
                     appVersion = appDependencies.appVersion,
                     driveBackupState = backupUiState.value,
-                    onConnectDrive = { authorizeDrive(DriveAction.CONNECT) },
-                    onBackupNow = { authorizeDrive(DriveAction.BACKUP) },
-                    onRestoreDrive = { authorizeDrive(DriveAction.RESTORE) },
+                    onConnectDrive = { authorizeDrive(DriveBackupAction.CONNECT) },
+                    onBackupNow = { authorizeDrive(DriveBackupAction.BACKUP) },
+                    onRestoreDrive = { authorizeDrive(DriveBackupAction.RESTORE) },
                     onSetAutomaticBackup = ::setAutomaticBackup,
                     onDisconnectDrive = ::disconnectDrive,
                     onLocalDataChanged = { DriveBackupScheduler.schedule(this) }
@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
         if (::backupPreferences.isInitialized) refreshBackupState()
     }
 
-    private fun authorizeDrive(action: DriveAction) {
+    private fun authorizeDrive(action: DriveBackupAction) {
         pendingDriveAction = action
         updateBackupState(busy = true, error = null)
         val request = AuthorizationRequest.builder()
@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
             }
     }
 
-    private fun completeDriveAction(action: DriveAction, accessToken: String?) {
+    private fun completeDriveAction(action: DriveBackupAction, accessToken: String?) {
         if (accessToken.isNullOrBlank()) {
             updateBackupState(error = "مجوز دسترسی به Google Drive معتبر نیست.")
             return
@@ -128,33 +128,13 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    when (action) {
-                        DriveAction.CONNECT -> {
-                            backupPreferences.setConnected(true)
-                            backupPreferences.setAutomaticEnabled(true)
-                            DriveBackupStore(this@MainActivity).createBackup(accessToken)
-                        }
-                        DriveAction.BACKUP -> DriveBackupStore(this@MainActivity).createBackup(accessToken)
-                        DriveAction.RESTORE -> DriveBackupStore(this@MainActivity).restoreLatestBackup(accessToken)
-                    }
-                }
-                if (action == DriveAction.CONNECT || action == DriveAction.BACKUP) {
-                    backupPreferences.setLastBackupAt(System.currentTimeMillis())
-                } else {
-                    backupPreferences.setLastError(null)
-                }
-                val nextGeneration = if (action == DriveAction.RESTORE) {
+                driveBackupCoordinator.execute(action, accessToken)
+                val nextGeneration = if (action == DriveBackupAction.RESTORE) {
                     backupUiState.value.restoreGeneration + 1
                 } else backupUiState.value.restoreGeneration
                 refreshBackupState(busy = false, restoreGeneration = nextGeneration)
             } catch (_: Exception) {
-                if (action == DriveAction.CONNECT) {
-                    backupPreferences.setConnected(true)
-                    backupPreferences.setAutomaticEnabled(true)
-                    DriveBackupScheduler.schedule(this@MainActivity)
-                }
-                backupPreferences.setLastError("عملیات Google Drive انجام نشد. اینترنت و دسترسی حساب را بررسی کنید.")
+                driveBackupCoordinator.recordFailure(action)
                 refreshBackupState(busy = false)
             }
         }
