@@ -34,6 +34,8 @@ fun AppScreenContent(
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
     onGoogleSignIn: () -> Unit,
+    googleAccountName: String?,
+    googleAccountEmail: String?,
     onContinueLocally: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -48,6 +50,8 @@ fun AppScreenContent(
     when (screen) {
         AppScreen.ACCOUNT -> AccountScreen(
             onGoogleSignIn = onGoogleSignIn,
+            googleAccountName = googleAccountName,
+            googleAccountEmail = googleAccountEmail,
             onContinueLocally = onContinueLocally,
             modifier = modifier
         )
