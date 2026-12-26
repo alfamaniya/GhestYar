@@ -42,7 +42,7 @@ class DriveBackupStore(context: Context) {
                             put("firstDueDate", plan.firstDueDate)
                             put("currencyCode", plan.currencyCode)
                             put("installmentCount", plan.installmentCount ?: JSONObject.NULL)
-                            put("isArchived", plan.isArchived)
+                            put("isArchived", plan.isArchived != 0L)
                         })
                     }
                 })
