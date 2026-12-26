@@ -1,0 +1,115 @@
+package com.alfamaniya.ghestyar.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.alfamaniya.ghestyar.feature.backup.BackupScreen
+import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
+import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
+import com.alfamaniya.ghestyar.feature.home.HomeScreen
+import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
+import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
+import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
+import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
+import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
+import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
+import com.alfamaniya.ghestyar.ui.screen.EditPage
+import com.alfamaniya.ghestyar.ui.screen.PlansPage
+import com.alfamaniya.ghestyar.ui.screen.RowsPage
+import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
+
+/**
+ * Renders the selected top-level destination.
+ *
+ * Navigation chrome remains in MainScreen; feature-page selection and callbacks
+ * are kept here so the root composable stays focused on app composition.
+ */
+@Composable
+fun AppScreenContent(
+    screen: AppScreen,
+    navigationState: AppNavigationState,
+    installmentState: InstallmentManagementState,
+    themePreferences: ThemePreferences,
+    appVersion: String,
+    driveBackupState: DriveBackupUiState,
+    onConnectDrive: () -> Unit,
+    onBackupNow: () -> Unit,
+    onRestoreDrive: () -> Unit,
+    onSetAutomaticBackup: (Boolean) -> Unit,
+    onDisconnectDrive: () -> Unit,
+    onLocalDataChanged: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val plans = installmentState.plans
+    val allInstallments = installmentState.allInstallments
+    val rows = installmentState.selectedPlanInstallments
+    val plan = installmentState.selectedPlan
+    val row = installmentState.selectedInstallment
+
+    when (screen) {
+        AppScreen.HOME -> HomeScreen(
+            plans, allInstallments,
+            { navigationState.navigateTo(AppScreen.ADD) },
+            { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
+            { navigationState.navigateTo(AppScreen.ALL_INSTALLMENTS) },
+            modifier
+        )
+        AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
+            plans = plans,
+            installments = allInstallments,
+            onTogglePayment = { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
+            onEdit = { id ->
+                val selected = allInstallments.firstOrNull { it.id == id }
+                if (selected != null) { installmentState.selectPlan(selected.planId); installmentState.selectInstallment(id); navigationState.openEditor(AppScreen.ALL_INSTALLMENTS) }
+            },
+            onDelete = { id -> installmentState.deleteInstallment(id); onLocalDataChanged() },
+            modifier = modifier
+        )
+        AppScreen.PLANS -> PlansPage(plans, modifier) {
+            installmentState.selectPlan(it)
+            navigationState.navigateTo(AppScreen.ROWS)
+        }
+        AppScreen.ADD -> AddInstallmentsScreen(modifier) { plan, items ->
+            installmentState.addPlan(plan, items)
+            onLocalDataChanged()
+            navigationState.navigateTo(AppScreen.PLANS)
+        }
+        AppScreen.ROWS -> RowsPage(
+            plan, rows, modifier,
+            { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
+            { installmentState.selectInstallment(it); navigationState.openEditor(AppScreen.ROWS) }
+        )
+        AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = modifier)
+        AppScreen.CALENDAR -> CalendarScreen(allInstallments, plans, modifier)
+        AppScreen.SETTINGS -> SettingsScreen(
+            onOpenColorSettings = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS) },
+            onOpenAbout = { navigationState.navigateTo(AppScreen.ABOUT) },
+            onOpenBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
+            modifier = modifier
+        )
+        AppScreen.BACKUP -> BackupScreen(
+            state = driveBackupState,
+            onConnect = onConnectDrive,
+            onBackupNow = onBackupNow,
+            onRestore = onRestoreDrive,
+            onSetAutomatic = onSetAutomaticBackup,
+            onDisconnect = onDisconnectDrive,
+            modifier = modifier
+        )
+        AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
+            currentColorHex = themePreferences.getPrimaryColorHex()
+                ?: com.alfamaniya.ghestyar.core.theme.AppColors.toHex(com.alfamaniya.ghestyar.core.theme.AppColors.defaultPrimary),
+            onApplyColor = { selectedHex ->
+                themePreferences.savePrimaryColorHex(selectedHex)
+                navigationState.navigateTo(AppScreen.SETTINGS)
+            },
+            modifier = modifier
+        )
+        AppScreen.EDIT -> row?.let {
+            EditPage(it, modifier) {
+                installmentState.updateInstallment(it)
+                onLocalDataChanged()
+                navigationState.finishEditing()
+            }
+        }
+    }
+}
