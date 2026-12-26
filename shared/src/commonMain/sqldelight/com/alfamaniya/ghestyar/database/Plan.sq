@@ -6,7 +6,8 @@ CREATE TABLE InstallmentPlan (
     firstDueDate TEXT NOT NULL,
     currencyCode TEXT NOT NULL,
     installmentCount INTEGER,
-    defaultAmountMinor INTEGER
+    defaultAmountMinor INTEGER,
+    isArchived INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE Installment (
     id TEXT NOT NULL PRIMARY KEY,
@@ -21,13 +22,16 @@ SELECT * FROM InstallmentPlan ORDER BY firstDueDate;
 selectInstallmentsForPlan:
 SELECT * FROM Installment WHERE planId = ? ORDER BY dueDate, sequenceNumber;
 insertPlan:
-INSERT INTO InstallmentPlan(id, title, bankName, accountIdentifier, firstDueDate, currencyCode, installmentCount, defaultAmountMinor)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO InstallmentPlan(id, title, bankName, accountIdentifier, firstDueDate, currencyCode, installmentCount, defaultAmountMinor, isArchived)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 insertInstallment:
 INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor, isPaid)
 VALUES (?, ?, ?, ?, ?, ?);
 updateInstallment:
 UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ? WHERE id = ?;
+archivePlan:
+UPDATE InstallmentPlan SET isArchived = 1 WHERE id = ?;
+
 deletePlan:
 DELETE FROM InstallmentPlan WHERE id = ?;
 
