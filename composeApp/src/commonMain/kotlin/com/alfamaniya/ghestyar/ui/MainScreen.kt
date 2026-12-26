@@ -43,7 +43,7 @@ fun MainScreen(
     onLocalDataChanged: () -> Unit
 ) {
     var screen by remember { mutableStateOf(AppScreen.HOME) }
-    var editReturnScreen by remember { mutableStateOf(Screen.ROWS) }
+    var editReturnScreen by remember { mutableStateOf(AppScreen.ROWS) }
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
@@ -66,101 +66,75 @@ fun MainScreen(
             drawerContent = {
                 GhestYarNavigationDrawerContent(
                     onReportsClick = { coroutineScope.launch { drawerState.close() } },
-                    onAboutClick = { screen = Screen.ABOUT; coroutineScope.launch { drawerState.close() } }
+                    onAboutClick = { screen = AppScreen.ABOUT; coroutineScope.launch { drawerState.close() } }
                 )
             }
         ) {
             Scaffold(
                 bottomBar = {
                     GhestYarBottomBar(
-                        onHome = { screen = Screen.HOME },
-                        onAdd = { screen = Screen.ADD },
-                        onSettings = { screen = Screen.SETTINGS },
-                        onCalendar = { screen = Screen.CALENDAR },
-                        selectedTab = when (screen) {
-                            Screen.HOME, Screen.PLANS, Screen.ROWS, Screen.EDIT, Screen.ABOUT -> "home"
-                            Screen.ADD -> "add"
-                            Screen.CALENDAR -> "calendar"
-                            Screen.ALL_INSTALLMENTS -> "home"
-                            Screen.SETTINGS, Screen.COLOR_SETTINGS, Screen.BACKUP -> "settings"
-                        }
+                        onHome = { screen = AppScreen.HOME },
+                        onAdd = { screen = AppScreen.ADD },
+                        onSettings = { screen = AppScreen.SETTINGS },
+                        onCalendar = { screen = AppScreen.CALENDAR },
+                        selectedTab = screen.bottomTab()
                     )
                 },
                 topBar = {
                     CenterAlignedTopAppBar(
                         title = {
                             Text(
-                                when (screen) {
-                                    Screen.HOME -> "قسط‌یار"
-                                    Screen.PLANS -> "مجموعه‌های اقساط"
-                                    Screen.ADD -> "افزودن اقساط"
-                                    Screen.ROWS -> plan?.title ?: "فهرست اقساط"
-                                    Screen.EDIT -> "ویرایش قسط"
-                                    Screen.ABOUT -> "درباره برنامه"
-                                    Screen.SETTINGS -> "تنظیمات"
-                                    Screen.COLOR_SETTINGS -> "رنگ‌بندی رابط کاربری"
-                                    Screen.CALENDAR -> "تقویم اقساط"
-                                    Screen.ALL_INSTALLMENTS -> "مشاهده اقساط"
-                                    Screen.BACKUP -> "پشتیبان‌گیری و بازیابی"
-                                },
+                                screen.title(plan?.title),
                                 fontWeight = FontWeight.Bold
                             )
                         },
                         navigationIcon = {
-                            if (screen == Screen.HOME) {
+                            if (screen == AppScreen.HOME) {
                                 IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
                                     Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize)
                                 }
                             } else {
                                 TextButton(onClick = {
-                                    screen = when (screen) {
-                                        Screen.EDIT -> editReturnScreen
-                                        Screen.ROWS -> Screen.PLANS
-                                        Screen.COLOR_SETTINGS -> Screen.SETTINGS
-                                        Screen.CALENDAR -> Screen.HOME
-                                        Screen.SETTINGS, Screen.ABOUT -> Screen.HOME
-                                        Screen.BACKUP -> Screen.SETTINGS
-                                        else -> Screen.HOME
-                                    }
+                                    screen = if (screen == AppScreen.EDIT) editReturnScreen else screen.backTarget()
                                 }) { Text("بازگشت") }
                             }
                         }
                     )
                 },
                 floatingActionButton = {
-                    if (screen == Screen.PLANS) FloatingActionButton(onClick = { screen = Screen.ADD }) { Text("+") }
+                    if (screen == AppScreen.PLANS) FloatingActionButton(onClick = { screen = AppScreen.ADD }) { Text("+") }
                 }
             ) { pad ->
                 when (screen) {
-                    Screen.HOME -> HomeScreen(plans, allInstallments, { screen = Screen.ADD },
-                        { installmentState.selectPlan(it); screen = Screen.ROWS }, { screen = Screen.ALL_INSTALLMENTS }, Modifier.padding(pad))
-                    Screen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
+                    AppScreen.HOME -> HomeScreen(plans, allInstallments, { screen = AppScreen.ADD },
+                        { installmentState.selectPlan(it); screen = AppScreen.ROWS }, { screen = AppScreen.ALL_INSTALLMENTS }, Modifier.padding(pad))
+                    AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
                         plans = plans,
                         installments = allInstallments,
                         onTogglePayment = { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
                         onEdit = { id ->
                             val selected = allInstallments.firstOrNull { it.id == id }
-                            if (selected != null) { installmentState.selectPlan(selected.planId); installmentState.selectInstallment(id); editReturnScreen = Screen.ALL_INSTALLMENTS; screen = Screen.EDIT }
+                            if (selected != null) { installmentState.selectPlan(selected.planId); installmentState.selectInstallment(id); editReturnScreen = AppScreen.ALL_INSTALLMENTS; screen = AppScreen.EDIT }
                         },
                         onDelete = { id -> installmentState.deleteInstallment(id); onLocalDataChanged() },
                         modifier = Modifier.padding(pad)
                     )
-                    Screen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { installmentState.selectPlan(it); screen = Screen.ROWS }
-                    Screen.ADD -> AddInstallmentsScreen(Modifier.padding(pad)) { p, items ->
-                        installmentState.addPlan(p, items); onLocalDataChanged(); screen = Screen.PLANS
+                    AppScreen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { installmentState.selectPlan(it); screen = AppScreen.ROWS }
+                    AppScreen.ADD -> AddInstallmentsScreen(Modifier.padding(pad)) { p, items ->
+                        installmentState.addPlan(p, items); onLocalDataChanged(); screen = AppScreen.PLANS
                     }
-                    Screen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
+                    AppScreen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
                         { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
-                        { installmentState.selectInstallment(it); editReturnScreen = Screen.ROWS; screen = Screen.EDIT })
-                    Screen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
-                    Screen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
-                    Screen.SETTINGS -> SettingsScreen(
-                        onOpenColorSettings = { screen = Screen.COLOR_SETTINGS },
-                        onOpenAbout = { screen = Screen.ABOUT },
-                        onOpenBackup = { screen = Screen.BACKUP },
+                        { installmentState.selectInstallment(it); editReturnScreen = AppScreen.ROWS; screen = AppScreen.EDIT })
+                    AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
+                    AppScreen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
+                    AppScreen.SETTINGS -> SettingsScreen(
+                        onOpenColorSettings = { screen = AppScreen.COLOR_SETTINGS },
+                        onOpenAbout = { screen = AppScreen.ABOUT },
+                        onOpenBackup = { screen = AppScreen.BACKUP },
                         modifier = Modifier.padding(pad)
                     )
-                    Screen.BACKUP -> BackupScreen(
+                    AppScreen.BACKUP -> BackupScreen(
                         state = driveBackupState,
                         onConnect = onConnectDrive,
                         onBackupNow = onBackupNow,
@@ -169,16 +143,16 @@ fun MainScreen(
                         onDisconnect = onDisconnectDrive,
                         modifier = Modifier.padding(pad)
                     )
-                    Screen.COLOR_SETTINGS -> ColorSettingsScreen(
+                    AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
                         currentColorHex = primaryColorHex,
                         onApplyColor = { selectedHex ->
                             primaryColorHex = selectedHex
                             themePreferences.savePrimaryColorHex(selectedHex)
-                            screen = Screen.SETTINGS
+                            screen = AppScreen.SETTINGS
                         },
                         modifier = Modifier.padding(pad)
                     )
-                    Screen.EDIT -> row?.let {
+                    AppScreen.EDIT -> row?.let {
                         EditPage(it, Modifier.padding(pad)) { installmentState.updateInstallment(it); onLocalDataChanged(); screen = editReturnScreen }
                     }
                 }
