@@ -38,12 +38,19 @@
 - دکمه گوگل فعلاً پیام راهنمای تکمیل پیکربندی Firebase/OAuth را نشان می‌دهد؛ ورود واقعی تا ایجاد پروژه Firebase، ثبت Android package و SHA fingerprintها، فعال‌سازی Google provider و افزودن پیکربندی امن پروژه انجام‌شده محسوب نمی‌شود.
 - نباید ورود Google Drive را جایگزین Google Sign-In کرد.
 
+## ثبت SHA fingerprint برای Firebase
+- Workflow دستی `.github/workflows/android-apk.yml` پس از آماده‌سازی keystore امضای Debug، فقط SHA-1 و SHA-256 گواهی را با `keytool` در لاگ GitHub Actions چاپ می‌کند.
+- مقادیر password و alias از GitHub Secrets خوانده می‌شوند و در خروجی چاپ نمی‌شوند؛ خود keystore نیز artifact یا commit نمی‌شود.
+- پس از اجرای دستی Workflow، دو مقدار SHA-1 و SHA-256 را از مرحله **Print Firebase SHA certificate fingerprints** بردار و در Firebase Console > Project settings > Your apps > Android app > SHA certificate fingerprints با **Add fingerprint** ثبت کن.
+- این تغییر فقط Workflow را آماده می‌کند؛ تا اجرای موفق آن و ثبت مقادیر در Firebase، SHAها ثبت‌شده محسوب نمی‌شوند.
+
 ## آزمون‌های پذیرش
 - [ ] نصب تازه: صفحه حساب پیش از خانه نمایش داده شود.
 - [ ] انتخاب محلی: خانه باز شود و پس از بستن/اجرای مجدد برنامه انتخاب حفظ شود.
 - [ ] انتخاب محلی، اقساط موجود را حفظ کند.
 - [ ] آیکون حساب از هدر صفحه حساب را باز کند.
 - [ ] بازگشت از صفحه حساب پس از انتخاب محلی به صفحه قبلی/خانه برگردد.
+- [ ] Workflow مقدارهای SHA-1 و SHA-256 را بدون افشای secrets چاپ کند.
 - [ ] ورود واقعی گوگل پس از پیکربندی Firebase آزمایش شود.
 - [ ] خروج از حساب گوگل در آینده نباید داده محلی را حذف کند.
 
@@ -56,3 +63,8 @@
 - UI، navigation، preferences و نقطه ورود Android در فایل‌های مستقل تفکیک شده‌اند.
 - Google Sign-In واقعی هنوز به‌دلیل نبود پیکربندی Firebase/OAuth متصل نشده است.
 - Build، نصب و اجرای این تغییر هنوز تأیید نشده است.
+
+### 2026-12-26 — آماده‌سازی SHA fingerprint
+- Workflow دستی APK یک مرحله امن برای چاپ SHA-1 و SHA-256 گواهی Debug دریافت کرد.
+- هیچ فایل کلید یا مقدار secret به مخزن اضافه نشده است.
+- اجرای Workflow و ثبت fingerprintها در Firebase هنوز انجام نشده است.
