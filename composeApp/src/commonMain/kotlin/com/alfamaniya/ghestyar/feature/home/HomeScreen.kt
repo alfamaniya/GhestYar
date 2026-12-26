@@ -1,6 +1,7 @@
 package com.alfamaniya.ghestyar.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +25,7 @@ fun HomeScreen(
     onAdd: () -> Unit,
     onOpenPlan: (String) -> Unit,
     onOpenInstallments: () -> Unit,
+    onOpenPlans: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -56,14 +58,18 @@ fun HomeScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LiquidGlassCard(Modifier.weight(1f)) {
-                    Text("اقساط پرداخت‌نشده", color = colors.onSurface, fontWeight = FontWeight.Bold)
-                    Text(unpaidCount.toString(), color = colors.error, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LiquidGlassCard(Modifier.weight(1f).clickable(onClick = onOpenPlans)) {
+                    Text("اقساط در یک نگاه", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(plans.size.toString(), color = colors.primary, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 LiquidGlassCard(Modifier.weight(1f)) {
-                    Text("تعداد کل اقساط", color = colors.onSurface, fontWeight = FontWeight.Bold)
-                    Text(installments.size.toString(), color = colors.primary, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("اقساط پرداخت‌نشده", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(unpaidCount.toString(), color = colors.error, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                LiquidGlassCard(Modifier.weight(1f).clickable(onClick = onOpenInstallments)) {
+                    Text("تعداد کل اقساط", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(installments.size.toString(), color = colors.primary, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
