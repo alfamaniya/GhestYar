@@ -89,7 +89,7 @@ class InstallmentUseCasesTest {
         ArchivePlan(repository)(plan.id)
         assertEquals(plan.id, repository.archivedPlanId)
         assertEquals(true, repository.storedPlans.single().isArchived)
-        assertEquals(listOf(installment), repository.installments)
+        assertEquals(listOf(updated), repository.installments)
 
         DeleteInstallment(repository)(installment.id)
         assertEquals(installment.id, repository.deletedInstallmentId)
