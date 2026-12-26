@@ -134,14 +134,16 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                            fontSize = 10.sp,
+                            maxLines = 2,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
                             formatGroupedNumber(installments.size.toLong()),
                             color = colors.primary,
-                            fontSize = 25.sp,
+                            fontSize = 19.sp,
+                            maxLines = 1,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center
                         )
