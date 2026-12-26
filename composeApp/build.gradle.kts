@@ -38,21 +38,42 @@ android {
         versionName = "0.1.0"
     }
 
-    signingConfigs {
-        create("stableDebug") {
-            storeFile = rootProject.file("composeApp/ghestyar-debug.keystore")
-            storePassword = System.getenv("GHESYAR_DEBUG_STORE_PASSWORD")
-                ?: error("GHESYAR_DEBUG_STORE_PASSWORD is required for a stable debug signature")
-            keyAlias = System.getenv("GHESYAR_DEBUG_KEY_ALIAS")
-                ?: error("GHESYAR_DEBUG_KEY_ALIAS is required for a stable debug signature")
-            keyPassword = System.getenv("GHESYAR_DEBUG_KEY_PASSWORD")
-                ?: error("GHESYAR_DEBUG_KEY_PASSWORD is required for a stable debug signature")
+    val debugStorePassword = providers.environmentVariable("GHESYAR_DEBUG_STORE_PASSWORD").orNull
+    val debugKeyAlias = providers.environmentVariable("GHESYAR_DEBUG_KEY_ALIAS").orNull
+    val debugKeyPassword = providers.environmentVariable("GHESYAR_DEBUG_KEY_PASSWORD").orNull
+    val hasStableDebugSigning = !debugStorePassword.isNullOrBlank() &&
+        !debugKeyAlias.isNullOrBlank() &&
+        !debugKeyPassword.isNullOrBlank()
+    val requestedTasks = gradle.startParameter.taskNames
+    val requestsApkOrBundle = requestedTasks.any {
+        it.contains("assemble", ignoreCase = true) ||
+            it.contains("bundle", ignoreCase = true)
+    }
+
+    if (!hasStableDebugSigning && requestsApkOrBundle) {
+        error(
+            "Stable debug signing is required to build an APK. Configure " +
+                "GHESYAR_DEBUG_STORE_PASSWORD, GHESYAR_DEBUG_KEY_ALIAS and " +
+                "GHESYAR_DEBUG_KEY_PASSWORD in the build environment."
+        )
+    }
+
+    if (hasStableDebugSigning) {
+        signingConfigs {
+            create("stableDebug") {
+                storeFile = rootProject.file("composeApp/ghestyar-debug.keystore")
+                storePassword = debugStorePassword
+                keyAlias = debugKeyAlias
+                keyPassword = debugKeyPassword
+            }
         }
     }
 
     buildTypes {
         getByName("debug") {
-            signingConfig = signingConfigs.getByName("stableDebug")
+            if (hasStableDebugSigning) {
+                signingConfig = signingConfigs.getByName("stableDebug")
+            }
         }
     }
 }
