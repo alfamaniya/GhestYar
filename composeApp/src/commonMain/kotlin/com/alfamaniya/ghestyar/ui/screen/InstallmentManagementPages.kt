@@ -1,0 +1,85 @@
+package com.alfamaniya.ghestyar.ui.screen
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
+import com.alfamaniya.ghestyar.domain.model.InstallmentItem
+import com.alfamaniya.ghestyar.domain.model.PlanItem
+
+@Composable
+fun PlansPage(plans: List<PlanItem>, modifier: Modifier, onSelect: (String) -> Unit) {
+    Column(modifier.fillMaxSize().padding(20.dp)) {
+        Text("مجموعه‌های اقساط", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp)); Text("اطلاعات اقساطت را یک‌جا مدیریت کن.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(20.dp))
+        if (plans.isEmpty()) Card(shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("هنوز مجموعه‌ای ثبت نکرده‌ای"); Text("برای شروع، دکمه + را بزن.")
+            }
+        } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(plans, key = { it.id }) { p ->
+                Card(Modifier.fillMaxWidth().clickable { onSelect(p.id) }) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(p.title, fontWeight = FontWeight.Bold)
+                        Text("سررسید اول: ${p.firstDueDate}  •  ${p.installmentCount ?: "بدون تعداد"} قسط")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RowsPage(plan: PlanItem?, rows: List<InstallmentItem>, modifier: Modifier,
+    onToggle: (InstallmentItem) -> Unit, onEdit: (String) -> Unit) {
+    Column(modifier.fillMaxSize().padding(16.dp)) {
+        plan?.let { Text(it.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Text("بانک: ${it.bankName ?: "ثبت نشده"}") }
+        Spacer(Modifier.height(12.dp))
+        if (rows.isEmpty()) Text("برای این مجموعه هنوز قسطی ثبت نشده است.")
+        else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(rows, key = { it.id }) { r ->
+                Card(Modifier.fillMaxWidth().clickable { onEdit(r.id) }) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(r.isPaid, { onToggle(r) })
+                        Column(Modifier.weight(1f)) {
+                            Text("قسط ${r.sequenceNumber}", fontWeight = FontWeight.Bold)
+                            Text("سررسید: ${r.dueDate}"); Text("مبلغ: ${r.amountMinor} ریال")
+                        }
+                        Text(if (r.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
+                            color = if (r.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EditPage(row: InstallmentItem, modifier: Modifier, onSave: (InstallmentItem) -> Unit) {
+    var date by remember(row.id) { mutableStateOf(row.dueDate) }; var amount by remember(row.id) { mutableStateOf(row.amountMinor.toString()) }
+    var paid by remember(row.id) { mutableStateOf(row.isPaid) }; var error by remember { mutableStateOf<String?>(null) }
+    Column(modifier.fillMaxSize().padding(20.dp)) {
+        Text("جزئیات قسط ${row.sequenceNumber}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Spacer(Modifier.height(16.dp))
+        OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("تاریخ سررسید شمسی") })
+        OutlinedTextField(amount, { amount = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("مبلغ به ریال") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(paid, { paid = it }); Text("این قسط پرداخت شده است") }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }; Spacer(Modifier.height(16.dp))
+        Button(onClick = {
+            val v = amount.toLongOrNull()
+            if (!isValidJalaliDate(date) || v == null) error = "تاریخ یا مبلغ معتبر نیست."
+            else onSave(row.copy(dueDate = normalizeJalaliDate(date), amountMinor = v, isPaid = paid))
+        }, modifier = Modifier.fillMaxWidth()) { Text("ذخیره تغییرات") }
+    }
+}
