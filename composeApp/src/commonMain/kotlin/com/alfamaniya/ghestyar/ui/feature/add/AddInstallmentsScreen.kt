@@ -1,5 +1,7 @@
 package com.alfamaniya.ghestyar.ui.feature.add
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,14 +15,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
@@ -37,11 +44,21 @@ import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import com.alfamaniya.ghestyar.domain.date.addJalaliMonths
+import com.alfamaniya.ghestyar.domain.date.epochDayOfMonthStart
+import com.alfamaniya.ghestyar.domain.date.formatJalaliDate
+import com.alfamaniya.ghestyar.domain.date.jalaliFromEpochDay
+import com.alfamaniya.ghestyar.domain.date.jalaliMonthLength
+import com.alfamaniya.ghestyar.domain.date.saturdayBasedWeekday
 import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import kotlin.random.Random
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
+@OptIn(ExperimentalTime::class)
 @Composable
 fun AddInstallmentsScreen(
     modifier: Modifier = Modifier,
@@ -55,6 +72,13 @@ fun AddInstallmentsScreen(
     var count by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    val today = remember { jalaliFromEpochDay(Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays().toLong()) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var pickerYear by remember { mutableStateOf(today.year) }
+    var pickerMonth by remember { mutableStateOf(today.month) }
+    var pickerDay by remember { mutableStateOf(today.day) }
+    var pickerYearInput by remember { mutableStateOf(toPersianDigits(today.year.toString())) }
+    var showMonthMenu by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -75,8 +99,16 @@ fun AddInstallmentsScreen(
         FormSectionCard(title = "اطلاعات اصلی", subtitle = "این دو مورد برای ثبت مجموعه ضروری هستند.") {
             FormField(title, { title = it; error = null }, "نام مجموعه اقساط",
                 "مثلاً وام مسکن یا خرید خودرو", required = true)
-            FormField(date, { date = toPersianDigits(normalizeJalaliDigits(it)); error = null }, "تاریخ سررسید اولین قسط",
-                "۱۴۰۵/۰۱/۱۵", supporting = "تاریخ را به شمسی وارد کن.", required = true)
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("تاریخ سررسید اولین قسط *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    value = date, onValueChange = {}, readOnly = true, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true },
+                    placeholder = { Text("برای انتخاب تاریخ لمس کن") },
+                    trailingIcon = { TextButton(onClick = { showDatePicker = true }) { Text("تقویم") } }
+                )
+                Text("تاریخ را از تقویم شمسی انتخاب کن.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
         }
 
         FormSectionCard(title = "اطلاعات تکمیلی", subtitle = "تکمیل این بخش اختیاری است.") {
