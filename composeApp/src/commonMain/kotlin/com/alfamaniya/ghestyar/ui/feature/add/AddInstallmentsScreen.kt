@@ -74,7 +74,7 @@ fun AddInstallmentsScreen(
         FormSectionCard(title = "اطلاعات اصلی", subtitle = "این دو مورد برای ثبت مجموعه ضروری هستند.") {
             FormField(title, { title = it; error = null }, "نام مجموعه اقساط",
                 "مثلاً وام مسکن یا خرید خودرو", required = true)
-            FormField(date, { date = toPersianDigits(it); error = null }, "تاریخ سررسید اولین قسط",
+            FormField(date, { date = toPersianDigits(normalizeJalaliDigits(it)); error = null }, "تاریخ سررسید اولین قسط",
                 "۱۴۰۵/۰۱/۱۵", supporting = "تاریخ را به شمسی وارد کن.", required = true)
         }
 
