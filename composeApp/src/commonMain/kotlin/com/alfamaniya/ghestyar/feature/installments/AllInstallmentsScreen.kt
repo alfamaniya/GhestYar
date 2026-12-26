@@ -174,7 +174,7 @@ private fun InstallmentManagementCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = item.isPaid, onCheckedChange = { onTogglePayment() })
                 Column(Modifier.weight(1f)) {
-                    Text("قسط ${item.sequenceNumber}", fontWeight = FontWeight.Bold)
+                    Text("قسط ${toPersianDigits(item.sequenceNumber.toString())}", fontWeight = FontWeight.Bold)
                     Text("سررسید: ${formatPersianDate(item.dueDate)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(if (item.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
