@@ -4,12 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * Owns the selected top-level destination and the return destination for editing.
- * UI rendering remains in MainScreen; this class only coordinates navigation state.
- */
-class AppNavigationState {
-    var currentScreen by mutableStateOf(AppScreen.HOME)
+/** Owns the selected destination and the return destination for editing. */
+class AppNavigationState(initialScreen: AppScreen = AppScreen.HOME) {
+    var currentScreen by mutableStateOf(initialScreen)
         private set
 
     private var editReturnScreen by mutableStateOf(AppScreen.ROWS)
@@ -28,10 +25,7 @@ class AppNavigationState {
     }
 
     fun goBack() {
-        currentScreen = if (currentScreen == AppScreen.EDIT) {
-            editReturnScreen
-        } else {
-            currentScreen.backTarget()
-        }
+        currentScreen = if (currentScreen == AppScreen.EDIT) editReturnScreen
+        else currentScreen.backTarget()
     }
 }
