@@ -9,7 +9,6 @@ import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
 import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
-import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
 import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
 import com.alfamaniya.ghestyar.ui.screen.EditPage
@@ -28,8 +27,8 @@ fun AppScreenContent(
     screen: AppScreen,
     navigationState: AppNavigationState,
     installmentState: InstallmentManagementState,
-    themePreferences: ThemePreferences,
     currentColorHex: String,
+    onApplyColor: (String) -> Unit,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
     onConnectDrive: () -> Unit,
@@ -98,10 +97,7 @@ fun AppScreenContent(
         )
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
             currentColorHex = currentColorHex,
-            onApplyColor = { selectedHex ->
-                themePreferences.savePrimaryColorHex(selectedHex)
-                navigationState.navigateTo(AppScreen.SETTINGS)
-            },
+            onApplyColor = onApplyColor,
             modifier = modifier
         )
         AppScreen.EDIT -> row?.let {
