@@ -29,6 +29,7 @@ fun AppScreenContent(
     navigationState: AppNavigationState,
     installmentState: InstallmentManagementState,
     themePreferences: ThemePreferences,
+    currentColorHex: String,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
     onConnectDrive: () -> Unit,
@@ -96,8 +97,7 @@ fun AppScreenContent(
             modifier = modifier
         )
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
-            currentColorHex = themePreferences.getPrimaryColorHex()
-                ?: com.alfamaniya.ghestyar.core.theme.AppColors.toHex(com.alfamaniya.ghestyar.core.theme.AppColors.defaultPrimary),
+            currentColorHex = currentColorHex,
             onApplyColor = { selectedHex ->
                 themePreferences.savePrimaryColorHex(selectedHex)
                 navigationState.navigateTo(AppScreen.SETTINGS)
