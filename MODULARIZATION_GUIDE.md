@@ -279,3 +279,14 @@
 - نام پایگاه داده و schema، نوع Repository، تنظیمات رنگ، تزریق وابستگی‌ها و مقدار نسخه برنامه حفظ شده‌اند. هیچ تغییر UI یا تغییری در رفتار Google Drive اعمال نشده است.
 - کد این گام در commitهای `efcb486b510f3cbf532c3b25e163e8f2f13d3ec4` و `835b332858c9156521a2b6e3bffe7d16170ef775` ثبت شده است.
 - **وضعیت گام جدید:** کد ثبت شده و فایل‌ها از GitHub بازخوانی شده‌اند؛ Build، نصب و اجرای نسخه جدید هنوز تأیید نشده است. گام بعدی پس از تأیید، جداسازی گردش‌کار Drive از Activity با حفظ دقیق OAuth، lifecycle و WorkManager خواهد بود.
+
+
+## ۲۱. استخراج هماهنگ‌کننده عملیات Google Drive — ۲۰۲۶-۱۲-۲۶
+- عملیات پس از دریافت access token از Activity به کلاس مستقل `backup/DriveBackupCoordinator.kt` منتقل شد.
+- enum عملیات اتصال/پشتیبان‌گیری/بازیابی نیز به همان محدوده قابلیت Drive منتقل شد.
+- `MainActivity` همچنان مسئول Android AuthorizationClient، درخواست scope، ثبت و اجرای Activity Result launcher، نگهداری pending action، lifecycleScope، وضعیت قابل مشاهده UI، فعال/غیرفعال‌سازی پشتیبان خودکار و revoke مجوز است.
+- Coordinator فقط عملیات Store، انتقال اجرای شبکه/دیتابیس به Dispatchers.IO و ثبت نتیجه/خطای عملیات را مدیریت می‌کند.
+- رفتار اتصال، تهیه نسخه، بازیابی، ثبت خطا و زمان‌بندی پس از خطای اتصال مطابق منطق قبلی نگه داشته شد؛ scope همچنان فقط `drive.appdata` است.
+- فایل‌های `DriveBackupStore`, `DriveBackupPreferences`, `DriveBackupScheduler` و Worker دست‌نخورده‌اند. هیچ UI، schema، قالب backup یا رفتار کاربرانه‌ای تغییر داده نشده است.
+- Commitهای کد: `82cf205f193c1df093c4d26dcda3916be720fb89` و `08a7bf4ba63364737da1bb58686e1a36c50fb81e`.
+- **وضعیت اعتبارسنجی:** فایل‌ها پس از commit از شاخه `main` بازخوانی شده‌اند؛ به‌دلیل نبود امکان تست در حال حاضر، Build، نصب و اجرای این گام تأیید نشده‌اند. پیش از هر گام ساختاری بعدی باید Build و آزمون واقعی انجام شود.
