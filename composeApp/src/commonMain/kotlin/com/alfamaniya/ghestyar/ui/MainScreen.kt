@@ -11,22 +11,12 @@ import com.alfamaniya.ghestyar.core.theme.GhestYarTheme
 import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
-import com.alfamaniya.ghestyar.feature.home.HomeScreen
-import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
-import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
-import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
-import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
-import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
 import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
-import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
-import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
-import com.alfamaniya.ghestyar.ui.screen.EditPage
-import com.alfamaniya.ghestyar.ui.screen.PlansPage
-import com.alfamaniya.ghestyar.ui.screen.RowsPage
 import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
 import com.alfamaniya.ghestyar.ui.navigation.AppScreen
 import com.alfamaniya.ghestyar.ui.navigation.AppNavigationState
+import com.alfamaniya.ghestyar.ui.navigation.AppScreenContent
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,57 +96,21 @@ fun MainScreen(
                     if (screen == AppScreen.PLANS) FloatingActionButton(onClick = { navigationState.navigateTo(AppScreen.ADD) }) { Text("+") }
                 }
             ) { pad ->
-                when (screen) {
-                    AppScreen.HOME -> HomeScreen(plans, allInstallments, { navigationState.navigateTo(AppScreen.ADD) },
-                        { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) }, { navigationState.navigateTo(AppScreen.ALL_INSTALLMENTS) }, Modifier.padding(pad))
-                    AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
-                        plans = plans,
-                        installments = allInstallments,
-                        onTogglePayment = { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
-                        onEdit = { id ->
-                            val selected = allInstallments.firstOrNull { it.id == id }
-                            if (selected != null) { installmentState.selectPlan(selected.planId); installmentState.selectInstallment(id); navigationState.openEditor(AppScreen.ALL_INSTALLMENTS) }
-                        },
-                        onDelete = { id -> installmentState.deleteInstallment(id); onLocalDataChanged() },
-                        modifier = Modifier.padding(pad)
-                    )
-                    AppScreen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) }
-                    AppScreen.ADD -> AddInstallmentsScreen(Modifier.padding(pad)) { p, items ->
-                        installmentState.addPlan(p, items); onLocalDataChanged(); navigationState.navigateTo(AppScreen.PLANS)
-                    }
-                    AppScreen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
-                        { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
-                        { installmentState.selectInstallment(it); navigationState.openEditor(AppScreen.ROWS) })
-                    AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
-                    AppScreen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
-                    AppScreen.SETTINGS -> SettingsScreen(
-                        onOpenColorSettings = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS) },
-                        onOpenAbout = { navigationState.navigateTo(AppScreen.ABOUT) },
-                        onOpenBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
-                        modifier = Modifier.padding(pad)
-                    )
-                    AppScreen.BACKUP -> BackupScreen(
-                        state = driveBackupState,
-                        onConnect = onConnectDrive,
-                        onBackupNow = onBackupNow,
-                        onRestore = onRestoreDrive,
-                        onSetAutomatic = onSetAutomaticBackup,
-                        onDisconnect = onDisconnectDrive,
-                        modifier = Modifier.padding(pad)
-                    )
-                    AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
-                        currentColorHex = primaryColorHex,
-                        onApplyColor = { selectedHex ->
-                            primaryColorHex = selectedHex
-                            themePreferences.savePrimaryColorHex(selectedHex)
-                            navigationState.navigateTo(AppScreen.SETTINGS)
-                        },
-                        modifier = Modifier.padding(pad)
-                    )
-                    AppScreen.EDIT -> row?.let {
-                        EditPage(it, Modifier.padding(pad)) { installmentState.updateInstallment(it); onLocalDataChanged(); navigationState.finishEditing() }
-                    }
-                }
+                AppScreenContent(
+                    screen = screen,
+                    navigationState = navigationState,
+                    installmentState = installmentState,
+                    themePreferences = themePreferences,
+                    appVersion = appVersion,
+                    driveBackupState = driveBackupState,
+                    onConnectDrive = onConnectDrive,
+                    onBackupNow = onBackupNow,
+                    onRestoreDrive = onRestoreDrive,
+                    onSetAutomaticBackup = onSetAutomaticBackup,
+                    onDisconnectDrive = onDisconnectDrive,
+                    onLocalDataChanged = onLocalDataChanged,
+                    modifier = Modifier.padding(pad)
+                )
             }
         }
     }
