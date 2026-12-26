@@ -33,12 +33,6 @@ fun AppScreenContent(
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
-    onGoogleSignIn: () -> Unit,
-    onGoogleSignOut: () -> Unit,
-    isGoogleAccountActive: Boolean,
-    googleAccountName: String?,
-    googleAccountEmail: String?,
-    onContinueLocally: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val plans = installmentState.plans
@@ -50,15 +44,7 @@ fun AppScreenContent(
     val row = installmentState.selectedInstallment
 
     when (screen) {
-        AppScreen.ACCOUNT -> AccountScreen(
-            onGoogleSignIn = onGoogleSignIn,
-            onSignOut = onGoogleSignOut,
-            isGoogleAccountActive = isGoogleAccountActive,
-            googleAccountName = googleAccountName,
-            googleAccountEmail = googleAccountEmail,
-            onContinueLocally = onContinueLocally,
-            modifier = modifier
-        )
+        AppScreen.ACCOUNT -> AccountScreen(modifier = modifier)
         AppScreen.HOME -> HomeScreen(
             plans = activePlans,
             installments = activeInstallments,

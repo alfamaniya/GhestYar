@@ -1,7 +1,6 @@
 package com.alfamaniya.ghestyar
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
@@ -13,9 +12,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
-import com.alfamaniya.ghestyar.account.AccountPreferences
-import com.alfamaniya.ghestyar.account.GoogleAuthManager
-import com.alfamaniya.ghestyar.cloudsync.FirestoreConnectionCheck
 import com.alfamaniya.ghestyar.backup.DriveBackupPreferences
 import com.alfamaniya.ghestyar.backup.DriveBackupScheduler
 import com.alfamaniya.ghestyar.backup.DriveBackupStore
@@ -34,12 +30,6 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
-    private lateinit var accountPreferences: AccountPreferences
-    private lateinit var googleAuthManager: GoogleAuthManager
-    private lateinit var firestoreConnectionCheck: FirestoreConnectionCheck
-    private val accountModeState = mutableStateOf<String?>(null)
-    private val googleAccountNameState = mutableStateOf<String?>(null)
-    private val googleAccountEmailState = mutableStateOf<String?>(null)
     private lateinit var backupPreferences: DriveBackupPreferences
     private lateinit var driveBackupCoordinator: DriveBackupCoordinator
     private val backupUiState = mutableStateOf(DriveBackupUiState())
@@ -65,16 +55,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val appDependencies = AndroidAppDependencies.create(this)
-        accountPreferences = AccountPreferences(this)
-        googleAuthManager = GoogleAuthManager(this)
-        firestoreConnectionCheck = FirestoreConnectionCheck()
-        val currentGoogleUser = googleAuthManager.currentUser
-        accountModeState.value = if (currentGoogleUser != null && accountPreferences.accessMode == "google") {
-            "google"
-        } else accountPreferences.accessMode?.takeIf { it == "local" }
-        googleAccountNameState.value = currentGoogleUser?.displayName
-        googleAccountEmailState.value = currentGoogleUser?.email
-        currentGoogleUser?.uid?.let(::verifyFirestoreAccountAccess)
         backupPreferences = DriveBackupPreferences(this)
         driveBackupCoordinator = DriveBackupCoordinator(this, backupPreferences)
         refreshBackupState()
@@ -92,15 +72,6 @@ class MainActivity : ComponentActivity() {
                     themePreferences = appDependencies.themePreferences,
                     appVersion = appDependencies.appVersion,
                     driveBackupState = backupUiState.value,
-                    initialAccountMode = accountModeState.value,
-                    googleAccountName = googleAccountNameState.value,
-                    googleAccountEmail = googleAccountEmailState.value,
-                    onSelectLocalMode = {
-                        accountPreferences.selectLocalMode()
-                        accountModeState.value = "local"
-                    },
-                    onGoogleSignIn = { signInWithGoogle() },
-                    onGoogleSignOut = { signOutFromGoogle() },
                     onConnectDrive = { authorizeDrive(DriveBackupAction.CONNECT) },
                     onBackupNow = { authorizeDrive(DriveBackupAction.BACKUP) },
                     onRestoreDrive = { authorizeDrive(DriveBackupAction.RESTORE) },
@@ -110,57 +81,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-    }
-
-    private fun signInWithGoogle() {
-        lifecycleScope.launch {
-            try {
-                val user = googleAuthManager.signIn()
-                googleAccountNameState.value = user.displayName
-                googleAccountEmailState.value = user.email
-                accountPreferences.selectGoogleMode()
-                accountModeState.value = "google"
-                verifyFirestoreAccountAccess(user.uid)
-                Toast.makeText(this@MainActivity, "ورود با حساب گوگل موفق بود.", Toast.LENGTH_SHORT).show()
-            } catch (e: androidx.credentials.exceptions.GetCredentialException) {
-                Toast.makeText(
-                    this@MainActivity,
-                    if (e is androidx.credentials.exceptions.GetCredentialCancellationException) {
-                        "ورود گوگل لغو شد."
-                    } else "دریافت حساب گوگل ناموفق بود. دوباره تلاش کنید.",
-                    Toast.LENGTH_LONG
-                ).show()
-            } catch (_: Exception) {
-                Toast.makeText(
-                    this@MainActivity,
-                    "ورود به قسط‌یار ناموفق بود. تنظیمات Firebase و اتصال اینترنت را بررسی کنید.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
-
-    private fun verifyFirestoreAccountAccess(uid: String) {
-        lifecycleScope.launch {
-            try {
-                firestoreConnectionCheck.verify(uid)
-            } catch (_: Exception) {
-                Toast.makeText(
-                    this@MainActivity,
-                    "ورود انجام شد، اما اتصال فضای ابری برقرار نشد. اطلاعات محلی حفظ شده‌اند.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
-    }
-
-    private fun signOutFromGoogle() {
-        googleAuthManager.signOut()
-        accountPreferences.selectLocalMode()
-        googleAccountNameState.value = null
-        googleAccountEmailState.value = null
-        accountModeState.value = "local"
-        Toast.makeText(this, "از حساب گوگل خارج شدید؛ اطلاعات این گوشی حفظ شده‌اند.", Toast.LENGTH_SHORT).show()
     }
 
     override fun onResume() {

@@ -3,7 +3,6 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.gms.google-services")
 }
 
 kotlin {
@@ -25,13 +24,6 @@ kotlin {
             implementation("androidx.work:work-runtime-ktx:2.10.1")
             implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-            implementation(platform("com.google.firebase:firebase-bom:33.16.0"))
-            implementation("com.google.firebase:firebase-auth")
-            implementation("com.google.firebase:firebase-firestore")
-            implementation("androidx.credentials:credentials:1.3.0")
-            implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-            implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
-            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
         }
     }
 }

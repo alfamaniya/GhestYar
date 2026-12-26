@@ -27,12 +27,6 @@ fun MainScreen(
     themePreferences: ThemePreferences,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
-    initialAccountMode: String?,
-    googleAccountName: String?,
-    googleAccountEmail: String?,
-    onSelectLocalMode: () -> Unit,
-    onGoogleSignIn: () -> Unit,
-    onGoogleSignOut: () -> Unit,
     onConnectDrive: () -> Unit,
     onBackupNow: () -> Unit,
     onRestoreDrive: () -> Unit,
@@ -41,13 +35,9 @@ fun MainScreen(
     onLocalDataChanged: () -> Unit
 ) {
     val navigationState = remember {
-        AppNavigationState(if (initialAccountMode == null) AppScreen.ACCOUNT else AppScreen.HOME)
+        AppNavigationState(AppScreen.HOME)
     }
     val screen = navigationState.currentScreen
-    var accountMode by remember { mutableStateOf(initialAccountMode) }
-    LaunchedEffect(initialAccountMode) {
-        accountMode = initialAccountMode
-    }
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
@@ -109,7 +99,7 @@ fun MainScreen(
                                 IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
                                     Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize, color = Color.White)
                                 }
-                            } else if (screen != AppScreen.ACCOUNT || accountMode != null) {
+                            } else {
                                 TextButton(onClick = { navigationState.goBack() }) {
                                     Text("بازگشت", color = Color.White)
                                 }
@@ -148,19 +138,6 @@ fun MainScreen(
                     onSetAutomaticBackup = onSetAutomaticBackup,
                     onDisconnectDrive = onDisconnectDrive,
                     onLocalDataChanged = onLocalDataChanged,
-                    onGoogleSignIn = onGoogleSignIn,
-                    onGoogleSignOut = {
-                        onGoogleSignOut()
-                        accountMode = "local"
-                    },
-                    isGoogleAccountActive = initialAccountMode == "google",
-                    googleAccountName = googleAccountName,
-                    googleAccountEmail = googleAccountEmail,
-                    onContinueLocally = {
-                        onSelectLocalMode()
-                        accountMode = "local"
-                        navigationState.navigateTo(AppScreen.HOME)
-                    },
                     modifier = Modifier.padding(pad)
                 )
             }

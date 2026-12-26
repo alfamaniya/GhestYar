@@ -49,21 +49,14 @@
 - [پشتیبان‌گیری و بازیابی](features/backup-drive.md)
 - [چندزبانگی و واحد پول](features/localization-currency.md)
 
-### ۵. همگام‌سازی ابری و چنددستگاهی
-- [x] ایجاد دیتابیس Cloud Firestore توسط مدیر پروژه.
-- [x] انتخاب منطقه `me-central2`.
-- [x] تهیه فایل قوانین امنیتی محدود به UID.
-- [x] انتشار قوانین امنیتی در Firebase Console طبق تأیید مدیر پروژه.
-- [x] افزودن SDK رسمی Firestore و بررسی round-trip سرور برای UID واردشده.
-- [x] Build، نصب و آزمون اتصال Firestore روی گوشی؛ ورود گوگل، حالت محلی و حفظ دسترسی Drive نیز تأیید شد.
-- [x] ثبت و تصویب طرح فنی موتور همگام‌سازی شامل metadata، outbox، tombstone، merge، تعارض، محافظت UID و retry.
-- [x] افزودن migration افزایشی SQLDelight برای metadata، Outbox و Tombstone و queryهای پایه.
-- [ ] اجرای Build و آزمون migration روی دیتابیس موجود و تأیید حفظ داده‌های قبلی.
-- [ ] اتصال اتمیک عملیات CRUD و حذف‌ها به outbox/tombstone.
-- [ ] پیاده‌سازی merge اولیه، tombstone، retry و همگام‌سازی چنددستگاهی.
-- [ ] آزمون امنیت UIDهای متفاوت و سناریوهای آنلاین/آفلاین/تعارض/حذف/بازیابی.
+### ۵. سرویس‌های ابری
+- [x] حذف Firebase Authentication و Firestore از کد اجرایی و وابستگی‌های Build.
+- [x] لغو همگام‌سازی زنده و چنددستگاهی مبتنی بر Firestore.
+- [x] حفظ SQLDelight و داده‌های محلی؛ ساختار migration شماره ۲ فعلاً فقط برای سازگاری دیتابیس‌های نصب‌شده باقی مانده و غیرفعال است.
+- [ ] آزمون Build و اجرای نسخه بدون Firebase.
+- [ ] آزمون مستقل اتصال، بکاپ و بازیابی Google Drive؛ وضعیت فعلی Drive همچنان نیازمند عیب‌یابی است.
 
-جزئیات: [همگام‌سازی ابری Firestore](features/cloud-sync-firestore.md).
+جزئیات: [حالت محلی و صفحه حساب](features/account-auth.md)، [قابلیت بازنشسته Firestore](features/cloud-sync-firestore.md) و [پشتیبان‌گیری Google Drive](features/backup-drive.md).
 
 ### ۶. انتشار و توسعه چندسکویی
 - [ ] تثبیت فرایند Build، امضا و انتشار Android.
