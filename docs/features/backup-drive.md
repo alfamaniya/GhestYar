@@ -133,3 +133,8 @@
 - فایل‌های Store، Preferences، Scheduler و Worker، قالب JSON، محل appDataFolder، scope و debounce پانزده‌ثانیه‌ای تغییر نکرده‌اند.
 - Commitهای کد: `82cf205f193c1df093c4d26dcda3916be720fb89` و `08a7bf4ba63364737da1bb58686e1a36c50fb81e`.
 - این بازآرایی هنوز Build، نصب و اجرای مجدد نشده است؛ رفتار واقعی Drive نیز در این گام تست نشده است.
+
+
+## 2026-12-26 — تأیید Build، نصب و اجرای Drive coordinator
+- مدیر پروژه تأیید کرد نسخه شامل `DriveBackupCoordinator` با موفقیت Build، نصب و اجرا شده است.
+- این تأیید، صحت Build و اجرای برنامه را پوشش می‌دهد؛ اتصال واقعی OAuth، ایجاد/به‌روزرسانی فایل در appDataFolder، اجرای Worker و بازیابی نسخه پشتیبان هنوز باید جداگانه آزموده شوند.
