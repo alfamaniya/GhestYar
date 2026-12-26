@@ -34,6 +34,8 @@ fun AppScreenContent(
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
     onGoogleSignIn: () -> Unit,
+    onGoogleSignOut: () -> Unit,
+    isGoogleAccountActive: Boolean,
     googleAccountName: String?,
     googleAccountEmail: String?,
     onContinueLocally: () -> Unit,
@@ -50,6 +52,8 @@ fun AppScreenContent(
     when (screen) {
         AppScreen.ACCOUNT -> AccountScreen(
             onGoogleSignIn = onGoogleSignIn,
+            onSignOut = onGoogleSignOut,
+            isGoogleAccountActive = isGoogleAccountActive,
             googleAccountName = googleAccountName,
             googleAccountEmail = googleAccountEmail,
             onContinueLocally = onContinueLocally,
