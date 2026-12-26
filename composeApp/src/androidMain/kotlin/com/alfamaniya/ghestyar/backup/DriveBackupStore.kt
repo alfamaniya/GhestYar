@@ -15,7 +15,19 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-class DriveBackupHttpException(val statusCode: Int, message: String) : IOException(message)
+class DriveBackupHttpException(
+    val statusCode: Int,
+    message: String,
+    responseBody: String? = null
+) : IOException(message) {
+    val apiMessage: String? = runCatching {
+        JSONObject(responseBody.orEmpty())
+            .optJSONObject("error")
+            ?.optString("message")
+            ?.takeIf { it.isNotBlank() }
+            ?.take(240)
+    }.getOrNull()
+}
 
 class DriveBackupStore(context: Context) {
     private val appContext = context.applicationContext
@@ -167,7 +179,7 @@ class DriveBackupStore(context: Context) {
             .build()
         val request = authorizedRequest(url.toString(), accessToken).get().build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "خواندن فهرست پشتیبان‌ها ناموفق بود.")
+            if (!response.isSuccessful) throw httpFailure(response, "خواندن فهرست پشتیبان‌ها ناموفق بود.")
             val files = JSONObject(response.body?.string().orEmpty()).optJSONArray("files") ?: JSONArray()
             return if (files.length() == 0) null else files.getJSONObject(0).getString("id")
         }
@@ -186,7 +198,7 @@ class DriveBackupStore(context: Context) {
             .post(body)
             .build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "ساخت فایل پشتیبان ناموفق بود.")
+            if (!response.isSuccessful) throw httpFailure(response, "ساخت فایل پشتیبان ناموفق بود.")
             return JSONObject(response.body?.string().orEmpty()).getString("id")
         }
     }
@@ -200,7 +212,7 @@ class DriveBackupStore(context: Context) {
             .build()
         client.newCall(request).execute().use { response ->
             if (response.code == 404) return false
-            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "به‌روزرسانی نسخه پشتیبان ناموفق بود.")
+            if (!response.isSuccessful) throw httpFailure(response, "به‌روزرسانی نسخه پشتیبان ناموفق بود.")
             return true
         }
     }
@@ -217,10 +229,19 @@ class DriveBackupStore(context: Context) {
             .build()
         val request = authorizedRequest(url.toString(), accessToken).get().build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw DriveBackupHttpException(response.code, "دریافت نسخه پشتیبان ناموفق بود.")
+            if (!response.isSuccessful) throw httpFailure(response, "دریافت نسخه پشتیبان ناموفق بود.")
             return response.body?.string() ?: throw IOException("فایل پشتیبان خالی است.")
         }
     }
+
+    private fun httpFailure(
+        response: okhttp3.Response,
+        message: String
+    ): DriveBackupHttpException = DriveBackupHttpException(
+        statusCode = response.code,
+        message = message,
+        responseBody = response.body?.string()?.take(1000)
+    )
 
     private fun authorizedRequest(url: String, accessToken: String): Request.Builder =
         Request.Builder().url(url).header("Authorization", "Bearer $accessToken")

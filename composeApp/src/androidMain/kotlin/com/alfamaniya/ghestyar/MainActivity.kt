@@ -213,8 +213,8 @@ class MainActivity : ComponentActivity() {
                     backupUiState.value.restoreGeneration + 1
                 } else backupUiState.value.restoreGeneration
                 refreshBackupState(busy = false, restoreGeneration = nextGeneration)
-            } catch (_: Exception) {
-                driveBackupCoordinator.recordFailure(action)
+            } catch (error: Exception) {
+                driveBackupCoordinator.recordFailure(action, error)
                 refreshBackupState(busy = false)
             }
         }

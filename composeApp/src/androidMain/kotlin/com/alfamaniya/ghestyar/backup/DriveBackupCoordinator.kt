@@ -38,14 +38,20 @@ internal class DriveBackupCoordinator(
         }
     }
 
-    fun recordFailure(action: DriveBackupAction) {
+    fun recordFailure(action: DriveBackupAction, error: Throwable) {
         if (action == DriveBackupAction.CONNECT) {
             preferences.setConnected(true)
             preferences.setAutomaticEnabled(true)
             DriveBackupScheduler.schedule(appContext)
         }
+        val driveError = error as? DriveBackupHttpException
+        val diagnostic = driveError?.let {
+            it.apiMessage?.let { message -> "HTTP ${it.statusCode}: $message" }
+                ?: "HTTP ${it.statusCode}"
+        }
         preferences.setLastError(
-            "عملیات Google Drive انجام نشد. اینترنت و دسترسی حساب را بررسی کنید."
+            diagnostic?.let { "خطای Google Drive — $it" }
+                ?: "عملیات Google Drive انجام نشد. نوع خطا: ${error::class.simpleName ?: "نامشخص"}"
         )
     }
 }

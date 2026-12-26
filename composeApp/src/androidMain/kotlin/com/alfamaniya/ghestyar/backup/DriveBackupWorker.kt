@@ -36,7 +36,8 @@ class DriveBackupWorker(
         } catch (error: Exception) {
             preferences.setLastError(
                 if (error is DriveBackupHttpException && error.statusCode in listOf(401, 403)) {
-                    "مجوز Google Drive معتبر نیست؛ قسط‌یار را باز و اتصال را دوباره تأیید کنید."
+                    error.apiMessage?.let { "خطای Google Drive (HTTP ${error.statusCode}): $it" }
+                        ?: "مجوز Google Drive معتبر نیست؛ قسط‌یار را باز و اتصال را دوباره تأیید کنید."
                 } else {
                     "پشتیبان‌گیری انجام نشد. اتصال اینترنت را بررسی کنید."
                 }
