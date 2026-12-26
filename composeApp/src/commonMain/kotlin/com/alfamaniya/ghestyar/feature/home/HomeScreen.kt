@@ -105,21 +105,24 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                            fontSize = 10.sp,
+                            maxLines = 2,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
                             formatGroupedNumber(unpaidCount.toLong()),
                             color = colors.error,
-                            fontSize = 25.sp,
+                            fontSize = 19.sp,
+                            maxLines = 1,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center
                         )
                     }
                 }
                 LiquidGlassCard(
-                    Modifier.weight(1f).height(112.dp).clickable(onClick = onOpenInstallments)
+                    Modifier.weight(1f).height(116.dp).clickable(onClick = onOpenInstallments),
+                    contentPadding = 8.dp
                 ) {
                     Column(
                         Modifier.fillMaxSize(),
