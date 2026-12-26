@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
@@ -53,23 +54,91 @@ fun HomeScreen(
             LiquidGlassCard(Modifier.fillMaxWidth()) {
                 Text("مجموع مبالغ اقساط ثبت‌شده", color = colors.onSurface, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text("$totalAmount ریال", color = colors.primary, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("${formatGroupedNumber(totalAmount)} ریال", color = colors.primary, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 Text("${plans.size} مجموعه اقساط", color = colors.onSurfaceVariant)
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LiquidGlassCard(Modifier.weight(1f).clickable(onClick = onOpenPlans)) {
-                    Text("اقساط در یک نگاه", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(plans.size.toString(), color = colors.primary, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LiquidGlassCard(
+                    Modifier.weight(1f).height(112.dp).clickable(onClick = onOpenPlans)
+                ) {
+                    Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            "اقساط در یک نگاه",
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            formatGroupedNumber(plans.size.toLong()),
+                            color = colors.primary,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
-                LiquidGlassCard(Modifier.weight(1f)) {
-                    Text("اقساط پرداخت‌نشده", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(unpaidCount.toString(), color = colors.error, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                LiquidGlassCard(Modifier.weight(1f).height(112.dp)) {
+                    Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            "اقساط پرداخت‌نشده",
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            formatGroupedNumber(unpaidCount.toLong()),
+                            color = colors.error,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
-                LiquidGlassCard(Modifier.weight(1f).clickable(onClick = onOpenInstallments)) {
-                    Text("تعداد کل اقساط", color = colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(installments.size.toString(), color = colors.primary, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                LiquidGlassCard(
+                    Modifier.weight(1f).height(112.dp).clickable(onClick = onOpenInstallments)
+                ) {
+                    Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            "تعداد کل اقساط",
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            formatGroupedNumber(installments.size.toLong()),
+                            color = colors.primary,
+                            fontSize = 25.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -95,7 +164,7 @@ fun HomeScreen(
                         Text("قسط ${installment.sequenceNumber}", color = colors.onSurfaceVariant)
                         Text(installment.dueDate, color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold)
                     }
-                    Text("${installment.amountMinor} ریال", color = colors.primary, fontWeight = FontWeight.Bold)
+                    Text("${formatGroupedNumber(installment.amountMinor)} ریال", color = colors.primary, fontWeight = FontWeight.Bold)
                     Text(if (installment.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
                         color = if (installment.isPaid) colors.primary else colors.error)
                 }
@@ -108,4 +177,12 @@ fun HomeScreen(
             }
         }
     }
+}
+
+
+private fun formatGroupedNumber(value: Long): String {
+    val digits = value.toString()
+    val sign = if (digits.startsWith("-")) "-" else ""
+    val unsignedDigits = digits.removePrefix("-")
+    return sign + unsignedDigits.reversed().chunked(3).joinToString(",").reversed()
 }
