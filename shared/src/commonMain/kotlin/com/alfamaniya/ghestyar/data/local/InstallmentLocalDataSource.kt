@@ -18,7 +18,8 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                 accountIdentifier = it.accountIdentifier,
                 firstDueDate = it.firstDueDate,
                 currencyCode = it.currencyCode,
-                installmentCount = it.installmentCount
+                installmentCount = it.installmentCount,
+                isArchived = it.isArchived != 0L
             )
         }
 
@@ -44,7 +45,8 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                 plan.firstDueDate,
                 plan.currencyCode,
                 plan.installmentCount,
-                null
+                null,
+                if (plan.isArchived) 1L else 0L
             )
             installments.forEach { item ->
                 database.planQueries.insertInstallment(
@@ -74,5 +76,9 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
 
     fun deletePlan(planId: String) {
         database.planQueries.deletePlan(planId)
+    }
+
+    fun archivePlan(planId: String) {
+        database.planQueries.archivePlan(planId)
     }
 }
