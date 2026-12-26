@@ -11,10 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun LiquidGlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun LiquidGlassCard(\n    modifier: Modifier = Modifier,\n    contentPadding: Dp = 18.dp,\n    content: @Composable ColumnScope.() -> Unit\n) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier.clip(RoundedCornerShape(26.dp))
@@ -28,7 +29,7 @@ fun LiquidGlassCard(modifier: Modifier = Modifier, content: @Composable ColumnSc
                 )
             )
             .border(1.dp, colors.surface.copy(alpha = 0.92f), RoundedCornerShape(26.dp))
-            .padding(18.dp),
+            .padding(contentPadding),
         content = content
     )
 }
