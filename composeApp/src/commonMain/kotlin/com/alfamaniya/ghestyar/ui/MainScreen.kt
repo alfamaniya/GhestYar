@@ -96,8 +96,12 @@ fun MainScreen(
                     screen = screen,
                     navigationState = navigationState,
                     installmentState = installmentState,
-                    themePreferences = themePreferences,
                     currentColorHex = primaryColorHex,
+                    onApplyColor = { selectedHex ->
+                        primaryColorHex = selectedHex
+                        themePreferences.savePrimaryColorHex(selectedHex)
+                        navigationState.navigateTo(AppScreen.SETTINGS)
+                    },
                     appVersion = appVersion,
                     driveBackupState = driveBackupState,
                     onConnectDrive = onConnectDrive,
