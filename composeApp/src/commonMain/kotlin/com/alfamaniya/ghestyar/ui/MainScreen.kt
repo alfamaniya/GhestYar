@@ -27,6 +27,9 @@ fun MainScreen(
     themePreferences: ThemePreferences,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
+    initialAccountMode: String?,
+    onSelectLocalMode: () -> Unit,
+    onGoogleSignIn: () -> Unit,
     onConnectDrive: () -> Unit,
     onBackupNow: () -> Unit,
     onRestoreDrive: () -> Unit,
@@ -34,8 +37,11 @@ fun MainScreen(
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit
 ) {
-    val navigationState = remember { AppNavigationState() }
+    val navigationState = remember(initialAccountMode) {
+        AppNavigationState(if (initialAccountMode == null) AppScreen.ACCOUNT else AppScreen.HOME)
+    }
     val screen = navigationState.currentScreen
+    var accountMode by remember { mutableStateOf(initialAccountMode) }
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
@@ -45,6 +51,7 @@ fun MainScreen(
     val coroutineScope = rememberCoroutineScope()
     val installmentState = remember(repository) { InstallmentManagementState(repository) }
     val plan = installmentState.selectedPlan
+
     LaunchedEffect(driveBackupState.restoreGeneration) {
         if (driveBackupState.restoreGeneration > 0) installmentState.refresh()
     }
@@ -61,13 +68,15 @@ fun MainScreen(
         ) {
             Scaffold(
                 bottomBar = {
-                    GhestYarBottomBar(
-                        onHome = { navigationState.navigateTo(AppScreen.HOME) },
-                        onAdd = { navigationState.navigateTo(AppScreen.ADD) },
-                        onSettings = { navigationState.navigateTo(AppScreen.SETTINGS) },
-                        onCalendar = { navigationState.navigateTo(AppScreen.CALENDAR) },
-                        selectedTab = screen.bottomTab()
-                    )
+                    if (screen != AppScreen.ACCOUNT) {
+                        GhestYarBottomBar(
+                            onHome = { navigationState.navigateTo(AppScreen.HOME) },
+                            onAdd = { navigationState.navigateTo(AppScreen.ADD) },
+                            onSettings = { navigationState.navigateTo(AppScreen.SETTINGS) },
+                            onCalendar = { navigationState.navigateTo(AppScreen.CALENDAR) },
+                            selectedTab = screen.bottomTab()
+                        )
+                    }
                 },
                 topBar = {
                     CenterAlignedTopAppBar(
@@ -94,16 +103,25 @@ fun MainScreen(
                                 IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
                                     Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize, color = Color.White)
                                 }
-                            } else {
-                                TextButton(onClick = {
-                                    navigationState.goBack()
-                                }) { Text("بازگشت", color = Color.White) }
+                            } else if (screen != AppScreen.ACCOUNT || accountMode != null) {
+                                TextButton(onClick = { navigationState.goBack() }) {
+                                    Text("بازگشت", color = Color.White)
+                                }
+                            }
+                        },
+                        actions = {
+                            if (screen != AppScreen.ACCOUNT) {
+                                IconButton(onClick = { navigationState.navigateTo(AppScreen.ACCOUNT) }) {
+                                    Text("👤", fontSize = MaterialTheme.typography.titleLarge.fontSize)
+                                }
                             }
                         }
                     )
                 },
                 floatingActionButton = {
-                    if (screen == AppScreen.PLANS) FloatingActionButton(onClick = { navigationState.navigateTo(AppScreen.ADD) }) { Text("+") }
+                    if (screen == AppScreen.PLANS) {
+                        FloatingActionButton(onClick = { navigationState.navigateTo(AppScreen.ADD) }) { Text("+") }
+                    }
                 }
             ) { pad ->
                 AppScreenContent(
@@ -124,6 +142,12 @@ fun MainScreen(
                     onSetAutomaticBackup = onSetAutomaticBackup,
                     onDisconnectDrive = onDisconnectDrive,
                     onLocalDataChanged = onLocalDataChanged,
+                    onGoogleSignIn = onGoogleSignIn,
+                    onContinueLocally = {
+                        onSelectLocalMode()
+                        accountMode = "local"
+                        navigationState.navigateTo(AppScreen.HOME)
+                    },
                     modifier = Modifier.padding(pad)
                 )
             }
