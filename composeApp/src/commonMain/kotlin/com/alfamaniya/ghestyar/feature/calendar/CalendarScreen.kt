@@ -14,10 +14,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
+import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import com.alfamaniya.ghestyar.domain.date.epochDayOfMonthStart
@@ -34,6 +42,7 @@ import com.alfamaniya.ghestyar.domain.date.formatJalaliDate
 import com.alfamaniya.ghestyar.domain.date.jalaliFromEpochDay
 import com.alfamaniya.ghestyar.domain.date.jalaliMonthLength
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import com.alfamaniya.ghestyar.domain.date.saturdayBasedWeekday
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -59,6 +68,9 @@ fun CalendarScreen(
     var year by remember { mutableStateOf(today.year) }
     var month by remember { mutableStateOf(today.month) }
     var selectedDay by remember { mutableStateOf(today.day) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showMonthMenu by remember { mutableStateOf(false) }
+    var yearInput by remember(showDatePicker, year) { mutableStateOf(year.toString()) }
 
     val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
     val monthLength = jalaliMonthLength(year, month)
@@ -85,8 +97,10 @@ fun CalendarScreen(
                         if (month == 1) { month = 12; year-- } else month--
                         selectedDay = 1
                     }.padding(8.dp), color = MaterialTheme.colorScheme.primary)
-                    Text("${monthNames[month - 1]} $year", style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { yearInput = year.toString(); showDatePicker = true }) {
+                        Text("${monthNames[month - 1]} ${toPersianDigits(year.toString())}",
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
                     Text("ماه بعد", modifier = Modifier.clickable {
                         if (month == 12) { month = 1; year++ } else month++
                         selectedDay = 1
@@ -122,7 +136,7 @@ fun CalendarScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    Text(day.toString(), color = if (isSelected)
+                                    Text(toPersianDigits(day.toString()), color = if (isSelected)
                                         MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (isSelected || isToday) FontWeight.ExtraBold else FontWeight.Normal)
                                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -144,7 +158,7 @@ fun CalendarScreen(
         }
 
         Text(
-            "اقساط روز $selectedDay ${monthNames[month - 1]} $year",
+            "اقساط روز ${toPersianDigits(selectedDay.toString())} ${monthNames[month - 1]} ${toPersianDigits(year.toString())}",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
@@ -169,8 +183,8 @@ fun CalendarScreen(
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(plan?.title ?: "قسط", fontWeight = FontWeight.Bold)
                             if (isArchived) Text("بایگانی‌شده", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-                            Text("قسط شماره ${item.sequenceNumber}")
-                            Text("مبلغ: ${item.amountMinor} ${plan?.currencyCode ?: ""}")
+                            Text("قسط شماره ${toPersianDigits(item.sequenceNumber.toString())}")
+                            Text("مبلغ: ${formatGroupedNumber(item.amountMinor)} ${plan?.currencyCode ?: ""}")
                             Text(if (item.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
                                 color = if (item.isPaid) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.error,
@@ -181,5 +195,48 @@ fun CalendarScreen(
             }
         }
     }
+    if (showDatePicker) {
+        AlertDialog(
+            onDismissRequest = { showDatePicker = false },
+            title = { Text("انتخاب ماه و سال") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    androidx.compose.foundation.layout.Box {
+                        TextButton(onClick = { showMonthMenu = true }) {
+                            Text("ماه: ${monthNames[month - 1]}")
+                        }
+                        DropdownMenu(expanded = showMonthMenu, onDismissRequest = { showMonthMenu = false }) {
+                            monthNames.forEachIndexed { index, name ->
+                                DropdownMenuItem(text = { Text(name) }, onClick = {
+                                    month = index + 1
+                                    showMonthMenu = false
+                                })
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = yearInput,
+                        onValueChange = { yearInput = it.filter(Char::isDigit) },
+                        label = { Text("سال شمسی") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val selectedYear = normalizeJalaliDigits(yearInput).toIntOrNull()
+                    if (selectedYear != null && selectedYear in 1300..1500) {
+                        year = selectedYear
+                        selectedDay = minOf(selectedDay, jalaliMonthLength(selectedYear, month))
+                        showDatePicker = false
+                    }
+                }) { Text("تأیید") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("انصراف") }
+            }
+        )
+    }
+
 }
 
