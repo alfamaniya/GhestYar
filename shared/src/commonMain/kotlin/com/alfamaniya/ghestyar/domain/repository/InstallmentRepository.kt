@@ -21,4 +21,6 @@ interface InstallmentRepository {
     fun deleteInstallment(installmentId: String)
 
     fun deletePlan(planId: String)
+
+    fun archivePlan(planId: String)
 }
