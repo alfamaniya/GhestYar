@@ -34,7 +34,9 @@
 
 ## وضعیت اتصال گوگل
 - صفحه انتخاب و نقطه اتصال callback ایجاد شده است.
-- در کد فعلی Firebase Authentication و Google Sign-In پیکربندی نشده‌اند و فایل `google-services.json` نیز در مخزن موجود نیست.
+- در کد فعلی Firebase Authentication و Google Sign-In هنوز به SDK متصل نشده‌اند و فایل `google-services.json` در مخزن نگهداری نمی‌شود.
+- فایل پیکربندی دریافتی از Firebase با `project_id=ghestyar-2630d`، شناسه بسته `com.alfamaniya.ghestyar` و SHA-1 ثبت‌شده در Firebase مطابقت دارد. این فایل برای build باید از GitHub Actions Secret تزریق شود، نه اینکه commit شود.
+- Workflow از Secret چندخطی `GHESYAR_GOOGLE_SERVICES_JSON` فایل را موقتاً در `composeApp/google-services.json` ایجاد می‌کند، شناسه پروژه و package را بررسی می‌کند و پس از مرحله Build آن را از workspace پاک می‌کند.
 - دکمه گوگل فعلاً پیام راهنمای تکمیل پیکربندی Firebase/OAuth را نشان می‌دهد؛ ورود واقعی تا ایجاد پروژه Firebase، ثبت Android package و SHA fingerprintها، فعال‌سازی Google provider و افزودن پیکربندی امن پروژه انجام‌شده محسوب نمی‌شود.
 - نباید ورود Google Drive را جایگزین Google Sign-In کرد.
 
@@ -50,6 +52,8 @@
 - [ ] انتخاب محلی، اقساط موجود را حفظ کند.
 - [ ] آیکون حساب از هدر صفحه حساب را باز کند.
 - [ ] بازگشت از صفحه حساب پس از انتخاب محلی به صفحه قبلی/خانه برگردد.
+- [ ] Secret مخزن `GHESYAR_GOOGLE_SERVICES_JSON` با محتوای کامل فایل Firebase تنظیم شود.
+- [ ] Workflow فایل Firebase را فقط به‌صورت موقت بسازد و شناسه پروژه/package را بررسی کند.
 - [ ] Workflow مقدارهای SHA-1 و SHA-256 را بدون افشای secrets چاپ کند.
 - [ ] ورود واقعی گوگل پس از پیکربندی Firebase آزمایش شود.
 - [ ] خروج از حساب گوگل در آینده نباید داده محلی را حذف کند.
