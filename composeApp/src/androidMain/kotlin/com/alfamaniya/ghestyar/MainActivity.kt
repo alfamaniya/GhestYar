@@ -1,6 +1,7 @@
 package com.alfamaniya.ghestyar
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
@@ -12,6 +13,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.alfamaniya.ghestyar.account.AccountPreferences
 import com.alfamaniya.ghestyar.backup.DriveBackupPreferences
 import com.alfamaniya.ghestyar.backup.DriveBackupScheduler
 import com.alfamaniya.ghestyar.backup.DriveBackupStore
@@ -30,6 +32,7 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private lateinit var accountPreferences: AccountPreferences
     private lateinit var backupPreferences: DriveBackupPreferences
     private lateinit var driveBackupCoordinator: DriveBackupCoordinator
     private val backupUiState = mutableStateOf(DriveBackupUiState())
@@ -55,6 +58,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val appDependencies = AndroidAppDependencies.create(this)
+        accountPreferences = AccountPreferences(this)
         backupPreferences = DriveBackupPreferences(this)
         driveBackupCoordinator = DriveBackupCoordinator(this, backupPreferences)
         refreshBackupState()
@@ -72,6 +76,15 @@ class MainActivity : ComponentActivity() {
                     themePreferences = appDependencies.themePreferences,
                     appVersion = appDependencies.appVersion,
                     driveBackupState = backupUiState.value,
+                    initialAccountMode = accountPreferences.accessMode,
+                    onSelectLocalMode = accountPreferences::selectLocalMode,
+                    onGoogleSignIn = {
+                        Toast.makeText(
+                            this,
+                            "برای فعال‌سازی ورود گوگل، ابتدا تنظیمات Firebase و OAuth برنامه باید تکمیل شود.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    },
                     onConnectDrive = { authorizeDrive(DriveBackupAction.CONNECT) },
                     onBackupNow = { authorizeDrive(DriveBackupAction.BACKUP) },
                     onRestoreDrive = { authorizeDrive(DriveBackupAction.RESTORE) },
