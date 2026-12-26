@@ -62,3 +62,6 @@
 
 ## به‌روزرسانی آزمون‌های مشترک — ۲۰۲۶-۱۲-۲۶
 Workflow ساخت APK اکنون پیش از Build، آزمون‌های ماژول shared را با task `:shared:testDebugUnitTest` اجرا می‌کند. نتیجه واقعی این task هنوز در انتظار اجرای بعدی GitHub Actions است.
+
+### اصلاح خطای کامپایل آزمون‌ها — ۲۰۲۶-۱۲-۲۶
+در اجرای نخست، `:shared:testDebugUnitTest` به‌علت تداخل امضای JVM بین property و تابع `getPlans()` در fake repository متوقف شد. property داخلی در آزمون به `storedPlans` تغییر نام داده شد؛ کد اصلی برنامه و قرارداد repository تغییر نکردند. اصلاح در commit `4e76d3a2b738cc473c0e94e87d9387dd788be3cb` ثبت شد. نتیجه اجرای مجدد آزمون و ساخت APK هنوز تأیید نشده است.
