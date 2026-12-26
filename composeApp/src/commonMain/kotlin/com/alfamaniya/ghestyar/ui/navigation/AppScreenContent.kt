@@ -41,21 +41,25 @@ fun AppScreenContent(
 ) {
     val plans = installmentState.plans
     val allInstallments = installmentState.allInstallments
+    val activePlans = installmentState.activePlans
+    val activeInstallments = installmentState.activeInstallments
     val rows = installmentState.selectedPlanInstallments
     val plan = installmentState.selectedPlan
     val row = installmentState.selectedInstallment
 
     when (screen) {
         AppScreen.HOME -> HomeScreen(
-            plans, allInstallments,
-            { navigationState.navigateTo(AppScreen.ADD) },
-            { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
-            { navigationState.navigateTo(AppScreen.ALL_INSTALLMENTS) },
-            modifier
+            plans = activePlans,
+            installments = activeInstallments,
+            onAdd = { navigationState.navigateTo(AppScreen.ADD) },
+            onOpenPlan = { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
+            onOpenInstallments = { navigationState.navigateTo(AppScreen.ALL_INSTALLMENTS) },
+            onOpenPlans = { navigationState.navigateTo(AppScreen.PLANS) },
+            modifier = modifier
         )
         AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
-            plans = plans,
-            installments = allInstallments,
+            plans = activePlans,
+            installments = activeInstallments,
             onTogglePayment = { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
             onEdit = { id ->
                 val selected = allInstallments.firstOrNull { it.id == id }
@@ -64,10 +68,19 @@ fun AppScreenContent(
             onDelete = { id -> installmentState.deleteInstallment(id); onLocalDataChanged() },
             modifier = modifier
         )
-        AppScreen.PLANS -> PlansPage(plans, modifier) {
-            installmentState.selectPlan(it)
-            navigationState.navigateTo(AppScreen.ROWS)
-        }
+        AppScreen.PLANS -> PlansPage(
+            plans = activePlans,
+            installments = activeInstallments,
+            modifier = modifier,
+            onEditPlan = {
+                installmentState.selectPlan(it)
+                navigationState.navigateTo(AppScreen.ROWS)
+            },
+            onArchivePlan = {
+                installmentState.archivePlan(it)
+                onLocalDataChanged()
+            }
+        )
         AppScreen.ADD -> AddInstallmentsScreen(modifier) { plan, items ->
             installmentState.addPlan(plan, items)
             onLocalDataChanged()
