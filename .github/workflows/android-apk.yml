@@ -22,6 +22,14 @@ jobs:
           test -n "$DEBUG_KEYSTORE_BASE64" || (echo "Missing GHESYAR_DEBUG_KEYSTORE_BASE64 repository secret" && exit 1)
           mkdir -p composeApp
           echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-debug.keystore
+      - name: Prepare Firebase Android configuration
+        env:
+          FIREBASE_CONFIG_JSON: ${{ secrets.GHESYAR_GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "$FIREBASE_CONFIG_JSON" || (echo "Missing GHESYAR_GOOGLE_SERVICES_JSON repository secret" && exit 1)
+          printf '%s' "$FIREBASE_CONFIG_JSON" > composeApp/google-services.json
+          grep -q '"project_id": "ghestyar-2630d"' composeApp/google-services.json
+          grep -q '"package_name": "com.alfamaniya.ghestyar"' composeApp/google-services.json
       - name: Print Firebase SHA certificate fingerprints
         env:
           GHESYAR_DEBUG_STORE_PASSWORD: ${{ secrets.GHESYAR_DEBUG_STORE_PASSWORD }}
@@ -42,6 +50,9 @@ jobs:
           GHESYAR_DEBUG_KEY_ALIAS: ${{ secrets.GHESYAR_DEBUG_KEY_ALIAS }}
           GHESYAR_DEBUG_KEY_PASSWORD: ${{ secrets.GHESYAR_DEBUG_KEY_PASSWORD }}
         run: gradle :composeApp:assembleDebug
+      - name: Remove Firebase configuration from workspace
+        if: always()
+        run: rm -f composeApp/google-services.json
       - name: Rename APK
         run: mv composeApp/build/outputs/apk/debug/composeApp-debug.apk composeApp/build/outputs/apk/debug/GhestYar.apk
       - name: Verify APK
