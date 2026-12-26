@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -169,7 +170,102 @@ fun AddInstallmentsScreen(
         }
         Spacer(Modifier.height(8.dp))
     }
+
+    if (showDatePicker) {
+        AlertDialog(
+            onDismissRequest = { showDatePicker = false },
+            title = { Text("انتخاب تاریخ سررسید") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box {
+                            TextButton(onClick = { showMonthMenu = true }) { Text(jalaliMonthNames[pickerMonth - 1]) }
+                            DropdownMenu(expanded = showMonthMenu, onDismissRequest = { showMonthMenu = false }) {
+                                jalaliMonthNames.forEachIndexed { index, name ->
+                                    DropdownMenuItem(text = { Text(name) }, onClick = {
+                                        pickerMonth = index + 1
+                                        pickerDay = minOf(pickerDay, jalaliMonthLength(pickerYear, pickerMonth))
+                                        showMonthMenu = false
+                                    })
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = pickerYearInput,
+                            onValueChange = { input ->
+                                pickerYearInput = toPersianDigits(normalizeJalaliDigits(input).filter(Char::isDigit))
+                                normalizeJalaliDigits(input).toIntOrNull()?.let {
+                                    if (it in 1300..1500) {
+                                        pickerYear = it
+                                        pickerDay = minOf(pickerDay, jalaliMonthLength(it, pickerMonth))
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("سال شمسی") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach { label ->
+                            Text(label, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    val firstDay = saturdayBasedWeekday(epochDayOfMonthStart(pickerYear, pickerMonth))
+                    val daysInMonth = jalaliMonthLength(pickerYear, pickerMonth)
+                    for (week in 0 until 6) {
+                        Row(Modifier.fillMaxWidth()) {
+                            for (column in 0 until 7) {
+                                val currentDay = week * 7 + column - firstDay + 1
+                                if (currentDay in 1..daysInMonth) {
+                                    Box(
+                                        modifier = Modifier.weight(1f).height(36.dp)
+                                            .background(
+                                                if (currentDay == pickerDay) colors.primaryContainer else colors.surface,
+                                                RoundedCornerShape(9.dp)
+                                            )
+                                            .clickable { pickerDay = currentDay },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            toPersianDigits(currentDay.toString()),
+                                            color = if (currentDay == pickerDay) colors.primary else colors.onSurface
+                                        )
+                                    }
+                                } else {
+                                    Spacer(Modifier.weight(1f).height(36.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val selectedYear = normalizeJalaliDigits(pickerYearInput).toIntOrNull()
+                    if (selectedYear != null && selectedYear in 1300..1500) {
+                        date = toPersianDigits(
+                            formatJalaliDate(
+                                selectedYear,
+                                pickerMonth,
+                                minOf(pickerDay, jalaliMonthLength(selectedYear, pickerMonth))
+                            )
+                        )
+                        error = null
+                        showDatePicker = false
+                    }
+                }) { Text("انتخاب تاریخ") }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("انصراف") } }
+        )
+    }
 }
+
+private val jalaliMonthNames = listOf(
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+)
 
 @Composable
 private fun FormSectionCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
