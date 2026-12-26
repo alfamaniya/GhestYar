@@ -13,7 +13,6 @@ import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
-import com.alfamaniya.ghestyar.feature.account.AccountUiState
 import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
 import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
 import com.alfamaniya.ghestyar.ui.navigation.AppScreen
@@ -28,9 +27,6 @@ fun MainScreen(
     themePreferences: ThemePreferences,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
-    accountUiState: AccountUiState,
-    onSignInWithGoogle: () -> Unit,
-    onSignOut: () -> Unit,
     onConnectDrive: () -> Unit,
     onBackupNow: () -> Unit,
     onRestoreDrive: () -> Unit,
@@ -68,15 +64,13 @@ fun MainScreen(
         ) {
             Scaffold(
                 bottomBar = {
-                    if (screen != AppScreen.ACCOUNT) {
-                        GhestYarBottomBar(
+                    GhestYarBottomBar(
                             onHome = { navigationState.navigateTo(AppScreen.HOME) },
                             onAdd = { navigationState.navigateTo(AppScreen.ADD) },
                             onSettings = { navigationState.navigateTo(AppScreen.SETTINGS) },
                             onCalendar = { navigationState.navigateTo(AppScreen.CALENDAR) },
                             selectedTab = screen.bottomTab()
                         )
-                    }
                 },
                 topBar = {
                     CenterAlignedTopAppBar(
@@ -109,13 +103,7 @@ fun MainScreen(
                                 }
                             }
                         },
-                        actions = {
-                            if (screen != AppScreen.ACCOUNT) {
-                                IconButton(onClick = { navigationState.navigateTo(AppScreen.ACCOUNT) }) {
-                                    Text("👤", fontSize = MaterialTheme.typography.titleLarge.fontSize)
-                                }
-                            }
-                        }
+                        actions = {}
                     )
                 },
                 floatingActionButton = {
@@ -136,9 +124,6 @@ fun MainScreen(
                     },
                     appVersion = appVersion,
                     driveBackupState = driveBackupState,
-                    accountUiState = accountUiState,
-                    onSignInWithGoogle = onSignInWithGoogle,
-                    onSignOut = onSignOut,
                     onConnectDrive = onConnectDrive,
                     onBackupNow = onBackupNow,
                     onRestoreDrive = onRestoreDrive,

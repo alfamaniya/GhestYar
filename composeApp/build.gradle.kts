@@ -23,9 +23,6 @@ kotlin {
             implementation("com.google.android.gms:play-services-auth:22.0.0")
             implementation("androidx.work:work-runtime-ktx:2.10.1")
             implementation("com.squareup.okhttp3:okhttp:4.12.0")
-            implementation(platform("io.github.jan-tennert.supabase:bom:3.0.3"))
-            implementation("io.github.jan-tennert.supabase:auth-kt")
-            implementation("io.ktor:ktor-client-android:3.0.1")
 
         }
     }

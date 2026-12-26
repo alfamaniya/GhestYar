@@ -1,6 +1,5 @@
 package com.alfamaniya.ghestyar
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,18 +18,12 @@ import com.alfamaniya.ghestyar.backup.DriveBackupStore
 import com.alfamaniya.ghestyar.backup.DriveBackupAction
 import com.alfamaniya.ghestyar.backup.DriveBackupCoordinator
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
-import com.alfamaniya.ghestyar.feature.account.AccountUiState
-import com.alfamaniya.ghestyar.feature.account.SupabaseAuthClient
 import com.alfamaniya.ghestyar.ui.MainScreen
 import com.alfamaniya.ghestyar.platform.AndroidAppDependencies
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import com.google.android.gms.common.api.Scope
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.handleDeeplinks
-import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -40,8 +33,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var backupPreferences: DriveBackupPreferences
     private lateinit var driveBackupCoordinator: DriveBackupCoordinator
     private val backupUiState = mutableStateOf(DriveBackupUiState())
-    private val accountUiState = mutableStateOf(AccountUiState())
-    private val supabaseAuthClient by lazy { SupabaseAuthClient.client }
     private var pendingDriveAction: DriveBackupAction? = null
 
     private val authorizationLauncher =
@@ -63,25 +54,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        supabaseAuthClient.handleDeeplinks(intent)
-        lifecycleScope.launch {
-            supabaseAuthClient.auth.sessionStatus.collect { status ->
-                accountUiState.value = when (status) {
-                    is SessionStatus.Authenticated -> AccountUiState(
-                        isLoading = false,
-                        email = status.session.user?.email
-                    )
-                    is SessionStatus.NotAuthenticated -> AccountUiState(isLoading = false)
-                    SessionStatus.Initializing -> AccountUiState(isLoading = true)
-                    is SessionStatus.RefreshFailure -> accountUiState.value.copy(
-                        isLoading = false,
-                        isBusy = false,
-                        error = "تمدید نشست حساب گوگل انجام نشد. اتصال اینترنت را بررسی کنید."
-                    )
-                    else -> AccountUiState(isLoading = false)
-                }
-            }
-        }
         val appDependencies = AndroidAppDependencies.create(this)
         backupPreferences = DriveBackupPreferences(this)
         driveBackupCoordinator = DriveBackupCoordinator(this, backupPreferences)
@@ -100,9 +72,6 @@ class MainActivity : ComponentActivity() {
                     themePreferences = appDependencies.themePreferences,
                     appVersion = appDependencies.appVersion,
                     driveBackupState = backupUiState.value,
-                    accountUiState = accountUiState.value,
-                    onSignInWithGoogle = ::signInWithGoogle,
-                    onSignOut = ::signOutFromAccount,
                     onConnectDrive = { authorizeDrive(DriveBackupAction.CONNECT) },
                     onBackupNow = { authorizeDrive(DriveBackupAction.BACKUP) },
                     onRestoreDrive = { authorizeDrive(DriveBackupAction.RESTORE) },
@@ -114,55 +83,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        supabaseAuthClient.handleDeeplinks(intent)
-    }
-
     override fun onResume() {
         super.onResume()
         if (::backupPreferences.isInitialized) refreshBackupState()
-    }
-
-    private fun signInWithGoogle() {
-        lifecycleScope.launch {
-            accountUiState.value = accountUiState.value.copy(isBusy = true, error = null)
-            try {
-                supabaseAuthClient.auth.signInWith(Google)
-                accountUiState.value = accountUiState.value.copy(isBusy = false)
-            } catch (error: Exception) {
-                accountUiState.value = accountUiState.value.copy(
-                    isBusy = false,
-                    error = authErrorMessage(error)
-                )
-            }
-        }
-    }
-
-    private fun signOutFromAccount() {
-        lifecycleScope.launch {
-            accountUiState.value = accountUiState.value.copy(isBusy = true, error = null)
-            try {
-                supabaseAuthClient.auth.signOut()
-            } catch (_: Exception) {
-                accountUiState.value = accountUiState.value.copy(
-                    isBusy = false,
-                    error = "خروج از حساب انجام نشد. دوباره تلاش کنید."
-                )
-            }
-        }
-    }
-
-    private fun authErrorMessage(error: Exception): String {
-        val message = error.message.orEmpty()
-        return if (message.contains("provider", ignoreCase = true) &&
-            message.contains("not enabled", ignoreCase = true)
-        ) {
-            "ورود با گوگل هنوز در تنظیمات Supabase فعال نشده است."
-        } else {
-            "ورود با گوگل ناموفق بود. اتصال اینترنت و تنظیمات ورود را بررسی کنید."
-        }
     }
 
     private fun authorizeDrive(action: DriveBackupAction) {
