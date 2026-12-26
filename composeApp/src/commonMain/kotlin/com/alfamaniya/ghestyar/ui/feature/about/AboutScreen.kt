@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.format.toPersianDigits
 
 @Composable
 fun AboutScreen(appVersion: String, modifier: Modifier = Modifier) {
@@ -30,7 +31,7 @@ fun AboutScreen(appVersion: String, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("اطلاعات برنامه", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            AboutInfoItem(icon = "📱", title = "نسخه برنامه", value = appVersion)
+            AboutInfoItem(icon = "📱", title = "نسخه برنامه", value = toPersianDigits(appVersion))
             AboutInfoItem(icon = "👨‍💻", title = "توسعه‌دهنده", value = "علیرضا ممقانیان")
             AboutInfoItem(
                 icon = "🧾",
