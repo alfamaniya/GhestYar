@@ -42,6 +42,7 @@ class DriveBackupStore(context: Context) {
                             put("firstDueDate", plan.firstDueDate)
                             put("currencyCode", plan.currencyCode)
                             put("installmentCount", plan.installmentCount ?: JSONObject.NULL)
+                            put("isArchived", plan.isArchived)
                         })
                     }
                 })
@@ -102,7 +103,8 @@ class DriveBackupStore(context: Context) {
     private fun restoreSnapshot(payload: String) {
         val root = JSONObject(payload)
         require(root.optString("format") == "ghestyar-backup") { "قالب فایل پشتیبان معتبر نیست." }
-        require(root.optInt("formatVersion", -1) == BACKUP_FORMAT_VERSION) {
+        val backupVersion = root.optInt("formatVersion", -1)
+        require(backupVersion in 1..BACKUP_FORMAT_VERSION) {
             "نسخه این فایل پشتیبان با نسخه فعلی برنامه سازگار نیست."
         }
 
@@ -117,7 +119,8 @@ class DriveBackupStore(context: Context) {
                 accountIdentifier = if (item.isNull("accountIdentifier")) null else item.getString("accountIdentifier"),
                 firstDueDate = item.getString("firstDueDate"),
                 currencyCode = item.getString("currencyCode"),
-                installmentCount = if (item.isNull("installmentCount")) null else item.getLong("installmentCount")
+                installmentCount = if (item.isNull("installmentCount")) null else item.getLong("installmentCount"),
+                isArchived = backupVersion >= 2 && item.optBoolean("isArchived", false)
             )
         }
         val installments = (0 until installmentsJson.length()).map { index ->
@@ -141,7 +144,8 @@ class DriveBackupStore(context: Context) {
             plans.forEach { plan ->
                 database.planQueries.insertPlan(
                     plan.id, plan.title, plan.bankName, plan.accountIdentifier,
-                    plan.firstDueDate, plan.currencyCode, plan.installmentCount, null
+                    plan.firstDueDate, plan.currencyCode, plan.installmentCount, null,
+                    if (plan.isArchived) 1L else 0L
                 )
             }
             installments.forEach { item ->
@@ -223,7 +227,7 @@ class DriveBackupStore(context: Context) {
 
     companion object {
         const val DATABASE_NAME = "ghestyar.db"
-        const val BACKUP_FORMAT_VERSION = 1
+        const val BACKUP_FORMAT_VERSION = 2
         const val BACKUP_FILE_NAME = "ghestyar-backup.json"
         const val DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
         private const val DRIVE_API = "https://www.googleapis.com/drive/v3"
