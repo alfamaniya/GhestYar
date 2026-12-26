@@ -26,6 +26,7 @@ import com.alfamaniya.ghestyar.ui.screen.PlansPage
 import com.alfamaniya.ghestyar.ui.screen.RowsPage
 import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
 import com.alfamaniya.ghestyar.ui.navigation.AppScreen
+import com.alfamaniya.ghestyar.ui.navigation.AppNavigationState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,8 +43,8 @@ fun MainScreen(
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit
 ) {
-    var screen by remember { mutableStateOf(AppScreen.HOME) }
-    var editReturnScreen by remember { mutableStateOf(AppScreen.ROWS) }
+    val navigationState = remember { AppNavigationState() }
+    val screen = navigationState.currentScreen
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
@@ -66,17 +67,17 @@ fun MainScreen(
             drawerContent = {
                 GhestYarNavigationDrawerContent(
                     onReportsClick = { coroutineScope.launch { drawerState.close() } },
-                    onAboutClick = { screen = AppScreen.ABOUT; coroutineScope.launch { drawerState.close() } }
+                    onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } }
                 )
             }
         ) {
             Scaffold(
                 bottomBar = {
                     GhestYarBottomBar(
-                        onHome = { screen = AppScreen.HOME },
-                        onAdd = { screen = AppScreen.ADD },
-                        onSettings = { screen = AppScreen.SETTINGS },
-                        onCalendar = { screen = AppScreen.CALENDAR },
+                        onHome = { navigationState.navigateTo(AppScreen.HOME) },
+                        onAdd = { navigationState.navigateTo(AppScreen.ADD) },
+                        onSettings = { navigationState.navigateTo(AppScreen.SETTINGS) },
+                        onCalendar = { navigationState.navigateTo(AppScreen.CALENDAR) },
                         selectedTab = screen.bottomTab()
                     )
                 },
@@ -95,43 +96,43 @@ fun MainScreen(
                                 }
                             } else {
                                 TextButton(onClick = {
-                                    screen = if (screen == AppScreen.EDIT) editReturnScreen else screen.backTarget()
+                                    navigationState.goBack()
                                 }) { Text("بازگشت") }
                             }
                         }
                     )
                 },
                 floatingActionButton = {
-                    if (screen == AppScreen.PLANS) FloatingActionButton(onClick = { screen = AppScreen.ADD }) { Text("+") }
+                    if (screen == AppScreen.PLANS) FloatingActionButton(onClick = { navigationState.navigateTo(AppScreen.ADD) }) { Text("+") }
                 }
             ) { pad ->
                 when (screen) {
-                    AppScreen.HOME -> HomeScreen(plans, allInstallments, { screen = AppScreen.ADD },
-                        { installmentState.selectPlan(it); screen = AppScreen.ROWS }, { screen = AppScreen.ALL_INSTALLMENTS }, Modifier.padding(pad))
+                    AppScreen.HOME -> HomeScreen(plans, allInstallments, { navigationState.navigateTo(AppScreen.ADD) },
+                        { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) }, { navigationState.navigateTo(AppScreen.ALL_INSTALLMENTS) }, Modifier.padding(pad))
                     AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
                         plans = plans,
                         installments = allInstallments,
                         onTogglePayment = { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
                         onEdit = { id ->
                             val selected = allInstallments.firstOrNull { it.id == id }
-                            if (selected != null) { installmentState.selectPlan(selected.planId); installmentState.selectInstallment(id); editReturnScreen = AppScreen.ALL_INSTALLMENTS; screen = AppScreen.EDIT }
+                            if (selected != null) { installmentState.selectPlan(selected.planId); installmentState.selectInstallment(id); navigationState.openEditor(AppScreen.ALL_INSTALLMENTS) }
                         },
                         onDelete = { id -> installmentState.deleteInstallment(id); onLocalDataChanged() },
                         modifier = Modifier.padding(pad)
                     )
-                    AppScreen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { installmentState.selectPlan(it); screen = AppScreen.ROWS }
+                    AppScreen.PLANS -> PlansPage(plans, Modifier.padding(pad)) { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) }
                     AppScreen.ADD -> AddInstallmentsScreen(Modifier.padding(pad)) { p, items ->
-                        installmentState.addPlan(p, items); onLocalDataChanged(); screen = AppScreen.PLANS
+                        installmentState.addPlan(p, items); onLocalDataChanged(); navigationState.navigateTo(AppScreen.PLANS)
                     }
                     AppScreen.ROWS -> RowsPage(plan, rows, Modifier.padding(pad),
                         { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
-                        { installmentState.selectInstallment(it); editReturnScreen = AppScreen.ROWS; screen = AppScreen.EDIT })
+                        { installmentState.selectInstallment(it); navigationState.openEditor(AppScreen.ROWS) })
                     AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = Modifier.padding(pad))
                     AppScreen.CALENDAR -> CalendarScreen(allInstallments, plans, Modifier.padding(pad))
                     AppScreen.SETTINGS -> SettingsScreen(
-                        onOpenColorSettings = { screen = AppScreen.COLOR_SETTINGS },
-                        onOpenAbout = { screen = AppScreen.ABOUT },
-                        onOpenBackup = { screen = AppScreen.BACKUP },
+                        onOpenColorSettings = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS) },
+                        onOpenAbout = { navigationState.navigateTo(AppScreen.ABOUT) },
+                        onOpenBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
                         modifier = Modifier.padding(pad)
                     )
                     AppScreen.BACKUP -> BackupScreen(
@@ -148,12 +149,12 @@ fun MainScreen(
                         onApplyColor = { selectedHex ->
                             primaryColorHex = selectedHex
                             themePreferences.savePrimaryColorHex(selectedHex)
-                            screen = AppScreen.SETTINGS
+                            navigationState.navigateTo(AppScreen.SETTINGS)
                         },
                         modifier = Modifier.padding(pad)
                     )
                     AppScreen.EDIT -> row?.let {
-                        EditPage(it, Modifier.padding(pad)) { installmentState.updateInstallment(it); onLocalDataChanged(); screen = editReturnScreen }
+                        EditPage(it, Modifier.padding(pad)) { installmentState.updateInstallment(it); onLocalDataChanged(); navigationState.finishEditing() }
                     }
                 }
             }
