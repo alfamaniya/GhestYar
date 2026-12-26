@@ -226,7 +226,7 @@ fun AddInstallmentsScreen(
                     )
                 }
             },
-nfirmButton = {
+confirmButton = {
                 Button(onClick = {
                     val selectedYear = normalizeJalaliDigits(pickerYearInput).toIntOrNull()
                     if (selectedYear != null && selectedYear in 1300..1500) {
