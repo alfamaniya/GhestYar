@@ -124,3 +124,12 @@
 - `DriveBackupPreferences`، `DriveBackupScheduler`، `DriveBackupStore`، AuthorizationClient، درخواست scope و جریان‌های اتصال/تهیه/بازیابی/قطع اتصال در این گام تغییر نکردند.
 - کد پشتیبان‌گیری و رفتار آن خارج از دامنه این تغییر باقی ماند؛ گام آتی صرفاً جداسازی مسئولیت orchestration با حفظ همین قراردادها خواهد بود.
 - تغییر factory در commitهای `efcb486b510f3cbf532c3b25e163e8f2f13d3ec4` و `835b332858c9156521a2b6e3bffe7d16170ef775` ثبت شده و هنوز Build/آزمون مستقل لازم دارد.
+
+
+## 2026-12-26 — استخراج هماهنگ‌کننده عملیات Drive
+- کلاس `DriveBackupCoordinator` مسئول اجرای CONNECT، BACKUP و RESTORE پس از دریافت access token شد.
+- عملیات Store در `Dispatchers.IO` اجرا می‌شود؛ ثبت موفقیت و خطا و رفتار خاص شکست اتصال در همین coordinator متمرکز شده است.
+- دریافت مجوز و scope، Activity Result، lifecycle، وضعیت UI، فعال/غیرفعال‌سازی زمان‌بندی و revoke همچنان در `MainActivity` باقی مانده‌اند؛ این تصمیم برای حفظ الزامات Android lifecycle و جلوگیری از جابه‌جایی پرریسک launcher اتخاذ شد.
+- فایل‌های Store، Preferences، Scheduler و Worker، قالب JSON، محل appDataFolder، scope و debounce پانزده‌ثانیه‌ای تغییر نکرده‌اند.
+- Commitهای کد: `82cf205f193c1df093c4d26dcda3916be720fb89` و `08a7bf4ba63364737da1bb58686e1a36c50fb81e`.
+- این بازآرایی هنوز Build، نصب و اجرای مجدد نشده است؛ رفتار واقعی Drive نیز در این گام تست نشده است.
