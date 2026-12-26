@@ -19,25 +19,74 @@ import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 
 @Composable
-fun PlansPage(plans: List<PlanItem>, modifier: Modifier, onSelect: (String) -> Unit) {
-    Column(modifier.fillMaxSize().padding(20.dp)) {
+fun PlansPage(
+    plans: List<PlanItem>,
+    installments: List<InstallmentItem>,
+    modifier: Modifier,
+    onEditPlan: (String) -> Unit,
+    onArchivePlan: (String) -> Unit
+) {
+    var pendingArchive by remember { mutableStateOf<PlanItem?>(null) }
+    Column(modifier.fillMaxSize().padding(16.dp)) {
         Text("مجموعه‌های اقساط", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp)); Text("اطلاعات اقساطت را یک‌جا مدیریت کن.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(20.dp))
-        if (plans.isEmpty()) Card(shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("هنوز مجموعه‌ای ثبت نکرده‌ای"); Text("برای شروع، دکمه + را بزن.")
+        Spacer(Modifier.height(8.dp))
+        Text("اطلاعات هر مجموعه و تمام اقساط ماهانه آن را مدیریت کن.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(16.dp))
+        if (plans.isEmpty()) {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("هنوز مجموعه‌ای ثبت نکرده‌ای")
+                    Text("برای شروع، دکمه + را بزن.")
+                }
             }
-        } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(plans, key = { it.id }) { p ->
-                Card(Modifier.fillMaxWidth().clickable { onSelect(p.id) }) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(p.title, fontWeight = FontWeight.Bold)
-                        Text("سررسید اول: ${p.firstDueDate}  •  ${p.installmentCount ?: "بدون تعداد"} قسط")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(plans, key = { it.id }) { plan ->
+                    val rows = installments.filter { it.planId == plan.id }
+                    val totalAmount = rows.sumOf { it.amountMinor }
+                    val paidCount = rows.count { it.isPaid }
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text(plan.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("بانک: ${plan.bankName?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("شناسه حساب: ${plan.accountIdentifier?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("اولین سررسید: ${plan.firstDueDate}")
+                            Text("تعداد اقساط: ${plan.installmentCount ?: rows.size}  •  ثبت‌شده: ${rows.size}")
+                            Text("مجموع مبالغ: $totalAmount ${plan.currencyCode}")
+                            Text("پرداخت‌شده: $paidCount  •  باقی‌مانده: ${rows.size - paidCount}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onEditPlan(plan.id) }, modifier = Modifier.weight(1f)) {
+                                    Text("ویرایش اقساط")
+                                }
+                                OutlinedButton(onClick = { pendingArchive = plan }, modifier = Modifier.weight(1f)) {
+                                    Text("بایگانی")
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    pendingArchive?.let { plan ->
+        AlertDialog(
+            onDismissRequest = { pendingArchive = null },
+            title = { Text("بایگانی مجموعه اقساط") },
+            text = { Text("مجموعه «${plan.title}» و تمام اقساط آن بایگانی می‌شوند. اطلاعات حذف نخواهد شد و سررسیدها در تقویم با رنگ مخصوص نمایش داده می‌شوند.") },
+            confirmButton = {
+                Button(onClick = {
+                    onArchivePlan(plan.id)
+                    pendingArchive = null
+                }) { Text("بایگانی مجموعه") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingArchive = null }) { Text("انصراف") }
+            }
+        )
     }
 }
 
