@@ -13,6 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
+import com.alfamaniya.ghestyar.core.format.formatPersianDate
+import com.alfamaniya.ghestyar.core.format.toPersianDigits
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
@@ -52,10 +56,10 @@ fun PlansPage(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("شناسه حساب: ${plan.accountIdentifier?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("اولین سررسید: ${plan.firstDueDate}")
-                            Text("تعداد اقساط: ${plan.installmentCount ?: rows.size}  •  ثبت‌شده: ${rows.size}")
-                            Text("مجموع مبالغ: $totalAmount ${plan.currencyCode}")
-                            Text("پرداخت‌شده: $paidCount  •  باقی‌مانده: ${rows.size - paidCount}",
+                            Text("اولین سررسید: ${formatPersianDate(plan.firstDueDate)}")
+                            Text("تعداد اقساط: ${toPersianDigits((plan.installmentCount ?: rows.size).toString())}  •  ثبت‌شده: ${toPersianDigits(rows.size.toString())}")
+                            Text("مجموع مبالغ: ${formatGroupedNumber(totalAmount)} ${plan.currencyCode}")
+                            Text("پرداخت‌شده: ${toPersianDigits(paidCount.toString())}  •  باقی‌مانده: ${toPersianDigits((rows.size - paidCount).toString())}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { onEditPlan(plan.id) }, modifier = Modifier.weight(1f)) {
@@ -103,8 +107,8 @@ fun RowsPage(plan: PlanItem?, rows: List<InstallmentItem>, modifier: Modifier,
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(r.isPaid, { onToggle(r) })
                         Column(Modifier.weight(1f)) {
-                            Text("قسط ${r.sequenceNumber}", fontWeight = FontWeight.Bold)
-                            Text("سررسید: ${r.dueDate}"); Text("مبلغ: ${r.amountMinor} ریال")
+                            Text("قسط ${toPersianDigits(r.sequenceNumber.toString())}", fontWeight = FontWeight.Bold)
+                            Text("سررسید: ${formatPersianDate(r.dueDate)}"); Text("مبلغ: ${formatGroupedNumber(r.amountMinor)} ریال")
                         }
                         Text(if (r.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
                             color = if (r.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
@@ -117,16 +121,16 @@ fun RowsPage(plan: PlanItem?, rows: List<InstallmentItem>, modifier: Modifier,
 
 @Composable
 fun EditPage(row: InstallmentItem, modifier: Modifier, onSave: (InstallmentItem) -> Unit) {
-    var date by remember(row.id) { mutableStateOf(row.dueDate) }; var amount by remember(row.id) { mutableStateOf(row.amountMinor.toString()) }
+    var date by remember(row.id) { mutableStateOf(row.dueDate) }; var amount by remember(row.id) { mutableStateOf(formatGroupedNumber(row.amountMinor)) }
     var paid by remember(row.id) { mutableStateOf(row.isPaid) }; var error by remember { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxSize().padding(20.dp)) {
         Text("جزئیات قسط ${row.sequenceNumber}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Spacer(Modifier.height(16.dp))
-        OutlinedTextField(date, { date = it }, Modifier.fillMaxWidth(), label = { Text("تاریخ سررسید شمسی") })
-        OutlinedTextField(amount, { amount = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("مبلغ به ریال") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(date, { date = toPersianDigits(it) }, Modifier.fillMaxWidth(), label = { Text("تاریخ سررسید شمسی") })
+        OutlinedTextField(amount, { amount = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)) }, Modifier.fillMaxWidth(), label = { Text("مبلغ به ریال") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(paid, { paid = it }); Text("این قسط پرداخت شده است") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }; Spacer(Modifier.height(16.dp))
         Button(onClick = {
-            val v = amount.toLongOrNull()
+            val v = normalizeJalaliDigits(amount).filter(Char::isDigit).toLongOrNull()
             if (!isValidJalaliDate(date) || v == null) error = "تاریخ یا مبلغ معتبر نیست."
             else onSave(row.copy(dueDate = normalizeJalaliDate(date), amountMinor = v, isPaid = paid))
         }, modifier = Modifier.fillMaxWidth()) { Text("ذخیره تغییرات") }
