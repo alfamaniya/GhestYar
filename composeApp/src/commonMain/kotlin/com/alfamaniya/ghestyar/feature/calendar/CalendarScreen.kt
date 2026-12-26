@@ -70,7 +70,7 @@ fun CalendarScreen(
     var selectedDay by remember { mutableStateOf(today.day) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showMonthMenu by remember { mutableStateOf(false) }
-    var yearInput by remember(showDatePicker, year) { mutableStateOf(year.toString()) }
+    var yearInput by remember(showDatePicker, year) { mutableStateOf(toPersianDigits(year.toString())) }
 
     val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
     val monthLength = jalaliMonthLength(year, month)
@@ -97,7 +97,7 @@ fun CalendarScreen(
                         if (month == 1) { month = 12; year-- } else month--
                         selectedDay = 1
                     }.padding(8.dp), color = MaterialTheme.colorScheme.primary)
-                    TextButton(onClick = { yearInput = year.toString(); showDatePicker = true }) {
+                    TextButton(onClick = { yearInput = toPersianDigits(year.toString()); showDatePicker = true }) {
                         Text("${monthNames[month - 1]} ${toPersianDigits(year.toString())}",
                             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
@@ -216,7 +216,7 @@ fun CalendarScreen(
                     }
                     OutlinedTextField(
                         value = yearInput,
-                        onValueChange = { yearInput = it.filter(Char::isDigit) },
+                        onValueChange = { yearInput = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)) },
                         label = { Text("سال شمسی") },
                         singleLine = true
                     )
