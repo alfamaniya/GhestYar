@@ -239,3 +239,12 @@
 - MainActivity همچنان مسئول ساخت AndroidSqliteDriver و GhestYarDatabase است، اما دیگر پیاده‌سازی Repository را در فایل Activity نگه نمی‌دارد.
 - adapter قدیمی در composeApp حذف شد؛ schema و queryهای SQLDelight بدون تغییر ماندند و migration داده لازم نبود.
 - Build و آزمون این بازآرایی هنوز اجرا/تأیید نشده‌اند.
+
+
+## 2026-12-26 — رفع توقف آزمون‌های مشترک به‌دلیل Secrets امضای APK
+- اجرای `:shared:testDebugUnitTest` در مرحله پیکربندی Gradle به متغیرهای امضای APK وابسته شده بود؛ در حالی که این متغیرها فقط برای مرحله ساخت APK در Workflow تنظیم می‌شوند.
+- پیکربندی امضای ثابت Debug اکنون فقط زمانی ساخته و به build type متصل می‌شود که هر سه مقدار `GHESYAR_DEBUG_STORE_PASSWORD`، `GHESYAR_DEBUG_KEY_ALIAS` و `GHESYAR_DEBUG_KEY_PASSWORD` موجود باشند.
+- اجرای taskهای آزمون مشترک بدون این Secrets مجاز است؛ اجرای taskهای ساخت APK/AAB بدون مقادیر امضا همچنان با پیام خطای روشن متوقف می‌شود.
+- Workflow، کلید keystore، Secrets و فرآیند امضای APK تغییری نکرده‌اند؛ هیچ مقدار محرمانه‌ای در مخزن ثبت نشده است.
+- Commit کد: `331d32612034f776f4067110a228322bbdaac22b`.
+- **وضعیت اعتبارسنجی:** تغییر فقط در GitHub ثبت شده و هنوز اجرای واقعی Gradle/Workflow پس از اصلاح انجام نشده است. اجرای مجدد Workflow دستی برای تأیید آزمون‌ها و سپس ساخت APK لازم است.
