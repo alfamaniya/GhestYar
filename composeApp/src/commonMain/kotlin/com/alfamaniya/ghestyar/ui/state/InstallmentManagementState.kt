@@ -1,0 +1,79 @@
+package com.alfamaniya.ghestyar.ui.state
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.alfamaniya.ghestyar.domain.model.InstallmentItem
+import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
+import com.alfamaniya.ghestyar.domain.usecase.AddPlan
+import com.alfamaniya.ghestyar.domain.usecase.DeleteInstallment
+import com.alfamaniya.ghestyar.domain.usecase.GetInstallments
+import com.alfamaniya.ghestyar.domain.usecase.GetPlans
+import com.alfamaniya.ghestyar.domain.usecase.UpdateInstallment
+
+/**
+ * Presentation state and actions for installment-plan management.
+ *
+ * Keeps repository use cases and data refreshes out of the root navigation composable.
+ */
+class InstallmentManagementState(repository: InstallmentRepository) {
+    private val getPlans = GetPlans(repository)
+    private val getInstallments = GetInstallments(repository)
+    private val addPlan = AddPlan(repository)
+    private val updateInstallment = UpdateInstallment(repository)
+    private val deleteInstallment = DeleteInstallment(repository)
+
+    var selectedPlanId by mutableStateOf<String?>(null)
+        private set
+
+    var selectedInstallmentId by mutableStateOf<String?>(null)
+        private set
+
+    var plans by mutableStateOf<List<PlanItem>>(emptyList())
+        private set
+
+    var allInstallments by mutableStateOf<List<InstallmentItem>>(emptyList())
+        private set
+
+    val selectedPlan: PlanItem?
+        get() = plans.firstOrNull { it.id == selectedPlanId }
+
+    val selectedInstallment: InstallmentItem?
+        get() = allInstallments.firstOrNull { it.id == selectedInstallmentId }
+
+    val selectedPlanInstallments: List<InstallmentItem>
+        get() = selectedPlanId?.let(getInstallments::invoke).orEmpty()
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        plans = getPlans()
+        allInstallments = plans.flatMap { getInstallments(it.id) }
+    }
+
+    fun selectPlan(planId: String) {
+        selectedPlanId = planId
+    }
+
+    fun selectInstallment(installmentId: String) {
+        selectedInstallmentId = installmentId
+    }
+
+    fun addPlan(plan: PlanItem, installments: List<InstallmentItem>) {
+        addPlan.invoke(plan, installments)
+        refresh()
+    }
+
+    fun updateInstallment(installment: InstallmentItem) {
+        updateInstallment.invoke(installment)
+        refresh()
+    }
+
+    fun deleteInstallment(installmentId: String) {
+        deleteInstallment.invoke(installmentId)
+        refresh()
+    }
+}
