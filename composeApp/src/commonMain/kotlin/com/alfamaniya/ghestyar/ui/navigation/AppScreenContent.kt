@@ -2,6 +2,7 @@ package com.alfamaniya.ghestyar.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.alfamaniya.ghestyar.feature.account.AccountScreen
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
@@ -16,12 +17,7 @@ import com.alfamaniya.ghestyar.ui.screen.PlansPage
 import com.alfamaniya.ghestyar.ui.screen.RowsPage
 import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
 
-/**
- * Renders the selected top-level destination.
- *
- * Navigation chrome remains in MainScreen; feature-page selection and callbacks
- * are kept here so the root composable stays focused on app composition.
- */
+/** Renders the selected destination and delegates each feature to its own screen. */
 @Composable
 fun AppScreenContent(
     screen: AppScreen,
@@ -37,6 +33,8 @@ fun AppScreenContent(
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
+    onGoogleSignIn: () -> Unit,
+    onContinueLocally: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val plans = installmentState.plans
@@ -48,6 +46,11 @@ fun AppScreenContent(
     val row = installmentState.selectedInstallment
 
     when (screen) {
+        AppScreen.ACCOUNT -> AccountScreen(
+            onGoogleSignIn = onGoogleSignIn,
+            onContinueLocally = onContinueLocally,
+            modifier = modifier
+        )
         AppScreen.HOME -> HomeScreen(
             plans = activePlans,
             installments = activeInstallments,
@@ -72,17 +75,11 @@ fun AppScreenContent(
             plans = activePlans,
             installments = activeInstallments,
             modifier = modifier,
-            onEditPlan = {
-                installmentState.selectPlan(it)
-                navigationState.navigateTo(AppScreen.ROWS)
-            },
-            onArchivePlan = {
-                installmentState.archivePlan(it)
-                onLocalDataChanged()
-            }
+            onEditPlan = { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
+            onArchivePlan = { installmentState.archivePlan(it); onLocalDataChanged() }
         )
-        AppScreen.ADD -> AddInstallmentsScreen(modifier) { plan, items ->
-            installmentState.addPlan(plan, items)
+        AppScreen.ADD -> AddInstallmentsScreen(modifier) { newPlan, items ->
+            installmentState.addPlan(newPlan, items)
             onLocalDataChanged()
             navigationState.navigateTo(AppScreen.PLANS)
         }
