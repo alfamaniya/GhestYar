@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.data.InstallmentItem
@@ -87,7 +88,7 @@ fun AddInstallmentsScreen(
             FormField(count, { count = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)); error = null },
                 "تعداد اقساط", "مثلاً ۱۲", keyboardType = KeyboardType.Number,
                 supporting = "بین ۱ تا ۶۰۰ قسط")
-            FormField(amount, { amount = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)); error = null },
+            FormField(amount, { amount = normalizeJalaliDigits(it).filter(Char::isDigit).toLongOrNull()?.let(::formatGroupedNumber) ?: ""; error = null },
                 "مبلغ پایه هر قسط", "مثلاً ۵۰۰۰۰۰۰", keyboardType = KeyboardType.Number,
                 supporting = "واحد پول: ریال")
             Row(verticalAlignment = Alignment.CenterVertically) {
