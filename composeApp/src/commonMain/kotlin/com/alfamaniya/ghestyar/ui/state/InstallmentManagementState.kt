@@ -7,6 +7,7 @@ import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.domain.usecase.AddPlan
+import com.alfamaniya.ghestyar.domain.usecase.ArchivePlan
 import com.alfamaniya.ghestyar.domain.usecase.DeleteInstallment
 import com.alfamaniya.ghestyar.domain.usecase.GetInstallments
 import com.alfamaniya.ghestyar.domain.usecase.GetPlans
@@ -23,6 +24,7 @@ class InstallmentManagementState(repository: InstallmentRepository) {
     private val addPlan = AddPlan(repository)
     private val updateInstallment = UpdateInstallment(repository)
     private val deleteInstallment = DeleteInstallment(repository)
+    private val archivePlan = ArchivePlan(repository)
 
     var selectedPlanId by mutableStateOf<String?>(null)
         private set
@@ -38,6 +40,15 @@ class InstallmentManagementState(repository: InstallmentRepository) {
 
     var selectedPlanInstallments by mutableStateOf<List<InstallmentItem>>(emptyList())
         private set
+
+    val activePlans: List<PlanItem>
+        get() = plans.filterNot { it.isArchived }
+
+    val activeInstallments: List<InstallmentItem>
+        get() {
+            val activeIds = activePlans.map { it.id }.toSet()
+            return allInstallments.filter { it.planId in activeIds }
+        }
 
     val selectedPlan: PlanItem?
         get() = plans.firstOrNull { it.id == selectedPlanId }
@@ -76,6 +87,15 @@ class InstallmentManagementState(repository: InstallmentRepository) {
 
     fun deleteInstallment(installmentId: String) {
         deleteInstallment.invoke(installmentId)
+        refresh()
+    }
+
+    fun archivePlan(planId: String) {
+        archivePlan.invoke(planId)
+        if (selectedPlanId == planId) {
+            selectedPlanId = null
+            selectedPlanInstallments = emptyList()
+        }
         refresh()
     }
 }
