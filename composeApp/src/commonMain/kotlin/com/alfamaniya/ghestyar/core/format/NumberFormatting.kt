@@ -12,10 +12,16 @@ fun formatGroupedNumber(value: Long): String {
 /** Converts ASCII and Arabic-Indic digits to Persian digits for user-facing text. */
 fun toPersianDigits(value: String): String {
     val ascii = "0123456789"
+    val arabic = "٠١٢٣٤٥٦٧٨٩"
     val persian = "۰۱۲۳۴۵۶۷۸۹"
     return value.map { character ->
-        val index = ascii.indexOf(character)
-        if (index >= 0) persian[index] else character
+        val asciiIndex = ascii.indexOf(character)
+        val arabicIndex = arabic.indexOf(character)
+        when {
+            asciiIndex >= 0 -> persian[asciiIndex]
+            arabicIndex >= 0 -> persian[arabicIndex]
+            else -> character
+        }
     }.joinToString("")
 }
 
