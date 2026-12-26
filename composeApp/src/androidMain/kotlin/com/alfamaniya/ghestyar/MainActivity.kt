@@ -91,8 +91,12 @@ class MainActivity : ComponentActivity() {
                     initialAccountMode = accountModeState.value,
                     googleAccountName = googleAccountNameState.value,
                     googleAccountEmail = googleAccountEmailState.value,
-                    onSelectLocalMode = accountPreferences::selectLocalMode,
+                    onSelectLocalMode = {
+                        accountPreferences.selectLocalMode()
+                        accountModeState.value = "local"
+                    },
                     onGoogleSignIn = { signInWithGoogle() },
+                    onGoogleSignOut = { signOutFromGoogle() },
                     onConnectDrive = { authorizeDrive(DriveBackupAction.CONNECT) },
                     onBackupNow = { authorizeDrive(DriveBackupAction.BACKUP) },
                     onRestoreDrive = { authorizeDrive(DriveBackupAction.RESTORE) },
@@ -129,6 +133,15 @@ class MainActivity : ComponentActivity() {
                 ).show()
             }
         }
+    }
+
+    private fun signOutFromGoogle() {
+        googleAuthManager.signOut()
+        accountPreferences.selectLocalMode()
+        googleAccountNameState.value = null
+        googleAccountEmailState.value = null
+        accountModeState.value = "local"
+        Toast.makeText(this, "از حساب گوگل خارج شدید؛ اطلاعات این گوشی حفظ شده‌اند.", Toast.LENGTH_SHORT).show()
     }
 
     override fun onResume() {
