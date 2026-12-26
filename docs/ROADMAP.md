@@ -56,8 +56,10 @@
 - [x] انتشار قوانین امنیتی در Firebase Console طبق تأیید مدیر پروژه.
 - [x] افزودن SDK رسمی Firestore و بررسی round-trip سرور برای UID واردشده.
 - [x] Build، نصب و آزمون اتصال Firestore روی گوشی؛ ورود گوگل، حالت محلی و حفظ دسترسی Drive نیز تأیید شد.
-- [x] ثبت طرح فنی موتور همگام‌سازی شامل metadata، outbox، tombstone، merge، تعارض، محافظت UID و retry؛ در انتظار تصویب نهایی طراحی.
-- [ ] افزودن migration امن و ثبت اتمیک تغییرات در outbox.
+- [x] ثبت و تصویب طرح فنی موتور همگام‌سازی شامل metadata، outbox، tombstone، merge، تعارض، محافظت UID و retry.
+- [x] افزودن migration افزایشی SQLDelight برای metadata، Outbox و Tombstone و queryهای پایه.
+- [ ] اجرای Build و آزمون migration روی دیتابیس موجود و تأیید حفظ داده‌های قبلی.
+- [ ] اتصال اتمیک عملیات CRUD و حذف‌ها به outbox/tombstone.
 - [ ] پیاده‌سازی merge اولیه، tombstone، retry و همگام‌سازی چنددستگاهی.
 - [ ] آزمون امنیت UIDهای متفاوت و سناریوهای آنلاین/آفلاین/تعارض/حذف/بازیابی.
 
@@ -110,3 +112,12 @@ Workflow ساخت APK اکنون پیش از Build، آزمون‌های ماژ�
 - مدیر پروژه Build، نصب و اجرای نسخه را تأیید کرد؛ ورود گوگل، اتصال Firestore، استفاده محلی پس از خروج و حفظ دسترسی Google Drive همگی درست کار کردند.
 - طرح فنی موتور همگام‌سازی در سند قابلیت ثبت شد. این مرحله مستندسازی است و هنوز داده اقساط به Firestore منتقل نمی‌شود.
 - **گام بعد:** تصویب طراحی، سپس migration افزایشی SQLDelight و ثبت اتمیک outbox/tombstone؛ جزئیات در [سند همگام‌سازی Firestore](features/cloud-sync-firestore.md).
+
+
+### مرحله اول زیرساخت محلی همگام‌سازی — ۲۰۲۶-۱۲-۲۶
+- طراحی فنی موتور همگام‌سازی به تأیید مدیر پروژه رسید.
+- migration افزایشی `2.sqm` اضافه شد و migration قبلی تغییر نکرد.
+- metadata تغییر به جدول‌های InstallmentPlan و Installment افزوده شد؛ برای رکوردهای موجود مقدار پیش‌فرض امن در نظر گرفته شده است.
+- جدول‌های SyncOutbox و SyncTombstone و queryهای SQLDelight پایه برای مدیریت صف، retry و تأیید tombstone اضافه شدند.
+- هنوز CRUD برنامه به صف متصل نشده و هیچ انتقالی به Firestore انجام نمی‌شود؛ Google Drive Backup و رابط کاربری بدون تغییر مانده‌اند.
+- **اعتبارسنجی:** اجرای GitHub Actions، Build و آزمون migration روی دیتابیس قدیمی در انتظار انجام است.

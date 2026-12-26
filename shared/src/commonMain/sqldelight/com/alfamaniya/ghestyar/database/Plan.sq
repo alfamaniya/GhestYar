@@ -7,7 +7,9 @@ CREATE TABLE InstallmentPlan (
     currencyCode TEXT NOT NULL,
     installmentCount INTEGER,
     defaultAmountMinor INTEGER,
-    isArchived INTEGER NOT NULL DEFAULT 0
+    isArchived INTEGER NOT NULL DEFAULT 0,
+    modifiedAt INTEGER NOT NULL DEFAULT 0,
+    modifiedByDeviceId TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE Installment (
     id TEXT NOT NULL PRIMARY KEY,
@@ -15,20 +17,58 @@ CREATE TABLE Installment (
     sequenceNumber INTEGER NOT NULL,
     dueDate TEXT NOT NULL,
     amountMinor INTEGER NOT NULL,
-    isPaid INTEGER NOT NULL DEFAULT 0
+    isPaid INTEGER NOT NULL DEFAULT 0,
+    modifiedAt INTEGER NOT NULL DEFAULT 0,
+    modifiedByDeviceId TEXT NOT NULL DEFAULT ''
 );
+
+CREATE TABLE SyncOutbox (
+    id TEXT NOT NULL PRIMARY KEY,
+    entityType TEXT NOT NULL,
+    entityId TEXT NOT NULL,
+    parentId TEXT,
+    operation TEXT NOT NULL,
+    modifiedAt INTEGER NOT NULL,
+    modifiedByDeviceId TEXT NOT NULL,
+    createdAt INTEGER NOT NULL,
+    attemptCount INTEGER NOT NULL DEFAULT 0,
+    nextAttemptAt INTEGER,
+    lastError TEXT
+);
+
+CREATE INDEX SyncOutbox_nextAttemptAt_createdAt
+ON SyncOutbox(nextAttemptAt, createdAt);
+
+CREATE TABLE SyncTombstone (
+    entityType TEXT NOT NULL,
+    entityId TEXT NOT NULL,
+    parentId TEXT,
+    deletedAt INTEGER NOT NULL,
+    deletedByDeviceId TEXT NOT NULL,
+    acknowledgedAt INTEGER,
+    PRIMARY KEY(entityType, entityId)
+);
+
+CREATE INDEX SyncTombstone_acknowledgedAt
+ON SyncTombstone(acknowledgedAt);
+
 selectPlans:
 SELECT * FROM InstallmentPlan ORDER BY firstDueDate;
+
 selectInstallmentsForPlan:
 SELECT * FROM Installment WHERE planId = ? ORDER BY dueDate, sequenceNumber;
+
 insertPlan:
 INSERT INTO InstallmentPlan(id, title, bankName, accountIdentifier, firstDueDate, currencyCode, installmentCount, defaultAmountMinor, isArchived)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
 insertInstallment:
 INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor, isPaid)
 VALUES (?, ?, ?, ?, ?, ?);
+
 updateInstallment:
 UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ? WHERE id = ?;
+
 archivePlan:
 UPDATE InstallmentPlan SET isArchived = 1 WHERE id = ?;
 
@@ -49,3 +89,53 @@ DELETE FROM Installment;
 
 deleteAllPlans:
 DELETE FROM InstallmentPlan;
+
+-- Sync metadata accessors. Local mutation paths will start using these in the next stage.
+updatePlanSyncMetadata:
+UPDATE InstallmentPlan
+SET modifiedAt = ?, modifiedByDeviceId = ?
+WHERE id = ?;
+
+updateInstallmentSyncMetadata:
+UPDATE Installment
+SET modifiedAt = ?, modifiedByDeviceId = ?
+WHERE id = ?;
+
+insertSyncOutbox:
+INSERT INTO SyncOutbox(
+    id, entityType, entityId, parentId, operation,
+    modifiedAt, modifiedByDeviceId, createdAt,
+    attemptCount, nextAttemptAt, lastError
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+selectReadySyncOutbox:
+SELECT * FROM SyncOutbox
+WHERE nextAttemptAt IS NULL OR nextAttemptAt <= ?
+ORDER BY createdAt
+LIMIT ?;
+
+updateSyncOutboxRetry:
+UPDATE SyncOutbox
+SET attemptCount = ?, nextAttemptAt = ?, lastError = ?
+WHERE id = ?;
+
+deleteSyncOutbox:
+DELETE FROM SyncOutbox WHERE id = ?;
+
+insertSyncTombstone:
+INSERT OR REPLACE INTO SyncTombstone(
+    entityType, entityId, parentId, deletedAt,
+    deletedByDeviceId, acknowledgedAt
+)
+VALUES (?, ?, ?, ?, ?, NULL);
+
+selectPendingSyncTombstones:
+SELECT * FROM SyncTombstone
+WHERE acknowledgedAt IS NULL
+ORDER BY deletedAt;
+
+acknowledgeSyncTombstone:
+UPDATE SyncTombstone
+SET acknowledgedAt = ?
+WHERE entityType = ? AND entityId = ?;
