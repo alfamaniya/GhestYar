@@ -306,3 +306,9 @@
 - هدف این است که آزمون‌های مشترک Domain از جمله `JalaliDateTest` در همان اجرای GitHub Actions بررسی شوند و در صورت شکست، ساخت APK ادامه پیدا نکند.
 - Commitهای مرتبط: آزمون‌ها `1aca8ccb36278744f8de919f5906c7438417cde3`؛ Workflow `89a7bb2270fc3c569546a0e87346ee56e786227f`.
 - **وضعیت:** Workflow به‌روزرسانی شده؛ اجرای واقعی task و Build هنوز انجام نشده و باید در اجرای بعدی GitHub Actions بررسی شود.
+
+## ۲۴. اصلاح کامپایل آزمون‌های مشترک — ۲۰۲۶-۱۲-۲۶
+- اجرای GitHub Actions نشان داد task `:shared:testDebugUnitTest` تا کامپایل آزمون‌ها پیش می‌رود، اما `FakeInstallmentRepository` در `InstallmentUseCasesTest.kt` به‌دلیل نام property برابر `plans` با تابع `getPlans()` در JVM امضای تکراری تولید می‌کرد.
+- نام property داخلی به `storedPlans` تغییر یافت و تمام استفاده‌های همان fake و assertionهای آزمون با نام جدید هماهنگ شدند؛ قرارداد `InstallmentRepository` و کد تولیدی برنامه تغییر نکرد.
+- Commit اصلاح: `4e76d3a2b738cc473c0e94e87d9387dd788be3cb`.
+- **وضعیت:** اصلاح کد در `main` ثبت شده است؛ اجرای مجدد آزمون‌ها و Build APK هنوز در انتظار نتیجه GitHub Actions است. هشدار deprecated Gradle property در این خطا نقشی نداشت و عمداً در این گام دست‌کاری نشد.
