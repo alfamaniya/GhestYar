@@ -54,7 +54,7 @@ fun PlansPage(
                             Text(plan.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text("بانک: ${plan.bankName?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("شناسه حساب: ${plan.accountIdentifier?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}",
+                            Text("شناسه حساب: ${plan.accountIdentifier?.takeIf { it.isNotBlank() }?.let(::toPersianDigits) ?: "ثبت نشده"}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("اولین سررسید: ${formatPersianDate(plan.firstDueDate)}")
                             Text("تعداد اقساط: ${toPersianDigits((plan.installmentCount ?: rows.size).toString())}  •  ثبت‌شده: ${toPersianDigits(rows.size.toString())}")
