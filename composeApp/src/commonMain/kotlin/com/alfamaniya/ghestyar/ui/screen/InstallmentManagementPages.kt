@@ -126,7 +126,7 @@ fun EditPage(row: InstallmentItem, modifier: Modifier, onSave: (InstallmentItem)
     Column(modifier.fillMaxSize().padding(20.dp)) {
         Text("جزئیات قسط ${toPersianDigits(row.sequenceNumber.toString())}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Spacer(Modifier.height(16.dp))
         OutlinedTextField(date, { date = toPersianDigits(normalizeJalaliDigits(it)) }, Modifier.fillMaxWidth(), label = { Text("تاریخ سررسید شمسی") })
-        OutlinedTextField(amount, { amount = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)) }, Modifier.fillMaxWidth(), label = { Text("مبلغ به ریال") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(amount, { amount = normalizeJalaliDigits(it).filter(Char::isDigit).toLongOrNull()?.let(::formatGroupedNumber) ?: "" }, Modifier.fillMaxWidth(), label = { Text("مبلغ به ریال") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(paid, { paid = it }); Text("این قسط پرداخت شده است") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }; Spacer(Modifier.height(16.dp))
         Button(onClick = {
