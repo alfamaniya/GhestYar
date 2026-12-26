@@ -36,6 +36,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var accountPreferences: AccountPreferences
     private lateinit var googleAuthManager: GoogleAuthManager
     private val accountModeState = mutableStateOf<String?>(null)
+    private val googleAccountNameState = mutableStateOf<String?>(null)
+    private val googleAccountEmailState = mutableStateOf<String?>(null)
     private lateinit var backupPreferences: DriveBackupPreferences
     private lateinit var driveBackupCoordinator: DriveBackupCoordinator
     private val backupUiState = mutableStateOf(DriveBackupUiState())
@@ -63,9 +65,12 @@ class MainActivity : ComponentActivity() {
         val appDependencies = AndroidAppDependencies.create(this)
         accountPreferences = AccountPreferences(this)
         googleAuthManager = GoogleAuthManager(this)
-        accountModeState.value = if (googleAuthManager.currentUser != null && accountPreferences.accessMode == "google") {
+        val currentGoogleUser = googleAuthManager.currentUser
+        accountModeState.value = if (currentGoogleUser != null && accountPreferences.accessMode == "google") {
             "google"
         } else accountPreferences.accessMode?.takeIf { it == "local" }
+        googleAccountNameState.value = currentGoogleUser?.displayName
+        googleAccountEmailState.value = currentGoogleUser?.email
         backupPreferences = DriveBackupPreferences(this)
         driveBackupCoordinator = DriveBackupCoordinator(this, backupPreferences)
         refreshBackupState()
@@ -84,6 +89,8 @@ class MainActivity : ComponentActivity() {
                     appVersion = appDependencies.appVersion,
                     driveBackupState = backupUiState.value,
                     initialAccountMode = accountModeState.value,
+                    googleAccountName = googleAccountNameState.value,
+                    googleAccountEmail = googleAccountEmailState.value,
                     onSelectLocalMode = accountPreferences::selectLocalMode,
                     onGoogleSignIn = { signInWithGoogle() },
                     onConnectDrive = { authorizeDrive(DriveBackupAction.CONNECT) },
@@ -100,7 +107,9 @@ class MainActivity : ComponentActivity() {
     private fun signInWithGoogle() {
         lifecycleScope.launch {
             try {
-                googleAuthManager.signIn()
+                val user = googleAuthManager.signIn()
+                googleAccountNameState.value = user.displayName
+                googleAccountEmailState.value = user.email
                 accountPreferences.selectGoogleMode()
                 accountModeState.value = "google"
                 Toast.makeText(this@MainActivity, "ورود با حساب گوگل موفق بود.", Toast.LENGTH_SHORT).show()
