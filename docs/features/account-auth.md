@@ -17,7 +17,7 @@
 6. حساب Google برای احراز هویت با Google Drive یک موضوع جداست؛ مجوز Drive نباید به‌عنوان ورود کاربر یا احراز هویت Firebase تلقی شود.
 
 ## معماری و فایل‌ها
-- `feature/account/AccountScreen.kt`: رابط مستقل و انتخاب روش استفاده.
+- `feature/account/AccountScreen.kt`: رابط مستقل ورود و پروفایل حساب، وضعیت اتصال، و تأیید خروج.
 - `androidMain/.../account/AccountPreferences.kt`: نگهداری انتخاب کاربر در SharedPreferences؛ مستقل از دیتابیس اقساط.
 - `androidMain/.../account/GoogleAuthManager.kt`: انتخاب حساب با Credential Manager و تبادل Google ID token با Firebase Authentication.
 - `ui/navigation/AppScreen.kt`: مقصد ACCOUNT و فراداده ناوبری.
@@ -40,7 +40,8 @@
 - Workflow از Secret چندخطی `GHESYAR_GOOGLE_SERVICES_JSON` فایل را موقتاً در `composeApp/google-services.json` ایجاد می‌کند، شناسه پروژه و package را بررسی می‌کند و پس از مرحله Build آن را از workspace پاک می‌کند.
 - دکمه گوگل، انتخاب حساب را با Credential Manager نمایش می‌دهد و Google ID token را با `GoogleAuthProvider` به Firebase Authentication می‌دهد.
 - شناسه Web OAuth از منبع تولیدشده `R.string.default_web_client_id` خوانده می‌شود؛ این شناسه باید از ورودی نوع Web در فایل Firebase بیاید، نه Android client ID.
-- پس از ورود موفق، حالت `google` در SharedPreferences ثبت می‌شود و صفحه حساب به خانه می‌رود. حالت `local` همچنان مستقل باقی می‌ماند.
+- پس از ورود موفق، حالت `google` در SharedPreferences ثبت می‌شود. صفحه حساب اطلاعات حساب متصل را نمایش می‌دهد؛ حالت `local` همچنان مستقل باقی می‌ماند.
+- خروج از Firebase Authentication، حالت دسترسی برنامه را به `local` تغییر می‌دهد، نام و ایمیل حساب را از state رابط پاک می‌کند و کاربر را در حالت محلی نگه می‌دارد. این عملیات داده‌های SQLDelight را حذف نمی‌کند و مجوز Google Drive را revoke یا تغییر نمی‌دهد.
 - در شروع برنامه، حالت Google فقط وقتی معتبر شناخته می‌شود که Firebase کاربر جاری داشته باشد؛ انتخاب محلی بدون نیاز به Firebase حفظ می‌شود.
 - پیاده‌سازی کد انجام شده، اما Build، نصب و ورود واقعی هنوز با GitHub Actions و دستگاه کاربر آزمایش نشده‌اند.
 - نباید ورود Google Drive را جایگزین Google Sign-In کرد.
@@ -105,3 +106,13 @@
 - وقتی حساب گوگل فعال است، صفحه حساب وضعیت اتصال، نام نمایشی (در صورت وجود) و ایمیل را نشان می‌دهد؛ گزینه‌های ورود/حالت محلی فقط در وضعیت بدون حساب نمایش داده می‌شوند.
 - این اصلاح فقط نمایش اطلاعات حساب را اضافه می‌کند؛ خروج از حساب، Firebase، Google Drive Backup و داده‌های اقساط تغییر نمی‌کنند.
 - Build و آزمون دستگاه برای این اصلاح در انتظار اجرای GitHub Actions و نصب APK جدید است.
+
+
+### 2026-12-26 — بازطراحی صفحه ورود و حساب و افزودن خروج
+- صفحه ورود از دو کارت ساده به یک تجربه onboarding حرفه‌ای‌تر تبدیل شد: معرفی ارزش برنامه، CTA اصلی اتصال گوگل، مسیر مستقل استفاده محلی و توضیح شفاف درباره پشتیبان‌گیری Drive.
+- صفحه حساب متصل اکنون کارت هویت، نام و ایمیل، نشان وضعیت اتصال، خلاصه وضعیت حساب و توضیح حفظ داده‌های محلی دارد.
+- دکمه خروج با پنجره تأیید اضافه شد. تأیید خروج فقط Firebase Authentication را خارج می‌کند، حالت برنامه را به محلی برمی‌گرداند و اطلاعات نمایشی حساب را پاک می‌کند.
+- خروج از Firebase به مجوز Google Drive دست نمی‌زند؛ مدیریت Drive همچنان مستقل است. داده‌های اقساط محلی نیز حفظ می‌شوند.
+- فایل‌های MainActivity، MainScreen و AppScreenContent برای عبور callback خروج و وضعیت احراز هویت به صفحه حساب به‌روزرسانی شدند.
+- مبنای طراحی: راهنمای Android برای تجربه Authentication/Onboarding و توصیه استفاده هم‌زمان از Credential Manager bottom sheet و دکمه صریح ورود؛ متن و CTA با زبان فارسی هماهنگ شده‌اند.
+- Build و تست واقعی خروج/ورود پس از این تغییر هنوز انجام نشده است.
