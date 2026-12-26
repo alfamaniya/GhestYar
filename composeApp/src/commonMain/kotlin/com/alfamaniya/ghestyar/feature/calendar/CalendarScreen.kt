@@ -105,7 +105,9 @@ fun CalendarScreen(
                             val day = week * 7 + column - leadingBlankDays + 1
                             if (day in 1..monthLength) {
                                 val date = formatJalaliDate(year, month, day)
-                                val hasInstallment = installments.any { normalizeJalaliDate(it.dueDate) == date }
+                                val dayItems = installments.filter { normalizeJalaliDate(it.dueDate) == date }
+                                val hasActiveInstallment = dayItems.any { planById[it.planId]?.isArchived != true }
+                                val hasArchivedInstallment = dayItems.any { planById[it.planId]?.isArchived == true }
                                 val isSelected = selectedDay == day
                                 val isToday = today.year == year && today.month == month && today.day == day
                                 Column(
@@ -123,11 +125,11 @@ fun CalendarScreen(
                                     Text(day.toString(), color = if (isSelected)
                                         MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (isSelected || isToday) FontWeight.ExtraBold else FontWeight.Normal)
-                                    Spacer(Modifier.size(5.dp).background(
-                                        if (hasInstallment) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surface,
-                                        CircleShape
-                                    ))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        if (hasActiveInstallment) Spacer(Modifier.size(5.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                                        if (hasArchivedInstallment) Spacer(Modifier.size(5.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+                                        if (!hasActiveInstallment && !hasArchivedInstallment) Spacer(Modifier.size(5.dp))
+                                    }
                                 }
                             } else {
                                 Spacer(Modifier.weight(1f))
@@ -135,7 +137,7 @@ fun CalendarScreen(
                         }
                     }
                 }
-                Text("نقطه رنگی نشان‌دهنده وجود قسط در آن روز است.",
+                Text("نقطه اصلی: قسط فعال  •  نقطه رنگ متفاوت: قسط بایگانی‌شده",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -156,12 +158,17 @@ fun CalendarScreen(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(selectedInstallments, key = { it.id }) { item ->
                     val plan = planById[item.planId]
+                    val isArchived = plan?.isArchived == true
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isArchived) MaterialTheme.colorScheme.tertiaryContainer
+                            else MaterialTheme.colorScheme.surface
+                        )
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(plan?.title ?: "قسط", fontWeight = FontWeight.Bold)
+                            if (isArchived) Text("بایگانی‌شده", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
                             Text("قسط شماره ${item.sequenceNumber}")
                             Text("مبلغ: ${item.amountMinor} ${plan?.currencyCode ?: ""}")
                             Text(if (item.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
