@@ -27,6 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
+import com.alfamaniya.ghestyar.core.format.formatPersianDate
+import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import com.alfamaniya.ghestyar.domain.date.jalaliFromEpochDay
@@ -83,7 +86,7 @@ fun AllInstallmentsScreen(
                                     Text(plan.title, fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        "بانک: ${plan.bankName?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}  •  ${planItems.size} قسط",
+                                        "بانک: ${plan.bankName?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}  •  ${toPersianDigits(planItems.size.toString())} قسط",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -92,7 +95,7 @@ fun AllInstallmentsScreen(
                             val upcomingItems = planItems.filter { !it.isPaid && it.dueDate >= today }
                             val paidItems = planItems.filter { it.isPaid }
                             if (overdueItems.isNotEmpty()) {
-                                Text("اقساط معوق (${overdueItems.size})",
+                                Text("اقساط معوق (${toPersianDigits(overdueItems.size.toString())})",
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold)
                                 overdueItems.forEach { item ->
@@ -106,7 +109,7 @@ fun AllInstallmentsScreen(
                                 }
                             }
                             if (upcomingItems.isNotEmpty()) {
-                                Text("پرداخت‌نشده (${upcomingItems.size})",
+                                Text("پرداخت‌نشده (${toPersianDigits(upcomingItems.size.toString())})",
                                     color = MaterialTheme.colorScheme.tertiary,
                                     fontWeight = FontWeight.Bold)
                                 upcomingItems.forEach { item ->
@@ -120,7 +123,7 @@ fun AllInstallmentsScreen(
                                 }
                             }
                             if (paidItems.isNotEmpty()) {
-                                Text("پرداخت‌شده (${paidItems.size})",
+                                Text("پرداخت‌شده (${toPersianDigits(paidItems.size.toString())})",
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold)
                                 paidItems.forEach { item ->
@@ -144,7 +147,7 @@ fun AllInstallmentsScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("حذف قسط") },
-            text = { Text("قسط شماره ${item.sequenceNumber} حذف شود؟ این عملیات قابل بازگشت نیست.") },
+            text = { Text("قسط شماره ${toPersianDigits(item.sequenceNumber.toString())} حذف شود؟ این عملیات قابل بازگشت نیست.") },
             confirmButton = {
                 Button(onClick = {
                     onDelete(item.id)
@@ -172,12 +175,12 @@ private fun InstallmentManagementCard(
                 Checkbox(checked = item.isPaid, onCheckedChange = { onTogglePayment() })
                 Column(Modifier.weight(1f)) {
                     Text("قسط ${item.sequenceNumber}", fontWeight = FontWeight.Bold)
-                    Text("سررسید: ${item.dueDate}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("سررسید: ${formatPersianDate(item.dueDate)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(if (item.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
                     color = if (item.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
             }
-            Text("${item.amountMinor} $currencyCode", fontWeight = FontWeight.Bold,
+            Text("${formatGroupedNumber(item.amountMinor)} $currencyCode", fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text("ویرایش") }
