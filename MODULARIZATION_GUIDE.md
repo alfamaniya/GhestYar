@@ -160,8 +160,8 @@
 | ۱. قراردادهای دامنه | تأیید شد | مدل‌ها و قرارداد Repository مستقل شدند؛ برنامه پس از این تغییر دانلود، نصب و روی گوشی اجرا شد؛ typealias سازگاری فعلاً برای مهاجرت تدریجی باقی است |
 | ۲. Use Caseها | تأیید شد | شش Use Case مستقل اضافه شد؛ تمام عملیات خواندن/نوشتن MainScreen از مسیر Use Case است؛ تست واحد افزوده شد؛ نسخه روی گوشی دانلود، نصب و اجرا شد |
 | ۳. لایه داده | تأیید شد | SQLDelight LocalDataSource و Repository adapter در shared/commonMain تفکیک شدند؛ مدیر پروژه ساخت، نصب و اجرای نسخه را تأیید کرد |
-| ۴. presentation | در حال انجام | استخراج صفحات، جداسازی State اقساط، استخراج metadata ناوبری و انتقال State ناوبری همگی روی گوشی تأیید شده‌اند؛ استخراج نمایش مقصدها از MainScreen به AppScreenContent تازه ثبت شده و منتظر Build و آزمون است |
-| ۵. navigation و composition root | در حال انجام | AppScreen و AppNavigationState استخراج و روی گوشی تأیید شده‌اند؛ جداسازی نمایش مقصدها در AppScreenContent ثبت شده؛ سبک‌سازی MainActivity و composition root باقی است |
+| ۴. presentation | تأیید شد | استخراج صفحات، State اقساط، metadata و State ناوبری و نمایش مقصدها به AppScreenContent همگی ساخته، نصب و روی گوشی اجرا شده‌اند؛ مرحله ۴ تأیید شد |
+| ۵. navigation و composition root | در حال انجام | مقصدها، State ناوبری و نمایش صفحه‌ها استخراج و روی گوشی تأیید شده‌اند؛ ساخت وابستگی‌های Android به AndroidAppDependencies منتقل شده و منتظر Build است؛ تفکیک گردش‌کار Drive و RTL باقی است |
 | ۶. استقلال featureها | شروع نشده | مرزهای بین featureها باید بررسی شوند |
 | ۷. توسعه آینده و کنترل کیفیت | شروع نشده | پس از تکمیل مراحل قبل |
 
@@ -268,3 +268,14 @@
 - این تغییر صرفاً ساختاری است؛ هیچ تغییر عمدی در متن، ظاهر، اندازه، ترتیب، مقصدها یا رفتار UI اعمال نشده است. کدهای Google Drive و `MainActivity` دست‌نخورده‌اند.
 - Commitهای این گام: `1892b2cc0e88e403479dcde54536fe26ee49efdc`، `4d28b965b29bf6a8fbe42da08112b8d2418c45b1`، `dc6320e49dae1f089726f0e1f813bfc2c8560196` و `dacd274012851e8df1a5a019bd2c6b58073b53de`, `edfd53b3c3fe8edb2cee3b2da4eaeaf05f8e2e48` و `9ecb0acbcf0d4a0d7b3b37d41d6c9421e524147e`.
 - **وضعیت این گام جدید:** کد ثبت شده و از GitHub بازخوانی شده است؛ Build، نصب و اجرای این نسخه هنوز تأیید نشده است. به دلیل دستی بودن workflow، تأیید State ناوبری به این تغییر جدید تعمیم داده نمی‌شود.
+
+
+## ۲۰. تأیید نمایش مقصدها و استخراج ساخت وابستگی‌های Android — ۲۰۲۶-۱۲-۲۶
+- مدیر پروژه تأیید کرد نسخه دارای `AppScreenContent` با موفقیت ساخته، نصب و اجرا شده است؛ جداسازی نمایش مقصدها از `MainScreen` تأیید شد.
+- در نتیجه، تمام گام‌های ثبت‌شده مرحله ۴ (presentation) در وضعیت تأییدشده روی دستگاه قرار گرفتند.
+- مرحله ۵ ادامه یافت: کلاس `platform/AndroidAppDependencies.kt` در source set اندروید ایجاد شد.
+- ساخت `AndroidSqliteDriver`، `GhestYarDatabase`، `InstallmentLocalDataSource`، `SqlDelightInstallmentRepository`، `AndroidThemePreferences` و خواندن نسخه نصب‌شده برنامه از `MainActivity` به factory جدید منتقل شد.
+- `MainActivity` اکنون این وابستگی‌ها را از `AndroidAppDependencies.create(this)` دریافت می‌کند؛ مسئولیت‌های وابسته به چرخه‌عمر Activity و تمام گردش‌کارهای Google Drive عمداً در Activity باقی مانده‌اند.
+- نام پایگاه داده و schema، نوع Repository، تنظیمات رنگ، تزریق وابستگی‌ها و مقدار نسخه برنامه حفظ شده‌اند. هیچ تغییر UI یا تغییری در رفتار Google Drive اعمال نشده است.
+- کد این گام در commitهای `efcb486b510f3cbf532c3b25e163e8f2f13d3ec4` و `835b332858c9156521a2b6e3bffe7d16170ef775` ثبت شده است.
+- **وضعیت گام جدید:** کد ثبت شده و فایل‌ها از GitHub بازخوانی شده‌اند؛ Build، نصب و اجرای نسخه جدید هنوز تأیید نشده است. گام بعدی پس از تأیید، جداسازی گردش‌کار Drive از Activity با حفظ دقیق OAuth، lifecycle و WorkManager خواهد بود.
