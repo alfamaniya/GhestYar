@@ -161,7 +161,7 @@
 | ۲. Use Caseها | تأیید شد | شش Use Case مستقل اضافه شد؛ تمام عملیات خواندن/نوشتن MainScreen از مسیر Use Case است؛ تست واحد افزوده شد؛ نسخه روی گوشی دانلود، نصب و اجرا شد |
 | ۳. لایه داده | تأیید شد | SQLDelight LocalDataSource و Repository adapter در shared/commonMain تفکیک شدند؛ مدیر پروژه ساخت، نصب و اجرای نسخه را تأیید کرد |
 | ۴. presentation | تأیید شد | استخراج صفحات، State اقساط، metadata و State ناوبری و نمایش مقصدها به AppScreenContent همگی ساخته، نصب و روی گوشی اجرا شده‌اند؛ مرحله ۴ تأیید شد |
-| ۵. navigation و composition root | در حال انجام | مقصدها، State ناوبری و نمایش صفحه‌ها استخراج و روی گوشی تأیید شده‌اند؛ ساخت وابستگی‌های Android به AndroidAppDependencies منتقل شده و منتظر Build است؛ تفکیک گردش‌کار Drive و RTL باقی است |
+| ۵. navigation و composition root | در حال انجام | AndroidAppDependencies و DriveBackupCoordinator ساخته، Build، نصب و اجرا شده‌اند؛ دریافت OAuth و lifecycle در Activity باقی است؛ تکمیل مرزهای باقی‌مانده هنوز لازم است |
 | ۶. استقلال featureها | شروع نشده | مرزهای بین featureها باید بررسی شوند |
 | ۷. توسعه آینده و کنترل کیفیت | شروع نشده | پس از تکمیل مراحل قبل |
 
@@ -290,3 +290,12 @@
 - فایل‌های `DriveBackupStore`, `DriveBackupPreferences`, `DriveBackupScheduler` و Worker دست‌نخورده‌اند. هیچ UI، schema، قالب backup یا رفتار کاربرانه‌ای تغییر داده نشده است.
 - Commitهای کد: `82cf205f193c1df093c4d26dcda3916be720fb89` و `08a7bf4ba63364737da1bb58686e1a36c50fb81e`.
 - **وضعیت اعتبارسنجی:** فایل‌ها پس از commit از شاخه `main` بازخوانی شده‌اند؛ به‌دلیل نبود امکان تست در حال حاضر، Build، نصب و اجرای این گام تأیید نشده‌اند. پیش از هر گام ساختاری بعدی باید Build و آزمون واقعی انجام شود.
+
+
+## ۲۲. تأیید Build، نصب و اجرای composition root و Drive coordinator — ۲۰۲۶-۱۲-۲۶
+- مدیر پروژه تأیید کرد نسخه شامل `AndroidAppDependencies` و `DriveBackupCoordinator` با موفقیت ساخته، نصب و اجرا شده است.
+- بنابراین اعتبارسنجی Build/نصب/اجرای این دو گام از سمت کاربر تأیید شد؛ این تأیید به معنی آزمون موفق OAuth واقعی، آپلود/دانلود Drive یا بازیابی داده نیست.
+- عملیات OAuth، scope، Activity Result و lifecycle عمداً در Activity باقی مانده‌اند؛ گام‌های بعدی مرحله ۵ باید با همین مرزبندی ادامه یابند.
+- Commitهای کد مرتبط: `efcb486b510f3cbf532c3b25e163e8f2f13d3ec4`, `835b332858c9156521a2b6e3bffe7d16170ef775`, `82cf205f193c1df093c4d26dcda3916be720fb89`, `08a7bf4ba63364737da1bb58686e1a36c50fb81e`.
+- گام بعدی کیفیت‌محور: افزودن آزمون‌های مرجع تاریخ شمسی در `shared/domain/date`؛ این موتور از قبل مشترک است و وابستگی جداگانه persianDateTime در Gradle فعلی وجود ندارد.
+- آزمون‌های مرجع به commit `1aca8ccb36278744f8de919f5906c7438417cde3` افزوده شده‌اند؛ اجرای آن‌ها هنوز از طریق CI/Build تأیید نشده است.
