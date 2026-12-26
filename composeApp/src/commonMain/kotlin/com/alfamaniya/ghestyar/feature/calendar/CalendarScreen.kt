@@ -70,6 +70,7 @@ fun CalendarScreen(
     var selectedDay by remember { mutableStateOf(today.day) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showMonthMenu by remember { mutableStateOf(false) }
+    var pendingMonth by remember { mutableStateOf(today.month) }
     var yearInput by remember(showDatePicker, year) { mutableStateOf(toPersianDigits(year.toString())) }
 
     val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
@@ -97,7 +98,7 @@ fun CalendarScreen(
                         if (month == 1) { month = 12; year-- } else month--
                         selectedDay = 1
                     }.padding(8.dp), color = MaterialTheme.colorScheme.primary)
-                    TextButton(onClick = { yearInput = toPersianDigits(year.toString()); showDatePicker = true }) {
+                    TextButton(onClick = { yearInput = toPersianDigits(year.toString()); pendingMonth = month; showDatePicker = true }) {
                         Text("${monthNames[month - 1]} ${toPersianDigits(year.toString())}",
                             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
@@ -203,12 +204,12 @@ fun CalendarScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     androidx.compose.foundation.layout.Box {
                         TextButton(onClick = { showMonthMenu = true }) {
-                            Text("ماه: ${monthNames[month - 1]}")
+                            Text("ماه: ${monthNames[pendingMonth - 1]}")
                         }
                         DropdownMenu(expanded = showMonthMenu, onDismissRequest = { showMonthMenu = false }) {
                             monthNames.forEachIndexed { index, name ->
                                 DropdownMenuItem(text = { Text(name) }, onClick = {
-                                    month = index + 1
+                                    pendingMonth = index + 1
                                     showMonthMenu = false
                                 })
                             }
@@ -227,7 +228,8 @@ fun CalendarScreen(
                     val selectedYear = normalizeJalaliDigits(yearInput).toIntOrNull()
                     if (selectedYear != null && selectedYear in 1300..1500) {
                         year = selectedYear
-                        selectedDay = minOf(selectedDay, jalaliMonthLength(selectedYear, month))
+                        month = pendingMonth
+                        selectedDay = minOf(selectedDay, jalaliMonthLength(selectedYear, pendingMonth))
                         showDatePicker = false
                     }
                 }) { Text("تأیید") }
