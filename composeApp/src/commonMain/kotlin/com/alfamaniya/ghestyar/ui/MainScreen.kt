@@ -40,7 +40,7 @@ fun MainScreen(
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
     val primaryColor = AppColors.parseHex(primaryColorHex) ?: AppColors.defaultPrimary
-    val headerColor = Color(primaryColor.red * 0.80f, primaryColor.green * 0.80f, primaryColor.blue * 0.80f, primaryColor.alpha)
+    val headerColor = Color(primaryColor.red * 0.88f, primaryColor.green * 0.88f, primaryColor.blue * 0.88f, primaryColor.alpha)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
     val installmentState = remember(repository) { InstallmentManagementState(repository) }
