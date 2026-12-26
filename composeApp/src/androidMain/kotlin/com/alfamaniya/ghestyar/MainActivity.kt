@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val googleIdOption = GetGoogleIdOption.Builder()
-                    .setServerClientId(getString(com.google.android.gms.R.string.default_web_client_id))
+                    .setServerClientId(getString(R.string.default_web_client_id))
                     .setFilterByAuthorizedAccounts(false)
                     .setAutoSelectEnabled(false)
                     .build()
