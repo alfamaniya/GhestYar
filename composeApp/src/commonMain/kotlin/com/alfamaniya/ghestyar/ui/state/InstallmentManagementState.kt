@@ -36,14 +36,14 @@ class InstallmentManagementState(repository: InstallmentRepository) {
     var allInstallments by mutableStateOf<List<InstallmentItem>>(emptyList())
         private set
 
+    var selectedPlanInstallments by mutableStateOf<List<InstallmentItem>>(emptyList())
+        private set
+
     val selectedPlan: PlanItem?
         get() = plans.firstOrNull { it.id == selectedPlanId }
 
     val selectedInstallment: InstallmentItem?
         get() = allInstallments.firstOrNull { it.id == selectedInstallmentId }
-
-    val selectedPlanInstallments: List<InstallmentItem>
-        get() = selectedPlanId?.let(getInstallments::invoke).orEmpty()
 
     init {
         refresh()
@@ -52,10 +52,12 @@ class InstallmentManagementState(repository: InstallmentRepository) {
     fun refresh() {
         plans = getPlans()
         allInstallments = plans.flatMap { getInstallments(it.id) }
+        selectedPlanInstallments = selectedPlanId?.let(getInstallments::invoke).orEmpty()
     }
 
     fun selectPlan(planId: String) {
         selectedPlanId = planId
+        selectedPlanInstallments = getInstallments(planId)
     }
 
     fun selectInstallment(installmentId: String) {
