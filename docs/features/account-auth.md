@@ -84,9 +84,15 @@
 
 ### 2026-12-26 — پیاده‌سازی ورود Google با Firebase Authentication
 - افزونه Google Services نسخه 4.6.0 به پیکربندی Gradle اضافه شد؛ نسخه‌های Gradle، AGP و Kotlin تغییر نکردند.
-- Firebase Android BoM نسخه 35.3.0، Firebase Auth، Credential Manager، Google ID و پشتیبانی coroutine Task به وابستگی‌های Android اضافه شدند.
+- Firebase Android BoM نسخه 33.16.0، Firebase Auth، Credential Manager، Google ID و پشتیبانی coroutine Task به وابستگی‌های Android اضافه شدند. نسخه BoM عمداً روی شاخه سازگار با Kotlin 2.1 نگه داشته شده است.
 - منطق احراز هویت از `MainActivity` به `account/GoogleAuthManager.kt` منتقل شد تا با منطق مستقل Google Drive ترکیب نشود.
 - ورود با Google ID token و Firebase `signInWithCredential` در `MainActivity` پیاده‌سازی شد.
 - حالت احراز هویت‌شده `google` مستقل از حالت `local` ذخیره می‌شود؛ اطلاعات محلی و Google Drive Backup دست‌کاری نشده‌اند.
 - Workflow موجود فایل JSON را از Secret تزریق می‌کند؛ فایل در مخزن Commit نمی‌شود.
 - Build و تست دستگاه هنوز تأیید نشده‌اند.
+
+
+### 2026-12-26 — اصلاح ناسازگاری Kotlin و Firebase
+- اجرای GitHub Actions نشان داد Firebase Auth نسخه 25.0.0 (دریافت‌شده از BoM 35.3.0) با metadata نسخه 2.4.0 ساخته شده و با Kotlin 2.1.21 پروژه سازگار نیست.
+- برای حفظ نسخه فعلی Kotlin/Gradle/AGP، Firebase BoM به 33.16.0 (که Firebase Auth 23.2.1 را مدیریت می‌کند) کاهش داده شد.
+- باید Workflow دوباره اجرا شود تا سازگاری واقعی این ترکیب در کامپایل تأیید شود.
