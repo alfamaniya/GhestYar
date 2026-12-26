@@ -12,6 +12,7 @@ class InstallmentUseCasesTest {
         val installments = mutableListOf<InstallmentItem>()
         var deletedInstallmentId: String? = null
         var deletedPlanId: String? = null
+        var archivedPlanId: String? = null
 
         override fun getPlans(): List<PlanItem> = storedPlans.toList()
         override fun getInstallments(planId: String): List<InstallmentItem> =
@@ -35,6 +36,10 @@ class InstallmentUseCasesTest {
         override fun deletePlan(planId: String) {
             deletedPlanId = planId
             storedPlans.removeAll { it.id == planId }
+        }
+
+        override fun archivePlan(planId: String) {
+            archivedPlanId = planId
         }
     }
 
@@ -82,6 +87,9 @@ class InstallmentUseCasesTest {
         DeleteInstallment(repository)(installment.id)
         assertEquals(installment.id, repository.deletedInstallmentId)
         assertEquals(emptyList(), repository.installments)
+
+        ArchivePlan(repository)(plan.id)
+        assertEquals(plan.id, repository.archivedPlanId)
 
         DeletePlan(repository)(plan.id)
         assertEquals(plan.id, repository.deletedPlanId)
