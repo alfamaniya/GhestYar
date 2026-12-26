@@ -31,12 +31,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import com.alfamaniya.ghestyar.domain.date.addJalaliMonths
 import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import kotlin.random.Random
 
 @Composable
@@ -72,7 +74,7 @@ fun AddInstallmentsScreen(
         FormSectionCard(title = "اطلاعات اصلی", subtitle = "این دو مورد برای ثبت مجموعه ضروری هستند.") {
             FormField(title, { title = it; error = null }, "نام مجموعه اقساط",
                 "مثلاً وام مسکن یا خرید خودرو", required = true)
-            FormField(date, { date = it; error = null }, "تاریخ سررسید اولین قسط",
+            FormField(date, { date = toPersianDigits(it); error = null }, "تاریخ سررسید اولین قسط",
                 "۱۴۰۵/۰۱/۱۵", supporting = "تاریخ را به شمسی وارد کن.", required = true)
         }
 
@@ -82,10 +84,10 @@ fun AddInstallmentsScreen(
         }
 
         FormSectionCard(title = "برنامه پرداخت", subtitle = "در صورت مشخص بودن، تعداد و مبلغ را وارد کن.") {
-            FormField(count, { count = it.filter(Char::isDigit); error = null },
+            FormField(count, { count = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)); error = null },
                 "تعداد اقساط", "مثلاً ۱۲", keyboardType = KeyboardType.Number,
                 supporting = "بین ۱ تا ۶۰۰ قسط")
-            FormField(amount, { amount = it.filter(Char::isDigit); error = null },
+            FormField(amount, { amount = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)); error = null },
                 "مبلغ پایه هر قسط", "مثلاً ۵۰۰۰۰۰۰", keyboardType = KeyboardType.Number,
                 supporting = "واحد پول: ریال")
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -107,8 +109,8 @@ fun AddInstallmentsScreen(
 
         Button(
             onClick = {
-                val n = count.toLongOrNull()
-                val a = amount.toLongOrNull() ?: 0L
+                val n = normalizeJalaliDigits(count).toLongOrNull()
+                val a = normalizeJalaliDigits(amount).toLongOrNull() ?: 0L
                 if (title.isBlank() || !isValidJalaliDate(date)) {
                     error = "نام مجموعه و تاریخ شمسی معتبر را وارد کن."
                 } else if (count.isNotBlank() && (n == null || n !in 1..600)) {
