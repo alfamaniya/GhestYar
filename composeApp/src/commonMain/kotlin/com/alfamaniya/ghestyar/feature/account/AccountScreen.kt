@@ -57,7 +57,7 @@ fun AccountScreen(
             title = { Text("خروج از حساب گوگل") },
             text = {
                 Text(
-                    "پس از خروج، قسط‌یار در حالت محلی قابل استفاده می‌ماند. اطلاعات اقساط روی این گوشی حذف نمی‌شوند و دسترسی Google Drive نیز جداگانه مدیریت می‌شود."
+                    "با تأیید، از حساب گوگل در قسط‌یار خارج می‌شوی؛ حساب گوگل از گوشی حذف نمی‌شود. برنامه در حالت محلی قابل استفاده می‌ماند، اطلاعات اقساط پاک نمی‌شوند و دسترسی Google Drive نیز جداگانه مدیریت می‌شود."
                 )
             },
             confirmButton = {
@@ -318,7 +318,7 @@ private fun SignedInAccountContent(
         border = BorderStroke(1.dp, colors.error.copy(alpha = 0.65f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error)
     ) {
-        Text("خروج از حساب گوگل", fontWeight = FontWeight.SemiBold)
+        Text("خروج از حساب در قسط‌یار", fontWeight = FontWeight.SemiBold)
     }
 }
 
