@@ -28,6 +28,8 @@ fun MainScreen(
     appVersion: String,
     driveBackupState: DriveBackupUiState,
     initialAccountMode: String?,
+    googleAccountName: String?,
+    googleAccountEmail: String?,
     onSelectLocalMode: () -> Unit,
     onGoogleSignIn: () -> Unit,
     onConnectDrive: () -> Unit,
@@ -143,6 +145,8 @@ fun MainScreen(
                     onDisconnectDrive = onDisconnectDrive,
                     onLocalDataChanged = onLocalDataChanged,
                     onGoogleSignIn = onGoogleSignIn,
+                    googleAccountName = googleAccountName,
+                    googleAccountEmail = googleAccountEmail,
                     onContinueLocally = {
                         onSelectLocalMode()
                         accountMode = "local"
