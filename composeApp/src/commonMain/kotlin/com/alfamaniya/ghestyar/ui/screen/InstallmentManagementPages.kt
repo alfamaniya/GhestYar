@@ -62,7 +62,7 @@ fun PlansPage(
                                     Text("ویرایش اقساط")
                                 }
                                 OutlinedButton(onClick = { pendingArchive = plan }, modifier = Modifier.weight(1f)) {
-                                    Text("بایگانی")
+                                    Text("حذف")
                                 }
                             }
                         }
@@ -75,13 +75,13 @@ fun PlansPage(
     pendingArchive?.let { plan ->
         AlertDialog(
             onDismissRequest = { pendingArchive = null },
-            title = { Text("بایگانی مجموعه اقساط") },
+            title = { Text("حذف مجموعه اقساط") },
             text = { Text("مجموعه «${plan.title}» و تمام اقساط آن بایگانی می‌شوند. اطلاعات حذف نخواهد شد و سررسیدها در تقویم با رنگ مخصوص نمایش داده می‌شوند.") },
             confirmButton = {
                 Button(onClick = {
                     onArchivePlan(plan.id)
                     pendingArchive = null
-                }) { Text("بایگانی مجموعه") }
+                }) { Text("حذف و بایگانی") }
             },
             dismissButton = {
                 TextButton(onClick = { pendingArchive = null }) { Text("انصراف") }
