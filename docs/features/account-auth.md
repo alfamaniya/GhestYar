@@ -34,10 +34,14 @@
 
 ## وضعیت اتصال گوگل
 - صفحه انتخاب و نقطه اتصال callback ایجاد شده است.
-- در کد فعلی Firebase Authentication و Google Sign-In هنوز به SDK متصل نشده‌اند و فایل `google-services.json` در مخزن نگهداری نمی‌شود.
+- Firebase Authentication با Google Credential Manager در لایه Android پیاده‌سازی شده است؛ فایل `google-services.json` در مخزن نگهداری نمی‌شود.
 - فایل پیکربندی دریافتی از Firebase با `project_id=ghestyar-2630d`، شناسه بسته `com.alfamaniya.ghestyar` و SHA-1 ثبت‌شده در Firebase مطابقت دارد. این فایل برای build باید از GitHub Actions Secret تزریق شود، نه اینکه commit شود.
 - Workflow از Secret چندخطی `GHESYAR_GOOGLE_SERVICES_JSON` فایل را موقتاً در `composeApp/google-services.json` ایجاد می‌کند، شناسه پروژه و package را بررسی می‌کند و پس از مرحله Build آن را از workspace پاک می‌کند.
-- دکمه گوگل فعلاً پیام راهنمای تکمیل پیکربندی Firebase/OAuth را نشان می‌دهد؛ ورود واقعی تا ایجاد پروژه Firebase، ثبت Android package و SHA fingerprintها، فعال‌سازی Google provider و افزودن پیکربندی امن پروژه انجام‌شده محسوب نمی‌شود.
+- دکمه گوگل، انتخاب حساب را با Credential Manager نمایش می‌دهد و Google ID token را با `GoogleAuthProvider` به Firebase Authentication می‌دهد.
+- شناسه Web OAuth از منبع تولیدشده `R.string.default_web_client_id` خوانده می‌شود؛ این شناسه باید از ورودی نوع Web در فایل Firebase بیاید، نه Android client ID.
+- پس از ورود موفق، حالت `google` در SharedPreferences ثبت می‌شود و صفحه حساب به خانه می‌رود. حالت `local` همچنان مستقل باقی می‌ماند.
+- در شروع برنامه، حالت Google فقط وقتی معتبر شناخته می‌شود که Firebase کاربر جاری داشته باشد؛ انتخاب محلی بدون نیاز به Firebase حفظ می‌شود.
+- پیاده‌سازی کد انجام شده، اما Build، نصب و ورود واقعی هنوز با GitHub Actions و دستگاه کاربر آزمایش نشده‌اند.
 - نباید ورود Google Drive را جایگزین Google Sign-In کرد.
 
 ## ثبت SHA fingerprint برای Firebase
@@ -55,7 +59,10 @@
 - [ ] Secret مخزن `GHESYAR_GOOGLE_SERVICES_JSON` با محتوای کامل فایل Firebase تنظیم شود.
 - [ ] Workflow فایل Firebase را فقط به‌صورت موقت بسازد و شناسه پروژه/package را بررسی کند.
 - [ ] Workflow مقدارهای SHA-1 و SHA-256 را بدون افشای secrets چاپ کند.
-- [ ] ورود واقعی گوگل پس از پیکربندی Firebase آزمایش شود.
+- [ ] Build اندروید با Firebase Google Services plugin و Secret انجام شود.
+- [ ] ورود گوگل روی دستگاه واقعی و ساخت/نمایش کاربر در Firebase Authentication آزمایش شود.
+- [ ] بستن و اجرای مجدد برنامه پس از ورود گوگل، ورود را حفظ کند.
+- [ ] لغو انتخاب حساب یا خطای شبکه پیام مناسب بدهد و برنامه را از کار نیندازد.
 - [ ] خروج از حساب گوگل در آینده نباید داده محلی را حذف کند.
 
 ## تاریخچه
@@ -72,3 +79,12 @@
 - Workflow دستی APK یک مرحله امن برای چاپ SHA-1 و SHA-256 گواهی Debug دریافت کرد.
 - هیچ فایل کلید یا مقدار secret به مخزن اضافه نشده است.
 - اجرای Workflow و ثبت fingerprintها در Firebase هنوز انجام نشده است.
+
+
+### 2026-12-26 — پیاده‌سازی ورود Google با Firebase Authentication
+- افزونه Google Services نسخه 4.6.0 به پیکربندی Gradle اضافه شد؛ نسخه‌های Gradle، AGP و Kotlin تغییر نکردند.
+- Firebase Android BoM نسخه 35.3.0، Firebase Auth و Credential Manager به وابستگی‌های Android اضافه شدند.
+- ورود با Google ID token و Firebase `signInWithCredential` در `MainActivity` پیاده‌سازی شد.
+- حالت احراز هویت‌شده `google` مستقل از حالت `local` ذخیره می‌شود؛ اطلاعات محلی و Google Drive Backup دست‌کاری نشده‌اند.
+- Workflow موجود فایل JSON را از Secret تزریق می‌کند؛ فایل در مخزن Commit نمی‌شود.
+- Build و تست دستگاه هنوز تأیید نشده‌اند.
