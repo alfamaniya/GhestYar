@@ -23,6 +23,8 @@ import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 fun AccountScreen(
     onGoogleSignIn: () -> Unit,
     onContinueLocally: () -> Unit,
+    googleAccountName: String?,
+    googleAccountEmail: String?,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -33,44 +35,66 @@ fun AccountScreen(
         Text("👤", style = MaterialTheme.typography.displayLarge)
         Spacer(Modifier.height(18.dp))
         Text(
-            "به قسط‌یار خوش آمدید",
+            if (!googleAccountEmail.isNullOrBlank()) "حساب گوگل متصل است" else "به قسط‌یار خوش آمدید",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
-        Text(
-            "روش استفاده از برنامه را انتخاب کنید.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(26.dp))
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text("ورود با حساب گوگل", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+        if (!googleAccountEmail.isNullOrBlank()) {
+            Text(
+                googleAccountName?.takeIf { it.isNotBlank() } ?: "کاربر گوگل",
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
+            )
             Spacer(Modifier.height(6.dp))
             Text(
-                "برای اتصال حساب و استفاده از قابلیت‌های ابری و همگام‌سازی.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                googleAccountEmail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(14.dp))
-            Button(onClick = onGoogleSignIn, modifier = Modifier.fillMaxWidth()) {
-                Text("ادامه با گوگل")
+            Spacer(Modifier.height(18.dp))
+            Text(
+                "ورود شما با موفقیت انجام شده و این حساب برای قسط‌یار فعال است.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        } else {
+            Text(
+                "روش استفاده از برنامه را انتخاب کنید.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(26.dp))
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                Text("ورود با حساب گوگل", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "برای اتصال حساب و استفاده از قابلیت‌های ابری و همگام‌سازی.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(14.dp))
+                Button(onClick = onGoogleSignIn, modifier = Modifier.fillMaxWidth()) {
+                    Text("ادامه با گوگل")
+                }
             }
-        }
-        Spacer(Modifier.height(14.dp))
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text("استفاده بدون حساب گوگل", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "اطلاعات فقط روی همین گوشی و در پایگاه داده محلی ذخیره می‌شوند. برای استفاده روزمره نیازی به اینترنت ندارید.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             Spacer(Modifier.height(14.dp))
-            OutlinedButton(onClick = onContinueLocally, modifier = Modifier.fillMaxWidth()) {
-                Text("ادامه بدون گوگل")
+            LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                Text("استفاده بدون حساب گوگل", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "اطلاعات فقط روی همین گوشی و در پایگاه داده محلی ذخیره می‌شوند. برای استفاده روزمره نیازی به اینترنت ندارید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(14.dp))
+                OutlinedButton(onClick = onContinueLocally, modifier = Modifier.fillMaxWidth()) {
+                    Text("ادامه بدون گوگل")
+                }
             }
         }
     }
