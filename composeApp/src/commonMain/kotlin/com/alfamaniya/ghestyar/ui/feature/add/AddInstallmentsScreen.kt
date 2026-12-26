@@ -111,7 +111,7 @@ fun AddInstallmentsScreen(
         Button(
             onClick = {
                 val n = normalizeJalaliDigits(count).toLongOrNull()
-                val a = normalizeJalaliDigits(amount).toLongOrNull() ?: 0L
+                val a = normalizeJalaliDigits(amount).filter(Char::isDigit).toLongOrNull() ?: 0L
                 if (title.isBlank() || !isValidJalaliDate(date)) {
                     error = "نام مجموعه و تاریخ شمسی معتبر را وارد کن."
                 } else if (count.isNotBlank() && (n == null || n !in 1..600)) {
