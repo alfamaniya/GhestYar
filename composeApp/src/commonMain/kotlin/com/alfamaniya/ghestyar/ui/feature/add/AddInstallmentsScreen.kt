@@ -176,72 +176,57 @@ fun AddInstallmentsScreen(
             onDismissRequest = { showDatePicker = false },
             title = { Text("انتخاب تاریخ سررسید") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box {
-                            TextButton(onClick = { showMonthMenu = true }) { Text(jalaliMonthNames[pickerMonth - 1]) }
-                            DropdownMenu(expanded = showMonthMenu, onDismissRequest = { showMonthMenu = false }) {
-                                jalaliMonthNames.forEachIndexed { index, name ->
-                                    DropdownMenuItem(text = { Text(name) }, onClick = {
-                                        pickerMonth = index + 1
-                                        pickerDay = minOf(pickerDay, jalaliMonthLength(pickerYear, pickerMonth))
-                                        showMonthMenu = false
-                                    })
-                                }
-                            }
-                        }
-                        OutlinedTextField(
-                            value = pickerYearInput,
-                            onValueChange = { input ->
-                                pickerYearInput = toPersianDigits(normalizeJalaliDigits(input).filter(Char::isDigit))
-                                normalizeJalaliDigits(input).toIntOrNull()?.let {
-                                    if (it in 1300..1500) {
-                                        pickerYear = it
-                                        pickerDay = minOf(pickerDay, jalaliMonthLength(it, pickerMonth))
-                                    }
-                                }
-                            },
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(
+                        "روز، ماه و سال را مانند رمز سه‌چرخ انتخاب کن.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DateNumberWheel(
+                            label = "روز",
+                            value = pickerDay,
+                            range = 1..jalaliMonthLength(pickerYear, pickerMonth),
                             modifier = Modifier.weight(1f),
-                            label = { Text("سال شمسی") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            onValueChange = { pickerDay = it }
+                        )
+                        DateNumberWheel(
+                            label = "ماه",
+                            value = pickerMonth,
+                            range = 1..12,
+                            modifier = Modifier.weight(1f),
+                            displayValue = { jalaliMonthNames[it - 1].take(3) },
+                            onValueChange = {
+                                pickerMonth = it
+                                pickerDay = minOf(pickerDay, jalaliMonthLength(pickerYear, pickerMonth))
+                            }
+                        )
+                        DateNumberWheel(
+                            label = "سال",
+                            value = pickerYear,
+                            range = 1300..1500,
+                            modifier = Modifier.weight(1f),
+                            onValueChange = {
+                                pickerYear = it
+                                pickerYearInput = toPersianDigits(it.toString())
+                                pickerDay = minOf(pickerDay, jalaliMonthLength(pickerYear, pickerMonth))
+                            }
                         )
                     }
-                    Row(Modifier.fillMaxWidth()) {
-                        listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach { label ->
-                            Text(label, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    val firstDay = saturdayBasedWeekday(epochDayOfMonthStart(pickerYear, pickerMonth))
-                    val daysInMonth = jalaliMonthLength(pickerYear, pickerMonth)
-                    for (week in 0 until 6) {
-                        Row(Modifier.fillMaxWidth()) {
-                            for (column in 0 until 7) {
-                                val currentDay = week * 7 + column - firstDay + 1
-                                if (currentDay in 1..daysInMonth) {
-                                    Box(
-                                        modifier = Modifier.weight(1f).height(36.dp)
-                                            .background(
-                                                if (currentDay == pickerDay) colors.primaryContainer else colors.surface,
-                                                RoundedCornerShape(9.dp)
-                                            )
-                                            .clickable { pickerDay = currentDay },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            toPersianDigits(currentDay.toString()),
-                                            color = if (currentDay == pickerDay) colors.primary else colors.onSurface
-                                        )
-                                    }
-                                } else {
-                                    Spacer(Modifier.weight(1f).height(36.dp))
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        "تاریخ انتخاب‌شده: ${toPersianDigits(formatJalaliDate(pickerYear, pickerMonth, pickerDay))}",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primary
+                    )
                 }
             },
-            confirmButton = {
+nfirmButton = {
                 Button(onClick = {
                     val selectedYear = normalizeJalaliDigits(pickerYearInput).toIntOrNull()
                     if (selectedYear != null && selectedYear in 1300..1500) {
@@ -266,6 +251,56 @@ private val jalaliMonthNames = listOf(
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
     "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
 )
+
+
+@Composable
+private fun DateNumberWheel(
+    label: String,
+    value: Int,
+    range: IntRange,
+    modifier: Modifier = Modifier,
+    displayValue: (Int) -> String = { toPersianDigits(it.toString()) },
+    onValueChange: (Int) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .background(colors.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 5.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold)
+        Text(
+            displayValue(if (value > range.first) value - 1 else range.last),
+            modifier = Modifier.fillMaxWidth().height(27.dp).clickable {
+                onValueChange(if (value > range.first) value - 1 else range.last)
+            },
+            textAlign = TextAlign.Center,
+            color = colors.onSurfaceVariant.copy(alpha = 0.65f),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Box(
+            modifier = Modifier.fillMaxWidth()
+                .background(colors.primaryContainer, RoundedCornerShape(10.dp))
+                .height(42.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(displayValue(value), color = colors.onPrimaryContainer,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+        }
+        Text(
+            displayValue(if (value < range.last) value + 1 else range.first),
+            modifier = Modifier.fillMaxWidth().height(27.dp).clickable {
+                onValueChange(if (value < range.last) value + 1 else range.first)
+            },
+            textAlign = TextAlign.Center,
+            color = colors.onSurfaceVariant.copy(alpha = 0.65f),
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
 
 @Composable
 private fun FormSectionCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
