@@ -299,3 +299,10 @@
 - Commitهای کد مرتبط: `efcb486b510f3cbf532c3b25e163e8f2f13d3ec4`, `835b332858c9156521a2b6e3bffe7d16170ef775`, `82cf205f193c1df093c4d26dcda3916be720fb89`, `08a7bf4ba63364737da1bb58686e1a36c50fb81e`.
 - گام بعدی کیفیت‌محور: افزودن آزمون‌های مرجع تاریخ شمسی در `shared/domain/date`؛ این موتور از قبل مشترک است و وابستگی جداگانه persianDateTime در Gradle فعلی وجود ندارد.
 - آزمون‌های مرجع به commit `1aca8ccb36278744f8de919f5906c7438417cde3` افزوده شده‌اند؛ اجرای آن‌ها هنوز از طریق CI/Build تأیید نشده است.
+
+
+## ۲۳. افزودن اجرای آزمون‌های مشترک به Workflow — ۲۰۲۶-۱۲-۲۶
+- Workflow دستی `.github/workflows/android-apk.yml` اکنون پیش از ساخت APK، task برابر `:shared:testDebugUnitTest` را اجرا می‌کند.
+- هدف این است که آزمون‌های مشترک Domain از جمله `JalaliDateTest` در همان اجرای GitHub Actions بررسی شوند و در صورت شکست، ساخت APK ادامه پیدا نکند.
+- Commitهای مرتبط: آزمون‌ها `1aca8ccb36278744f8de919f5906c7438417cde3`؛ Workflow `89a7bb2270fc3c569546a0e87346ee56e786227f`.
+- **وضعیت:** Workflow به‌روزرسانی شده؛ اجرای واقعی task و Build هنوز انجام نشده و باید در اجرای بعدی GitHub Actions بررسی شود.
