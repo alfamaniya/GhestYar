@@ -13,5 +13,6 @@ data class PlanItem(
     val firstDueDate: String,
     val currencyCode: String,
     val installmentCount: Long?,
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    val createdDate: String? = null
 )
