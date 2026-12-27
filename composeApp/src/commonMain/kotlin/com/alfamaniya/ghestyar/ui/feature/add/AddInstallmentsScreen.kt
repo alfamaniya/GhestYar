@@ -23,6 +23,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -133,33 +134,22 @@ fun AddInstallmentsScreen(
         LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 FormInputRow(label = "تاریخ ایجاد") { fieldModifier ->
-                    OutlinedTextField(
-                        value = creationDate,
-                        onValueChange = {},
-                        modifier = fieldModifier.clickable {
-                            openDatePicker(DateTarget.CREATION)
-                        },
-                        readOnly = true,
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-                        placeholder = {
-                            Text(
-                                "تاریخ امروز",
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center
-                            )
-                        },
-                        trailingIcon = {
-                            TextButton(onClick = { openDatePicker(DateTarget.CREATION) }) {
-                                Text("تغییر")
-                            }
-                        },
+                    OutlinedButton(
+                        onClick = { openDatePicker(DateTarget.CREATION) },
+                        modifier = fieldModifier.height(56.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = colors.primary,
-                            cursorColor = colors.primary
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = colors.onSurface
                         )
-                    )
+                    ) {
+                        Text(
+                            creationDate,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
                 FormDivider()
 
@@ -228,33 +218,22 @@ fun AddInstallmentsScreen(
         }
 
         FormInputRow(label = "تاریخ شروع اقساط *") { fieldModifier ->
-            OutlinedTextField(
-                value = firstDueDate,
-                onValueChange = {},
-                modifier = fieldModifier.clickable {
-                    openDatePicker(DateTarget.FIRST_DUE)
-                },
-                readOnly = true,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-                placeholder = {
-                    Text(
-                        "تاریخ سررسید اولین قسط",
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center
-                    )
-                },
-                trailingIcon = {
-                    TextButton(onClick = { openDatePicker(DateTarget.FIRST_DUE) }) {
-                        Text("انتخاب")
-                    }
-                },
+            OutlinedButton(
+                onClick = { openDatePicker(DateTarget.FIRST_DUE) },
+                modifier = fieldModifier.height(56.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.primary,
-                    cursorColor = colors.primary
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = colors.onSurface
                 )
-            )
+            ) {
+                Text(
+                    firstDueDate.ifBlank { "انتخاب تاریخ" },
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         if (error != null) {
@@ -511,7 +490,7 @@ private fun DateNumberWheel(
 
     Column(
         modifier = modifier
-            .background(colors.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+            .background(colors.surfaceVariant.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
             .padding(horizontal = 5.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -519,8 +498,8 @@ private fun DateNumberWheel(
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold
+            color = colors.onSurface,
+            fontWeight = FontWeight.Bold
         )
         Text(
             displayValue(if (value > range.first) value - 1 else range.last),
@@ -528,8 +507,9 @@ private fun DateNumberWheel(
                 latestOnValueChange(if (latestValue > range.first) latestValue - 1 else range.last)
             },
             textAlign = TextAlign.Center,
-            color = colors.onSurfaceVariant.copy(alpha = 0.65f),
-            style = MaterialTheme.typography.bodySmall
+            color = colors.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
         )
         Box(
             modifier = Modifier
@@ -583,8 +563,9 @@ private fun DateNumberWheel(
                 latestOnValueChange(if (latestValue < range.last) latestValue + 1 else range.first)
             },
             textAlign = TextAlign.Center,
-            color = colors.onSurfaceVariant.copy(alpha = 0.65f),
-            style = MaterialTheme.typography.bodySmall
+            color = colors.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
         )
     }
 }
