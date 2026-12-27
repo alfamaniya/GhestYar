@@ -19,7 +19,8 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                 firstDueDate = it.firstDueDate,
                 currencyCode = it.currencyCode,
                 installmentCount = it.installmentCount,
-                isArchived = it.isArchived != 0L
+                isArchived = it.isArchived != 0L,
+                createdDate = it.createdDate
             )
         }
 
@@ -43,6 +44,7 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                 plan.bankName,
                 plan.accountIdentifier,
                 plan.firstDueDate,
+                plan.createdDate,
                 plan.currencyCode,
                 plan.installmentCount,
                 null,
