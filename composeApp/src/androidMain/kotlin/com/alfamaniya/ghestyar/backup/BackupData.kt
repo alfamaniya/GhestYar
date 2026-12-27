@@ -4,7 +4,7 @@ import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Converts the local database to and from the backup file (format version 2). */
+/** Converts the local database to and from the backup file (format version 3). */
 class BackupData(private val database: GhestYarDatabase) {
     fun export(): String = database.transactionWithResult {
         val plans = JSONArray()
