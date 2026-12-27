@@ -72,6 +72,9 @@ UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ? WHERE id = ?;
 archivePlan:
 UPDATE InstallmentPlan SET isArchived = 1 WHERE id = ?;
 
+restorePlan:
+UPDATE InstallmentPlan SET isArchived = 0 WHERE id = ?;
+
 deletePlan:
 DELETE FROM InstallmentPlan WHERE id = ?;
 
