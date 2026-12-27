@@ -16,6 +16,7 @@ class BackupData(private val database: GhestYarDatabase) {
                     .put("bankName", it.bankName ?: JSONObject.NULL)
                     .put("accountIdentifier", it.accountIdentifier ?: JSONObject.NULL)
                     .put("firstDueDate", it.firstDueDate)
+                    .put("createdDate", it.createdDate ?: JSONObject.NULL)
                     .put("currencyCode", it.currencyCode)
                     .put("installmentCount", it.installmentCount ?: JSONObject.NULL)
                     .put("defaultAmountMinor", it.defaultAmountMinor ?: JSONObject.NULL)
@@ -63,6 +64,7 @@ class BackupData(private val database: GhestYarDatabase) {
                     it.stringOrNull("bankName"),
                     it.stringOrNull("accountIdentifier"),
                     it.getString("firstDueDate"),
+                    it.stringOrNull("createdDate"),
                     it.getString("currencyCode"),
                     it.longOrNull("installmentCount"),
                     it.longOrNull("defaultAmountMinor"),
@@ -88,6 +90,6 @@ class BackupData(private val database: GhestYarDatabase) {
 
     private companion object {
         const val FORMAT = "ghestyar-backup"
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }
