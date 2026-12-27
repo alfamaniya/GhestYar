@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,7 +37,6 @@ private enum class HomeMonthRange { CURRENT, NEXT }
 fun HomeScreen(
     plans: List<PlanItem>,
     installments: List<InstallmentItem>,
-    onAdd: () -> Unit,
     onOpenPlan: (String) -> Unit,
     onOpenInstallments: () -> Unit,
     onOpenPlans: () -> Unit,
@@ -211,25 +209,42 @@ fun HomeScreen(
         }
 
         item {
-            LiquidGlassCard(Modifier.fillMaxWidth().clickable(onClick = onOpenPlans)) {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                LiquidGlassCard(
+                    Modifier.weight(1f).heightIn(min = 112.dp).clickable(onClick = onOpenPlans),
+                    contentPadding = 12.dp
                 ) {
-                    Text("مجموعه‌های فعال", color = colors.onSurface,
-                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Text(formatGroupedNumber(plans.size.toLong()), color = colors.primary,
-                        fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("مجموعه‌های فعال", color = colors.onSurface,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(formatGroupedNumber(plans.size.toLong()), color = colors.primary,
+                            fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    }
+                }
+                LiquidGlassCard(
+                    Modifier.weight(1f).heightIn(min = 112.dp).clickable(onClick = onOpenInstallments),
+                    contentPadding = 12.dp
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("مشاهده اقساط", color = colors.onSurface,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(formatGroupedNumber(installments.size.toLong()), color = colors.primary,
+                            fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    }
                 }
             }
-        }
-
-        item {
-            Button(onClick = onOpenInstallments, Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
-                Text("مشاهده اقساط")
-            }
-            TextButton(onClick = onAdd, Modifier.fillMaxWidth()) { Text("افزودن قسط +") }
         }
     }
 }
