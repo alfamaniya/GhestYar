@@ -573,7 +573,7 @@ private fun DateNumberWheel(
             Text(
                 displayValue(value),
                 color = colors.onPrimaryContainer,
-                style = MaterialTheme.typography.titleLarge,
+                style = if (label == "ماه") MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold
             )
         }
