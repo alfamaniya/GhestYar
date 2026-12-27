@@ -31,4 +31,7 @@ class SqlDelightInstallmentRepository(
 
     override fun archivePlan(planId: String) =
         localDataSource.archivePlan(planId)
+
+    override fun restorePlan(planId: String) =
+        localDataSource.restorePlan(planId)
 }
