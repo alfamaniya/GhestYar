@@ -44,6 +44,9 @@ class InstallmentManagementState(repository: InstallmentRepository) {
     val activePlans: List<PlanItem>
         get() = plans.filterNot { it.isArchived }
 
+    val archivedPlans: List<PlanItem>
+        get() = plans.filter { it.isArchived }
+
     val activeInstallments: List<InstallmentItem>
         get() {
             val activeIds = activePlans.map { it.id }.toSet()
@@ -92,6 +95,20 @@ class InstallmentManagementState(repository: InstallmentRepository) {
 
     fun archivePlan(planId: String) {
         archivePlan.invoke(planId)
+        if (selectedPlanId == planId) {
+            selectedPlanId = null
+            selectedPlanInstallments = emptyList()
+        }
+        refresh()
+    }
+
+    fun restorePlan(planId: String) {
+        repository.restorePlan(planId)
+        refresh()
+    }
+
+    fun permanentlyDeletePlan(planId: String) {
+        repository.deletePlan(planId)
         if (selectedPlanId == planId) {
             selectedPlanId = null
             selectedPlanInstallments = emptyList()
