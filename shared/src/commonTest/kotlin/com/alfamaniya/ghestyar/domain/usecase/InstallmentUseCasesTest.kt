@@ -13,6 +13,7 @@ class InstallmentUseCasesTest {
         var deletedInstallmentId: String? = null
         var deletedPlanId: String? = null
         var archivedPlanId: String? = null
+        var restoredPlanId: String? = null
 
         override fun getPlans(): List<PlanItem> = storedPlans.toList()
         override fun getInstallments(planId: String): List<InstallmentItem> =
@@ -42,6 +43,12 @@ class InstallmentUseCasesTest {
             archivedPlanId = planId
             val index = storedPlans.indexOfFirst { it.id == planId }
             if (index >= 0) storedPlans[index] = storedPlans[index].copy(isArchived = true)
+        }
+
+        override fun restorePlan(planId: String) {
+            restoredPlanId = planId
+            val index = storedPlans.indexOfFirst { it.id == planId }
+            if (index >= 0) storedPlans[index] = storedPlans[index].copy(isArchived = false)
         }
     }
 
@@ -90,6 +97,10 @@ class InstallmentUseCasesTest {
         assertEquals(plan.id, repository.archivedPlanId)
         assertEquals(true, repository.storedPlans.single().isArchived)
         assertEquals(listOf(updated), repository.installments)
+
+        RestorePlan(repository)(plan.id)
+        assertEquals(plan.id, repository.restoredPlanId)
+        assertEquals(false, repository.storedPlans.single().isArchived)
 
         DeleteInstallment(repository)(installment.id)
         assertEquals(installment.id, repository.deletedInstallmentId)
