@@ -81,4 +81,8 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
     fun archivePlan(planId: String) {
         database.planQueries.archivePlan(planId)
     }
+
+    fun restorePlan(planId: String) {
+        database.planQueries.restorePlan(planId)
+    }
 }
