@@ -264,3 +264,6 @@ private fun CurrencyTotals(
         }
     }
 }
+
+private fun currencyLabel(currencyCode: String): String =
+    if (currencyCode.equals("IRR", ignoreCase = true)) "ریال" else currencyCode
