@@ -69,6 +69,7 @@ fun MainScreen(
                             onAdd = { navigationState.navigateTo(AppScreen.ADD) },
                             onSettings = { navigationState.navigateTo(AppScreen.SETTINGS) },
                             onCalendar = { navigationState.navigateTo(AppScreen.CALENDAR) },
+                            onBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
                             selectedTab = screen.bottomTab()
                         )
                 },

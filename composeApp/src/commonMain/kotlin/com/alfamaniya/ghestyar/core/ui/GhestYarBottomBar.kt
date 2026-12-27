@@ -24,6 +24,7 @@ fun GhestYarBottomBar(
     onAdd: () -> Unit,
     onSettings: () -> Unit,
     onCalendar: () -> Unit,
+    onBackup: () -> Unit,
     selectedTab: String
 ) {
     val colors = MaterialTheme.colorScheme
@@ -52,7 +53,7 @@ fun GhestYarBottomBar(
             Text("افزودن اقساط", fontSize = 10.sp, fontWeight = FontWeight.Bold,
                 color = if (selectedTab == "add") colors.primary else colors.onSurface, maxLines = 1)
         }
-        BottomItem("☁", "پشتیبان", Modifier.weight(1f), selected = selectedTab == "backup")
+        BottomItem("☁", "پشتیبان", Modifier.weight(1f), selected = selectedTab == "backup", onClick = onBackup)
         BottomItem("⚙", "تنظیمات", Modifier.weight(1f), selected = selectedTab == "settings", onClick = onSettings)
     }
 }

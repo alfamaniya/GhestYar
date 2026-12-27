@@ -173,6 +173,8 @@ class MainActivity : ComponentActivity() {
         busy: Boolean = false,
         error: String? = backupPreferencesOrNull()?.lastError
     ) {
+        // Persist it: onResume and the work observer reload the error from preferences.
+        backupPreferencesOrNull()?.setLastError(error)
         refreshBackupState(busy = busy, error = error)
     }
 
