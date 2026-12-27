@@ -11,6 +11,7 @@ import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
 import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
 import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
+import com.alfamaniya.ghestyar.ui.screen.ArchivedInstallmentsScreen
 import com.alfamaniya.ghestyar.ui.screen.EditPage
 import com.alfamaniya.ghestyar.ui.screen.PlansPage
 import com.alfamaniya.ghestyar.ui.screen.RowsPage
@@ -37,6 +38,7 @@ fun AppScreenContent(
     val plans = installmentState.plans
     val allInstallments = installmentState.allInstallments
     val activePlans = installmentState.activePlans
+    val archivedPlans = installmentState.archivedPlans
     val activeInstallments = installmentState.activeInstallments
     val rows = installmentState.selectedPlanInstallments
     val plan = installmentState.selectedPlan
@@ -86,6 +88,14 @@ fun AppScreenContent(
             onOpenColorSettings = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS) },
             onOpenAbout = { navigationState.navigateTo(AppScreen.ABOUT) },
             onOpenBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
+            onOpenArchivedInstallments = { navigationState.navigateTo(AppScreen.ARCHIVED_INSTALLMENTS) },
+            modifier = modifier
+        )
+        AppScreen.ARCHIVED_INSTALLMENTS -> ArchivedInstallmentsScreen(
+            plans = archivedPlans,
+            installments = allInstallments,
+            onRestore = { installmentState.restorePlan(it); onLocalDataChanged() },
+            onPermanentlyDelete = { installmentState.permanentlyDeletePlan(it); onLocalDataChanged() },
             modifier = modifier
         )
         AppScreen.BACKUP -> BackupScreen(
