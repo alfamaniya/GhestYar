@@ -2,55 +2,59 @@ package com.alfamaniya.ghestyar.ui.feature.add
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
+import com.alfamaniya.ghestyar.domain.date.JalaliDate
 import com.alfamaniya.ghestyar.domain.date.addJalaliMonths
-import com.alfamaniya.ghestyar.domain.date.epochDayOfMonthStart
 import com.alfamaniya.ghestyar.domain.date.formatJalaliDate
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.jalaliFromEpochDay
 import com.alfamaniya.ghestyar.domain.date.jalaliMonthLength
-import com.alfamaniya.ghestyar.domain.date.saturdayBasedWeekday
-import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import kotlin.random.Random
@@ -58,6 +62,11 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+
+private enum class DateTarget {
+    CREATION,
+    FIRST_DUE
+}
 
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -69,95 +78,239 @@ fun AddInstallmentsScreen(
     var title by remember { mutableStateOf("") }
     var bank by remember { mutableStateOf("") }
     var account by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("") }
+    var firstDueDate by remember { mutableStateOf("") }
     var count by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    val today = remember { jalaliFromEpochDay(Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays().toLong()) }
+
+    val today = remember {
+        jalaliFromEpochDay(
+            Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays().toLong()
+        )
+    }
+    val todayText = remember(today) {
+        toPersianDigits(formatJalaliDate(today.year, today.month, today.day))
+    }
+    var creationDate by remember(todayText) { mutableStateOf(todayText) }
+
     var showDatePicker by remember { mutableStateOf(false) }
+    var dateTarget by remember { mutableStateOf(DateTarget.FIRST_DUE) }
     var pickerYear by remember { mutableStateOf(today.year) }
     var pickerMonth by remember { mutableStateOf(today.month) }
     var pickerDay by remember { mutableStateOf(today.day) }
-    var pickerYearInput by remember { mutableStateOf(toPersianDigits(today.year.toString())) }
-    var showMonthMenu by remember { mutableStateOf(false) }
+
+    fun openDatePicker(target: DateTarget) {
+        dateTarget = target
+        val currentText = if (target == DateTarget.CREATION) creationDate else firstDueDate
+        val initial = parseJalaliDate(currentText) ?: today
+        pickerYear = initial.year
+        pickerMonth = initial.month
+        pickerDay = initial.day
+        showDatePicker = true
+    }
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                "افزودن قسط",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.onSurface
+            )
+            Text(
+                "اطلاعات قسط جدید را وارد کنید.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
+        }
+
         LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text("یک قدم تا نظم مالی بیشتر", color = colors.primary,
-                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(7.dp))
-            Text("ثبت مجموعه اقساط", style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
-            Spacer(Modifier.height(5.dp))
-            Text("اطلاعات اصلی را وارد کن؛ جزئیات هر قسط بعداً قابل ویرایش است.",
-                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                FormInputRow(label = "تاریخ ایجاد") { fieldModifier ->
+                    OutlinedTextField(
+                        value = creationDate,
+                        onValueChange = {},
+                        modifier = fieldModifier.clickable {
+                            openDatePicker(DateTarget.CREATION)
+                        },
+                        readOnly = true,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+                        placeholder = {
+                            Text(
+                                "تاریخ امروز",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        },
+                        trailingIcon = {
+                            TextButton(onClick = { openDatePicker(DateTarget.CREATION) }) {
+                                Text("تغییر")
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.primary,
+                            cursorColor = colors.primary
+                        )
+                    )
+                }
+                FormDivider()
+
+                FormInputRow(label = "نام قسط *") { fieldModifier ->
+                    CenteredTextField(
+                        value = title,
+                        onValueChange = { title = it; error = null },
+                        modifier = fieldModifier,
+                        placeholder = "مثلاً وام خودرو"
+                    )
+                }
+                FormDivider()
+
+                FormInputRow(label = "نام بانک") { fieldModifier ->
+                    CenteredTextField(
+                        value = bank,
+                        onValueChange = { bank = it },
+                        modifier = fieldModifier,
+                        placeholder = "نام بانک را وارد کنید"
+                    )
+                }
+                FormDivider()
+
+                FormInputRow(label = "شماره حساب") { fieldModifier ->
+                    CenteredTextField(
+                        value = account,
+                        onValueChange = { account = it },
+                        modifier = fieldModifier,
+                        placeholder = "شماره حساب اقساط"
+                    )
+                }
+                FormDivider()
+
+                FormInputRow(label = "تعداد اقساط") { fieldModifier ->
+                    CenteredTextField(
+                        value = count,
+                        onValueChange = {
+                            count = toPersianDigits(
+                                normalizeJalaliDigits(it).filter(Char::isDigit)
+                            )
+                            error = null
+                        },
+                        modifier = fieldModifier,
+                        placeholder = "مثلاً ۱۲",
+                        keyboardType = KeyboardType.Number
+                    )
+                }
+                FormDivider()
+
+                FormInputRow(label = "مبلغ هر قسط") { fieldModifier ->
+                    CenteredTextField(
+                        value = amount,
+                        onValueChange = {
+                            amount = normalizeJalaliDigits(it)
+                                .filter(Char::isDigit)
+                                .toLongOrNull()
+                                ?.let(::formatGroupedNumber) ?: ""
+                            error = null
+                        },
+                        modifier = fieldModifier,
+                        placeholder = "مبلغ را وارد کنید",
+                        keyboardType = KeyboardType.Number
+                    )
+                }
+            }
         }
 
-        FormSectionCard(title = "اطلاعات اصلی", subtitle = "این دو مورد برای ثبت مجموعه ضروری هستند.") {
-            FormField(title, { title = it; error = null }, "نام مجموعه اقساط",
-                "مثلاً وام مسکن یا خرید خودرو", required = true)
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("تاریخ سررسید اولین قسط *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = date, onValueChange = {}, readOnly = true, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true },
-                    placeholder = { Text("برای انتخاب تاریخ لمس کن") },
-                    trailingIcon = { TextButton(onClick = { showDatePicker = true }) { Text("تقویم") } }
+        FormInputRow(label = "تاریخ شروع اقساط *") { fieldModifier ->
+            OutlinedTextField(
+                value = firstDueDate,
+                onValueChange = {},
+                modifier = fieldModifier.clickable {
+                    openDatePicker(DateTarget.FIRST_DUE)
+                },
+                readOnly = true,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+                placeholder = {
+                    Text(
+                        "تاریخ سررسید اولین قسط",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                },
+                trailingIcon = {
+                    TextButton(onClick = { openDatePicker(DateTarget.FIRST_DUE) }) {
+                        Text("انتخاب")
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.primary,
+                    cursorColor = colors.primary
                 )
-                Text("تاریخ را از تقویم شمسی انتخاب کن.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            }
-        }
-
-        FormSectionCard(title = "اطلاعات تکمیلی", subtitle = "تکمیل این بخش اختیاری است.") {
-            FormField(bank, { bank = it }, "نام بانک یا مؤسسه", "نام بانک")
-            FormField(account, { account = it }, "شناسه یا شماره حساب اقساط", "در صورت نیاز وارد کن")
-        }
-
-        FormSectionCard(title = "برنامه پرداخت", subtitle = "در صورت مشخص بودن، تعداد و مبلغ را وارد کن.") {
-            FormField(count, { count = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit)); error = null },
-                "تعداد اقساط", "مثلاً ۱۲", keyboardType = KeyboardType.Number,
-                supporting = "بین ۱ تا ۶۰۰ قسط")
-            FormField(amount, { amount = normalizeJalaliDigits(it).filter(Char::isDigit).toLongOrNull()?.let(::formatGroupedNumber) ?: ""; error = null },
-                "مبلغ پایه هر قسط", "مثلاً ۵۰۰۰۰۰۰", keyboardType = KeyboardType.Number,
-                supporting = "واحد پول: ریال")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("ریال", color = colors.primary, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelLarge)
-                Spacer(Modifier.weight(1f))
-                Text("مبلغ هر قسط بعداً جداگانه قابل ویرایش است.",
-                    color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
+            )
         }
 
         if (error != null) {
-            Card(colors = CardDefaults.cardColors(containerColor = colors.errorContainer),
-                shape = RoundedCornerShape(16.dp)) {
-                Text(error!!, modifier = Modifier.padding(14.dp), color = colors.onErrorContainer,
-                    style = MaterialTheme.typography.bodyMedium)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = colors.errorContainer),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text(
+                    error.orEmpty(),
+                    modifier = Modifier.padding(14.dp),
+                    color = colors.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
         }
 
         Button(
             onClick = {
-                val n = normalizeJalaliDigits(count).toLongOrNull()
-                val a = normalizeJalaliDigits(amount).filter(Char::isDigit).toLongOrNull() ?: 0L
-                if (title.isBlank() || !isValidJalaliDate(date)) {
-                    error = "نام مجموعه و تاریخ شمسی معتبر را وارد کن."
-                } else if (count.isNotBlank() && (n == null || n !in 1..600)) {
+                val installmentCount = normalizeJalaliDigits(count).toLongOrNull()
+                val baseAmount = normalizeJalaliDigits(amount)
+                    .filter(Char::isDigit)
+                    .toLongOrNull() ?: 0L
+
+                if (title.isBlank() || !isValidJalaliDate(firstDueDate)) {
+                    error = "نام قسط و تاریخ شروع معتبر را وارد کنید."
+                } else if (count.isNotBlank() &&
+                    (installmentCount == null || installmentCount !in 1..600)
+                ) {
                     error = "تعداد اقساط باید بین ۱ تا ۶۰۰ باشد."
                 } else {
                     val id = Random.nextLong().toString()
-                    val normalized = normalizeJalaliDate(date)
-                    val plan = PlanItem(id, title.trim(), bank.ifBlank { null },
-                        account.ifBlank { null }, normalized, "IRR", n)
-                    val installments = if (n != null) (1..n.toInt()).map { index ->
-                        InstallmentItem(Random.nextLong().toString(), id, index.toLong(),
-                            addJalaliMonths(normalized, index - 1), a, false)
-                    } else emptyList()
+                    val normalizedDueDate = normalizeJalaliDate(firstDueDate)
+                    val plan = PlanItem(
+                        id = id,
+                        title = title.trim(),
+                        bankName = bank.ifBlank { null },
+                        accountIdentifier = account.ifBlank { null },
+                        firstDueDate = normalizedDueDate,
+                        currencyCode = "IRR",
+                        installmentCount = installmentCount,
+                        createdDate = normalizeJalaliDate(creationDate)
+                    )
+                    val installments = if (installmentCount != null) {
+                        (1..installmentCount.toInt()).map { index ->
+                            InstallmentItem(
+                                Random.nextLong().toString(),
+                                id,
+                                index.toLong(),
+                                addJalaliMonths(normalizedDueDate, index - 1),
+                                baseAmount,
+                                false
+                            )
+                        }
+                    } else {
+                        emptyList()
+                    }
                     onSave(plan, installments)
                 }
             },
@@ -165,8 +318,11 @@ fun AddInstallmentsScreen(
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
         ) {
-            Text("ذخیره مجموعه اقساط", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold)
+            Text(
+                "ذخیره و ایجاد اقساط",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -174,11 +330,19 @@ fun AddInstallmentsScreen(
     if (showDatePicker) {
         AlertDialog(
             onDismissRequest = { showDatePicker = false },
-            title = { Text("انتخاب تاریخ سررسید") },
+            title = {
+                Text(
+                    if (dateTarget == DateTarget.CREATION) {
+                        "انتخاب تاریخ ایجاد"
+                    } else {
+                        "انتخاب تاریخ شروع اقساط"
+                    }
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(
-                        "روز، ماه و سال را مانند رمز سه‌چرخ انتخاب کن.",
+                        "انگشت خود را روی مقدار نگه دارید و برای تغییر، به بالا یا پایین بکشید.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
@@ -199,10 +363,13 @@ fun AddInstallmentsScreen(
                             value = pickerMonth,
                             range = 1..12,
                             modifier = Modifier.weight(1f),
-                            displayValue = { jalaliMonthNames[it - 1].take(3) },
+                            displayValue = { jalaliMonthNames[it - 1] },
                             onValueChange = {
                                 pickerMonth = it
-                                pickerDay = minOf(pickerDay, jalaliMonthLength(pickerYear, pickerMonth))
+                                pickerDay = minOf(
+                                    pickerDay,
+                                    jalaliMonthLength(pickerYear, pickerMonth)
+                                )
                             }
                         )
                         DateNumberWheel(
@@ -212,13 +379,16 @@ fun AddInstallmentsScreen(
                             modifier = Modifier.weight(1f),
                             onValueChange = {
                                 pickerYear = it
-                                pickerYearInput = toPersianDigits(it.toString())
-                                pickerDay = minOf(pickerDay, jalaliMonthLength(pickerYear, pickerMonth))
+                                pickerDay = minOf(
+                                    pickerDay,
+                                    jalaliMonthLength(pickerYear, pickerMonth)
+                                )
                             }
                         )
                     }
                     Text(
-                        "تاریخ انتخاب‌شده: ${toPersianDigits(formatJalaliDate(pickerYear, pickerMonth, pickerDay))}",
+                        "تاریخ انتخاب‌شده: " +
+                            toPersianDigits(formatJalaliDate(pickerYear, pickerMonth, pickerDay)),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.Bold,
@@ -226,32 +396,104 @@ fun AddInstallmentsScreen(
                     )
                 }
             },
-confirmButton = {
+            confirmButton = {
                 Button(onClick = {
-                    val selectedYear = normalizeJalaliDigits(pickerYearInput).toIntOrNull()
-                    if (selectedYear != null && selectedYear in 1300..1500) {
-                        date = toPersianDigits(
-                            formatJalaliDate(
-                                selectedYear,
-                                pickerMonth,
-                                minOf(pickerDay, jalaliMonthLength(selectedYear, pickerMonth))
-                            )
-                        )
-                        error = null
-                        showDatePicker = false
+                    val selectedDate = toPersianDigits(
+                        formatJalaliDate(pickerYear, pickerMonth, pickerDay)
+                    )
+                    if (dateTarget == DateTarget.CREATION) {
+                        creationDate = selectedDate
+                    } else {
+                        firstDueDate = selectedDate
                     }
-                }) { Text("انتخاب تاریخ") }
+                    error = null
+                    showDatePicker = false
+                }) {
+                    Text("انتخاب تاریخ")
+                }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("انصراف") } }
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("انصراف")
+                }
+            }
         )
     }
+}
+
+@Composable
+private fun FormInputRow(
+    label: String,
+    content: @Composable (Modifier) -> Unit
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                label,
+                modifier = Modifier.width(104.dp),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Box(modifier = Modifier.weight(1f)) {
+                content(Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun CenteredTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier,
+    placeholder: String,
+    keyboardType: KeyboardType = KeyboardType.Text
+) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        placeholder = {
+            Text(
+                placeholder,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                color = colors.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        },
+        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = colors.primary,
+            focusedLabelColor = colors.primary,
+            cursorColor = colors.primary
+        )
+    )
+}
+
+@Composable
+private fun FormDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    )
 }
 
 private val jalaliMonthNames = listOf(
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
     "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
 )
-
 
 @Composable
 private fun DateNumberWheel(
@@ -263,6 +505,10 @@ private fun DateNumberWheel(
     onValueChange: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val stepPx = with(LocalDensity.current) { 18.dp.toPx() }
+    val latestValue by rememberUpdatedState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+
     Column(
         modifier = modifier
             .background(colors.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
@@ -270,78 +516,85 @@ private fun DateNumberWheel(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold
+        )
         Text(
             displayValue(if (value > range.first) value - 1 else range.last),
             modifier = Modifier.fillMaxWidth().height(27.dp).clickable {
-                onValueChange(if (value > range.first) value - 1 else range.last)
+                latestOnValueChange(if (latestValue > range.first) latestValue - 1 else range.last)
             },
             textAlign = TextAlign.Center,
             color = colors.onSurfaceVariant.copy(alpha = 0.65f),
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodySmall
         )
         Box(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
                 .background(colors.primaryContainer, RoundedCornerShape(10.dp))
-                .height(42.dp),
+                .height(42.dp)
+                .pointerInput(range, stepPx) {
+                    var dragOffset = 0f
+                    var draggedValue = latestValue
+                    detectDragGestures(
+                        onDragStart = {
+                            dragOffset = 0f
+                            draggedValue = latestValue
+                        },
+                        onDragEnd = { dragOffset = 0f },
+                        onDragCancel = { dragOffset = 0f }
+                    ) { _, dragAmount ->
+                        dragOffset += dragAmount.y
+                        while (dragOffset <= -stepPx) {
+                            draggedValue = if (draggedValue < range.last) {
+                                draggedValue + 1
+                            } else {
+                                range.first
+                            }
+                            latestOnValueChange(draggedValue)
+                            dragOffset += stepPx
+                        }
+                        while (dragOffset >= stepPx) {
+                            draggedValue = if (draggedValue > range.first) {
+                                draggedValue - 1
+                            } else {
+                                range.last
+                            }
+                            latestOnValueChange(draggedValue)
+                            dragOffset -= stepPx
+                        }
+                    }
+                },
             contentAlignment = Alignment.Center
         ) {
-            Text(displayValue(value), color = colors.onPrimaryContainer,
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            Text(
+                displayValue(value),
+                color = colors.onPrimaryContainer,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
         Text(
             displayValue(if (value < range.last) value + 1 else range.first),
             modifier = Modifier.fillMaxWidth().height(27.dp).clickable {
-                onValueChange(if (value < range.last) value + 1 else range.first)
+                latestOnValueChange(if (latestValue < range.last) latestValue + 1 else range.first)
             },
             textAlign = TextAlign.Center,
             color = colors.onSurfaceVariant.copy(alpha = 0.65f),
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodySmall
         )
     }
 }
 
-@Composable
-private fun FormSectionCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            content()
-        }
-    }
+private fun parseJalaliDate(value: String): JalaliDate? {
+    if (!isValidJalaliDate(value)) return null
+    val parts = normalizeJalaliDate(value).split("/")
+    return JalaliDate(
+        year = parts[0].toInt(),
+        month = parts[1].toInt(),
+        day = parts[2].toInt()
+    )
 }
-
-@Composable
-private fun FormField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    placeholder: String,
-    supporting: String? = null,
-    required: Boolean = false,
-    keyboardType: KeyboardType = KeyboardType.Text
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(if (required) "$label *" else label,
-            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            color = colors.onSurface)
-        OutlinedTextField(value, onValueChange, modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder, color = colors.onSurfaceVariant.copy(alpha = 0.7f)) },
-            singleLine = true, shape = RoundedCornerShape(15.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.primary,
-                focusedLabelColor = colors.primary, cursorColor = colors.primary))
-        if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant)
-    }
-}
-
