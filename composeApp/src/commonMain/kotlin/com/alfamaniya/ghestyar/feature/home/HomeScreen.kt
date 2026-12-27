@@ -90,7 +90,6 @@ fun HomeScreen(
                 ) {
                     Text("مجموع اقساط پرداخت‌نشده", color = colors.onSurface,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    CurrencyTotals(monthlyUnpaid, planById, "۰", colors.primary)
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
@@ -104,6 +103,10 @@ fun HomeScreen(
                             selectedRange = HomeMonthRange.NEXT
                         }
                     }
+                    CurrencyTotals(
+                        monthlyUnpaid, planById, "۰", colors.primary,
+                        amountSize = 30.sp
+                    )
                 }
             }
         }
@@ -127,7 +130,7 @@ fun HomeScreen(
                         HorizontalDivider(color = colors.onSurface.copy(alpha = 0.12f))
                         Text("جمع کل اقساط", color = colors.onSurfaceVariant,
                             fontSize = 11.sp, textAlign = TextAlign.Center)
-                        CurrencyTotals(installments, planById, "۰", colors.onSurface)
+                        CurrencyTotals(installments, planById, "۰", colors.onSurface, amountSize = 17.sp)
                     }
                 }
                 LiquidGlassCard(Modifier.weight(1f).heightIn(min = 156.dp), contentPadding = 12.dp) {
@@ -143,7 +146,7 @@ fun HomeScreen(
                         HorizontalDivider(color = colors.onSurface.copy(alpha = 0.12f))
                         Text("جمع کل اقساط معوق", color = colors.onSurfaceVariant,
                             fontSize = 11.sp, textAlign = TextAlign.Center)
-                        CurrencyTotals(overdueInstallments, planById, "۰", colors.error)
+                        CurrencyTotals(overdueInstallments, planById, "۰", colors.error, amountSize = 17.sp)
                     }
                 }
             }
@@ -189,8 +192,9 @@ fun HomeScreen(
                                 Text(plan?.title ?: "قسط", Modifier.weight(1.1f), color = colors.onSurface,
                                     fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                                Text("${formatGroupedNumber(installment.amountMinor)} ${plan?.currencyCode.orEmpty()}",
-                                    Modifier.weight(1.25f), color = colors.onSurface, fontSize = 10.sp,
+                                Text("${formatGroupedNumber(installment.amountMinor)} ${plan?.currencyCode?.let(::currencyLabel).orEmpty()}",
+                                    Modifier.weight(1.25f), color = colors.onSurface, fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 Text(status, Modifier.weight(1f).background(statusBackground, CircleShape)
                                     .padding(horizontal = 5.dp, vertical = 4.dp),
@@ -249,17 +253,18 @@ private fun CurrencyTotals(
     items: List<InstallmentItem>,
     planById: Map<String, PlanItem>,
     emptyText: String,
-    amountColor: androidx.compose.ui.graphics.Color
+    amountColor: androidx.compose.ui.graphics.Color,
+    amountSize: androidx.compose.ui.unit.TextUnit = 17.sp
 ) {
     val totals = items.groupBy { planById[it.planId]?.currencyCode.orEmpty() }
         .filterKeys { it.isNotBlank() }
         .toSortedMap()
     if (totals.isEmpty()) {
-        Text(emptyText, color = amountColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(emptyText, color = amountColor, fontWeight = FontWeight.ExtraBold, fontSize = amountSize, textAlign = TextAlign.Center)
     } else {
         totals.forEach { (currencyCode, currencyItems) ->
-            Text("${formatGroupedNumber(currencyItems.sumOf { it.amountMinor })} ${currencyCode}",
-                color = amountColor, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+            Text("${formatGroupedNumber(currencyItems.sumOf { it.amountMinor })} ${currencyLabel(currencyCode)}",
+                color = amountColor, fontWeight = FontWeight.ExtraBold, fontSize = amountSize,
                 textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
