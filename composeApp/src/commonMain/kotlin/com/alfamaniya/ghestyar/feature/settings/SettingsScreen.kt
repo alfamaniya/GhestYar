@@ -22,6 +22,7 @@ fun SettingsScreen(
     onOpenColorSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenArchivedInstallments: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -57,6 +58,7 @@ fun SettingsScreen(
                         "appearance" -> onOpenColorSettings
                         "about" -> onOpenAbout
                         "backup" -> onOpenBackup
+                        "archived_installments" -> onOpenArchivedInstallments
                         else -> null
                     }
                 )
