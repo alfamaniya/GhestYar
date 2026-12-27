@@ -57,7 +57,8 @@ class InstallmentUseCasesTest {
         accountIdentifier = null,
         firstDueDate = "1405/01/01",
         currencyCode = "IRR",
-        installmentCount = 1
+        installmentCount = 1,
+        createdDate = "1405/10/30"
     )
     private val installment = InstallmentItem(
         id = "installment-1",
