@@ -18,7 +18,7 @@ import com.alfamaniya.ghestyar.domain.usecase.UpdateInstallment
  *
  * Keeps repository use cases and data refreshes out of the root navigation composable.
  */
-class InstallmentManagementState(repository: InstallmentRepository) {
+class InstallmentManagementState(private val repository: InstallmentRepository) {
     private val getPlans = GetPlans(repository)
     private val getInstallments = GetInstallments(repository)
     private val addPlan = AddPlan(repository)
