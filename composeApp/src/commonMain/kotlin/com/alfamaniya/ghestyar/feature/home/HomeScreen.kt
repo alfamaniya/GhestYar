@@ -65,7 +65,7 @@ fun HomeScreen(
     val unpaidInstallments = installments.filterNot { it.isPaid }
     val monthlyUnpaid = unpaidInstallments.filter {
         val dueDate = normalizeJalaliDate(it.dueDate)
-        dueDate >= selectedMonthStart && dueDate <= selectedMonthEnd
+        dueDate >= todayDate && dueDate >= selectedMonthStart && dueDate <= selectedMonthEnd
     }
     val overdueInstallments = unpaidInstallments.filter {
         normalizeJalaliDate(it.dueDate) < todayDate
