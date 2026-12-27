@@ -23,6 +23,8 @@ import com.alfamaniya.ghestyar.platform.AndroidAppDependencies
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -39,16 +41,17 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             val action = pendingDriveAction
             pendingDriveAction = null
-            if (result.resultCode != RESULT_OK || result.data == null || action == null) {
-                updateBackupState(error = "اتصال یا مجوز Google Drive تکمیل نشد.")
+            val data = result.data
+            if (data == null || action == null) {
+                updateBackupState(error = "اتصال یا مجوز Google Drive تکمیل نشد. (resultCode=${result.resultCode})")
                 return@registerForActivityResult
             }
             try {
                 val authorization = Identity.getAuthorizationClient(this)
-                    .getAuthorizationResultFromIntent(result.data!!)
+                    .getAuthorizationResultFromIntent(data)
                 completeDriveAction(action, authorization.accessToken)
-            } catch (_: Exception) {
-                updateBackupState(error = "دریافت مجوز Google Drive ناموفق بود.")
+            } catch (error: Exception) {
+                reportAuthorizationError("دریافت مجوز Google Drive ناموفق بود.", error)
             }
         }
 
@@ -114,10 +117,17 @@ class MainActivity : ComponentActivity() {
                     completeDriveAction(selectedAction, authorization.accessToken)
                 }
             }
-            .addOnFailureListener {
+            .addOnFailureListener { error ->
                 pendingDriveAction = null
-                updateBackupState(error = "اتصال به Google Drive ناموفق بود. دوباره تلاش کنید.")
+                reportAuthorizationError("اتصال به Google Drive ناموفق بود.", error)
             }
+    }
+
+    private fun reportAuthorizationError(message: String, error: Exception) {
+        val code = (error as? ApiException)?.let {
+            "${it.statusCode} ${CommonStatusCodes.getStatusCodeString(it.statusCode)}"
+        } ?: error.javaClass.simpleName
+        updateBackupState(error = "$message\nکد: $code\n${error.message.orEmpty().take(300)}")
     }
 
     private fun completeDriveAction(action: DriveBackupAction, accessToken: String?) {
