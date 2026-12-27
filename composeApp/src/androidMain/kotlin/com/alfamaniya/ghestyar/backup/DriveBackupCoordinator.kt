@@ -45,10 +45,7 @@ internal class DriveBackupCoordinator(
             DriveBackupScheduler.schedule(appContext)
         }
         val driveError = error as? DriveBackupHttpException
-        val diagnostic = driveError?.let {
-            it.apiMessage?.let { message -> "HTTP ${it.statusCode}: $message" }
-                ?: "HTTP ${it.statusCode}"
-        }
+        val diagnostic = driveError?.diagnosticMessage
         preferences.setLastError(
             diagnostic?.let { "خطای Google Drive — $it" }
                 ?: "عملیات Google Drive انجام نشد. نوع خطا: ${error::class.simpleName ?: "نامشخص"}"
