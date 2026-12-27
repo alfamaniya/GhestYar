@@ -20,13 +20,44 @@ class DriveBackupHttpException(
     message: String,
     responseBody: String? = null
 ) : IOException(message) {
-    val apiMessage: String? = runCatching {
-        JSONObject(responseBody.orEmpty())
-            .optJSONObject("error")
-            ?.optString("message")
-            ?.takeIf { it.isNotBlank() }
-            ?.take(240)
+    private val apiError: JSONObject? = runCatching {
+        JSONObject(responseBody.orEmpty()).optJSONObject("error")
     }.getOrNull()
+
+    val apiMessage: String? = apiError
+        ?.optString("message")
+        ?.takeIf { !it.isNullOrBlank() && it != "null" }
+        ?.take(240)
+
+    val apiStatus: String? = apiError
+        ?.optString("status")
+        ?.takeIf { !it.isNullOrBlank() && it != "null" }
+        ?.take(80)
+
+    val apiReason: String? = runCatching {
+        apiError?.optJSONArray("errors")
+            ?.optJSONObject(0)
+            ?.optString("reason")
+            ?.takeIf { !it.isNullOrBlank() && it != "null" }
+            ?.take(100)
+    }.getOrNull()
+
+    val apiDomain: String? = runCatching {
+        apiError?.optJSONArray("errors")
+            ?.optJSONObject(0)
+            ?.optString("domain")
+            ?.takeIf { !it.isNullOrBlank() && it != "null" }
+            ?.take(80)
+    }.getOrNull()
+
+    val diagnosticMessage: String
+        get() = buildList {
+            add("HTTP $statusCode")
+            apiStatus?.let { add("status=$it") }
+            apiReason?.let { add("reason=$it") }
+            apiDomain?.let { add("domain=$it") }
+            apiMessage?.let { add(it) }
+        }.joinToString(" | ").take(600)
 }
 
 class DriveBackupStore(context: Context) {
