@@ -4,13 +4,13 @@ CREATE TABLE InstallmentPlan (
     bankName TEXT,
     accountIdentifier TEXT,
     firstDueDate TEXT NOT NULL,
-    createdDate TEXT,
     currencyCode TEXT NOT NULL,
     installmentCount INTEGER,
     defaultAmountMinor INTEGER,
     isArchived INTEGER NOT NULL DEFAULT 0,
     modifiedAt INTEGER NOT NULL DEFAULT 0,
-    modifiedByDeviceId TEXT NOT NULL DEFAULT ''
+    modifiedByDeviceId TEXT NOT NULL DEFAULT '',
+    createdDate TEXT
 );
 CREATE TABLE Installment (
     id TEXT NOT NULL PRIMARY KEY,
