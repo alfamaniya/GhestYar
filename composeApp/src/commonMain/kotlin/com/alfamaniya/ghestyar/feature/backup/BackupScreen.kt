@@ -7,6 +7,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -39,6 +47,8 @@ fun BackupScreen(
     var showConsent by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
     var showDisconnectConfirmation by remember { mutableStateOf(false) }
+    var showError by remember(state.error) { mutableStateOf(state.error != null) }
+    val clipboard = LocalClipboardManager.current
 
     Column(
         modifier = modifier.fillMaxSize().padding(18.dp),
@@ -103,7 +113,11 @@ fun BackupScreen(
                     Text("بازیابی نسخه پشتیبان")
                 }
                 if (state.busy) Text("در حال انجام عملیات…", color = MaterialTheme.colorScheme.primary)
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (state.error != null) {
+                    TextButton(onClick = { showError = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("نمایش خطا", color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
         }
 
@@ -111,6 +125,25 @@ fun BackupScreen(
             "اطلاعات اصلی همیشه روی دستگاه ذخیره می‌شوند. اتصال اینترنت فقط برای پشتیبان‌گیری و بازیابی لازم است.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    val error = state.error
+    if (showError && error != null) {
+        AlertDialog(
+            onDismissRequest = { showError = false },
+            title = { Text("پیام خطا") },
+            text = {
+                SelectionContainer(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    Text(error, style = LocalTextStyle.current.copy(textDirection = TextDirection.Content))
+                }
+            },
+            confirmButton = {
+                Button(onClick = { clipboard.setText(AnnotatedString(error)) }) { Text("کپی") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showError = false }) { Text("بستن") }
+            }
         )
     }
 
