@@ -48,7 +48,6 @@ fun AppScreenContent(
         AppScreen.HOME -> HomeScreen(
             plans = activePlans,
             installments = activeInstallments,
-            onAdd = { navigationState.navigateTo(AppScreen.ADD) },
             onOpenPlan = { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
             onOpenInstallments = { navigationState.navigateTo(AppScreen.ALL_INSTALLMENTS) },
             onOpenPlans = { navigationState.navigateTo(AppScreen.PLANS) },
