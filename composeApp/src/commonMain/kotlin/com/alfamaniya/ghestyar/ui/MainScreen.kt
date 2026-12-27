@@ -1,9 +1,11 @@
 package com.alfamaniya.ghestyar.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,6 +65,7 @@ fun MainScreen(
             }
         ) {
             Scaffold(
+                containerColor = Color.Transparent,
                 bottomBar = {
                     GhestYarBottomBar(
                             onHome = { navigationState.navigateTo(AppScreen.HOME) },
@@ -113,7 +116,18 @@ fun MainScreen(
                     }
                 }
             ) { pad ->
-                AppScreenContent(
+                Box(
+                    modifier = Modifier.padding(pad).fillMaxSize().background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.primaryContainer,
+                                MaterialTheme.colorScheme.background
+                            )
+                        )
+                    )
+                ) {
+                    AppScreenContent(
                     screen = screen,
                     navigationState = navigationState,
                     installmentState = installmentState,
@@ -131,8 +145,9 @@ fun MainScreen(
                     onSetAutomaticBackup = onSetAutomaticBackup,
                     onDisconnectDrive = onDisconnectDrive,
                     onLocalDataChanged = onLocalDataChanged,
-                    modifier = Modifier.padding(pad)
-                )
+                    modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     }
