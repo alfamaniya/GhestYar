@@ -44,6 +44,14 @@ object SettingsCategories {
             enabled = true
         ),
         SettingsCategory(
+            id = "archived_installments",
+            icon = "📦",
+            title = "مدیریت اقساط بایگانی‌شده",
+            description = "مشاهده، بازگردانی یا حذف دائمی مجموعه‌های بایگانی‌شده",
+            status = "فعال",
+            enabled = true
+        ),
+        SettingsCategory(
             id = "data",
             icon = "🗂️",
             title = "مدیریت اطلاعات",
