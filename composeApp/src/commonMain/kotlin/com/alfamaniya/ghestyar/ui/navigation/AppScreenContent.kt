@@ -53,7 +53,12 @@ fun AppScreenContent(
     val row = installmentState.selectedInstallment
 
     when (screen) {
-        AppScreen.MANAGEMENT -> InstallmentManagementScreen(modifier)
+        AppScreen.MANAGEMENT -> InstallmentManagementScreen(
+            plans = activePlans,
+            installments = activeInstallments,
+            onOpenPlan = { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
+            modifier = modifier
+        )
         AppScreen.HOME -> HomeScreen(
             plans = activePlans,
             installments = activeInstallments,
