@@ -47,13 +47,18 @@ class DriveBackupController(
             // Parse even when cancelled: Google puts the failure code in the intent.
             val data = result.data
             if (data == null) {
+                resumeBackupAfterCancelledDisconnect(action)
                 fail("اتصال Google Drive تکمیل نشد. (resultCode=${result.resultCode})")
             } else {
                 val authorization = client.getAuthorizationResultFromIntent(data)
                 if (result.resultCode == Activity.RESULT_OK) run(action, authorization)
-                else fail("اتصال Google Drive لغو شد.")
+                else {
+                    resumeBackupAfterCancelledDisconnect(action)
+                    fail("اتصال Google Drive لغو شد.")
+                }
             }
         } catch (error: Exception) {
+            resumeBackupAfterCancelledDisconnect(action)
             fail(describeDriveError("دریافت مجوز Google ناموفق بود.", error))
         }
     }
@@ -144,7 +149,16 @@ class DriveBackupController(
                     fail(describeDriveError("پنجره تأیید گوگل باز نشد.", error))
                 }
             }
-            .addOnFailureListener { fail(describeDriveError("اتصال به گوگل ناموفق بود.", it)) }
+            .addOnFailureListener {
+                resumeBackupAfterCancelledDisconnect(action)
+                fail(describeDriveError("اتصال به گوگل ناموفق بود.", it))
+            }
+    }
+
+    private fun resumeBackupAfterCancelledDisconnect(action: Action) {
+        if (action == Action.DISCONNECT && status.connected && status.automatic) {
+            DriveBackupScheduler.schedule(activity)
+        }
     }
 
     private fun run(action: Action, authorization: AuthorizationResult) {
