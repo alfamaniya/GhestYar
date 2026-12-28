@@ -54,7 +54,7 @@ fun ReminderSettingsScreen(
             textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
 
         ReminderSettingsCard("یادآور کلی", "فعال یا غیرفعال‌کردن تمام یادآوری‌های قسط‌یار") {
-            ReminderSwitchRow("فعال‌سازی یادآورها", settings.enabled) { update { it.copy(enabled = it) } }
+            ReminderSwitchRow("فعال‌سازی یادآورها", settings.enabled) { value -> update { it.copy(enabled = value) } }
         }
 
         ReminderSettingsCard("یادآوری قبل از سررسید", "زمان‌هایی که پیش از موعد پرداخت اعلان دریافت می‌کنی") {
