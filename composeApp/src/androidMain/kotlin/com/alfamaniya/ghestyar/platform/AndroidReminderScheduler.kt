@@ -31,15 +31,20 @@ class AndroidReminderScheduler(
     private val state = appContext.getSharedPreferences("ghestyar_reminder_runtime", Context.MODE_PRIVATE)
 
     fun rescheduleAll() {
-        cancelPreviouslyScheduled()
+        val previousIds = cancelPreviouslyScheduled()
         val settings = preferences.getSettings()
-        if (!settings.enabled || !notificationsAllowed()) return
+        if (!settings.enabled || !notificationsAllowed()) {
+            previousIds.forEach { notificationManager.cancel(it.hashCode()) }
+            return
+        }
 
         createNotificationChannel()
         val today = LocalDate.now()
         val scheduledIds = mutableSetOf<String>()
+        val activeUnpaidIds = mutableSetOf<String>()
         repository.getPlans().filterNot { it.isArchived }.forEach { plan ->
             repository.getInstallments(plan.id).filterNot { it.isPaid }.forEach installmentLoop@{ installment ->
+                activeUnpaidIds += installment.id
                 val jalali = parseJalaliDate(installment.dueDate) ?: return@installmentLoop
                 val due = LocalDate.ofEpochDay(
                     epochDayOfMonthStart(jalali.year, jalali.month) + jalali.day - 1
@@ -57,7 +62,9 @@ class AndroidReminderScheduler(
                 if (lastNotified != null && !lastNotified.isAfter(today) && !lastNotified.isBefore(nextDate)) {
                     nextDate = lastNotified.plusDays(1)
                 }
-                if (!overdue && nextDate.isAfter(lastAllowed)) return@installmentLoop
+                if (!overdue && nextDate.isAfter(lastAllowed) &&
+                    !(settings.overdueEnabled && !today.isBefore(due))
+                ) return@installmentLoop
 
                 val snoozeUntil = state.getLong(snoozeKey(installment.id, installment.dueDate), 0L)
                 val triggerAt = if (snoozeUntil > System.currentTimeMillis()) {
@@ -70,6 +77,7 @@ class AndroidReminderScheduler(
             }
         }
         state.edit().putStringSet(KEY_SCHEDULED_IDS, scheduledIds).apply()
+        previousIds.filterNot { it in activeUnpaidIds }.forEach { notificationManager.cancel(it.hashCode()) }
     }
 
     fun handleReminder(installmentId: String) {
@@ -162,9 +170,11 @@ class AndroidReminderScheduler(
         scheduleAlarm(installmentId, until)
     }
 
-    private fun cancelPreviouslyScheduled() {
-        state.getStringSet(KEY_SCHEDULED_IDS, emptySet()).orEmpty().forEach(::cancelAlarm)
+    private fun cancelPreviouslyScheduled(): Set<String> {
+        val previousIds = state.getStringSet(KEY_SCHEDULED_IDS, emptySet()).orEmpty().toSet()
+        previousIds.forEach(::cancelAlarm)
         state.edit().remove(KEY_SCHEDULED_IDS).apply()
+        return previousIds
     }
 
     private fun scheduleAlarm(installmentId: String, triggerAt: Long) {
@@ -197,7 +207,6 @@ class AndroidReminderScheduler(
             alarmManager.cancel(it)
             it.cancel()
         }
-        notificationManager.cancel(installmentId.hashCode())
     }
 
     private fun reminderTimeMillis(date: LocalDate, value: String): Long {
