@@ -1,4 +1,4 @@
-name: Android Draft Release
+name: Android Signed Draft Release
 
 on:
   push:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare-draft-release:
+  build-and-draft-release:
     runs-on: ubuntu-latest
     steps:
       - name: Check out tagged source
@@ -32,7 +32,7 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
-      - name: Validate tag against app version
+      - name: Validate tag and app version
         id: version
         shell: bash
         run: |
@@ -44,8 +44,13 @@ jobs:
           fi
 
           APP_VERSION="$(sed -n 's/^ghestyar.versionName=//p' gradle.properties | tail -n 1)"
+          APP_VERSION_CODE="$(sed -n 's/^ghestyar.versionCode=//p' gradle.properties | tail -n 1)"
           if [[ "$VERSION" != "$APP_VERSION" ]]; then
             echo "Tag version ($VERSION) does not match ghestyar.versionName ($APP_VERSION)."
+            exit 1
+          fi
+          if [[ ! "$APP_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "ghestyar.versionCode must be a positive integer."
             exit 1
           fi
 
@@ -56,17 +61,68 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Prepare release keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.GHESYAR_RELEASE_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64" || {
+            echo "Missing GHESYAR_RELEASE_KEYSTORE_BASE64 repository secret."
+            exit 1
+          }
+          mkdir -p composeApp
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-release.keystore
+          test -s composeApp/ghestyar-release.keystore
+          chmod 600 composeApp/ghestyar-release.keystore
+
       - name: Run shared unit tests
         run: gradle :shared:testDebugUnitTest
 
-      - name: Create GitHub draft release
+      - name: Build signed release APK and AAB
+        env:
+          GHESYAR_RELEASE_STORE_PASSWORD: ${{ secrets.GHESYAR_RELEASE_STORE_PASSWORD }}
+          GHESYAR_RELEASE_KEY_ALIAS: ${{ secrets.GHESYAR_RELEASE_KEY_ALIAS }}
+          GHESYAR_RELEASE_KEY_PASSWORD: ${{ secrets.GHESYAR_RELEASE_KEY_PASSWORD }}
+        run: |
+          test -n "$GHESYAR_RELEASE_STORE_PASSWORD"
+          test -n "$GHESYAR_RELEASE_KEY_ALIAS"
+          test -n "$GHESYAR_RELEASE_KEY_PASSWORD"
+          gradle :composeApp:assembleRelease :composeApp:bundleRelease
+
+      - name: Verify signed APK and AAB
+        shell: bash
+        run: |
+          APK="composeApp/build/outputs/apk/release/composeApp-release.apk"
+          AAB="composeApp/build/outputs/bundle/release/composeApp-release.aab"
+          test -s "$APK"
+          test -s "$AAB"
+
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+          "$BT/zipalign" -c -v 4 "$APK"
+          "$BT/aapt" dump badging "$APK"
+          jarsigner -verify -verbose -certs "$AAB" >/tmp/ghestyar-aab-signature.txt
+          grep -q "jar verified" /tmp/ghestyar-aab-signature.txt
+
+          mkdir -p release-assets
+          cp "$APK" release-assets/GhestYar-${GITHUB_REF_NAME}.apk
+          cp "$AAB" release-assets/GhestYar-${GITHUB_REF_NAME}.aab
+          sha256sum release-assets/* | tee release-assets/SHA256SUMS.txt
+
+      - name: Create GitHub draft release with signed artifacts
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
           IS_PRERELEASE: ${{ steps.version.outputs.prerelease }}
         shell: bash
         run: |
-          ARGS=(release create "$TAG" --draft --title "GhestYar $TAG" --generate-notes)
+          ARGS=(release create "$TAG"
+            "release-assets/GhestYar-$TAG.apk"
+            "release-assets/GhestYar-$TAG.aab"
+            "release-assets/SHA256SUMS.txt"
+            --draft
+            --title "GhestYar $TAG"
+            --generate-notes)
           if [[ "$IS_PRERELEASE" == "true" ]]; then
             ARGS+=(--prerelease)
           fi
