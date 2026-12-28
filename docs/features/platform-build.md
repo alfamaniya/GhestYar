@@ -365,5 +365,8 @@
 - پس از موفقیت نصب نسخه آزمایشی و آزمون عملی اتصال، بازیابی و پشتیبان‌گیری Google Drive، آماده‌سازی نخستین Build امضاشده Release آغاز شد.
 - مقدار `ghestyar.versionName` برای نسخه پایه روی `0.1.0` باقی ماند و `ghestyar.versionCode` از `1` به `2` افزایش یافت تا APK نسخه Release بتواند روی نسخه آزمایشی فعلی با همان Keystore نصب به‌روزرسانی شود؛ Android نصب APK با versionCode مساوی را به‌عنوان به‌روزرسانی عادی نمی‌پذیرد.
 - Commit تغییر نسخه: `5d15aa0da00056e5dba713c641d18676e020f2fc`.
-- Tag و GitHub Release هنوز ایجاد نشده‌اند. Workflow انتشار فقط با push یک Tag منطبق با `ghestyar.versionName` اجرا می‌شود؛ بنابراین Build امضاشده Release، بررسی APK/AAB و ایجاد Draft Release تا اجرای آن Workflow تأییدشده محسوب نمی‌شوند.
+- Tag و GitHub Release هنوز ایجاد نشده‌اند. Workflow انتشار با push یک Tag منطبق یا اجرای دستی از تب Actions اجرا می‌شود؛ بنابراین Build امضاشده Release، بررسی APK/AAB و ایجاد Draft Release تا اجرای موفق Workflow تأییدشده محسوب نمی‌شوند.
+
+- برای اجرای ساده‌تر از رابط GitHub، رویداد `workflow_dispatch` به Workflow انتشار اضافه شد؛ ورودی `tag` باید با `ghestyar.versionName` منطبق باشد. در اجرای دستی، Draft Release و Tag روی همان commit انتخاب‌شده ساخته می‌شوند؛ در اجرای push تگ نیز رفتار قبلی حفظ شده است.
+- Commit اصلاح Workflow: `bccd4597837761c828b8a0d887abf25ec1f84b19`.
 - Keystore و چهار Secret انتشار قبلاً برای Build آزمایشی استفاده شده‌اند؛ هیچ مقدار محرمانه‌ای در مخزن ثبت نشده است.
