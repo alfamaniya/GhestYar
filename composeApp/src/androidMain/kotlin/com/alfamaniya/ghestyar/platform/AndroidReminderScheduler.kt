@@ -15,7 +15,6 @@ import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
 
 /** Android-owned local reminder scheduler. Alarms are inexact by design. */
@@ -163,7 +162,9 @@ class AndroidReminderScheduler(
     fun snooze(installmentId: String) {
         val settings = preferences.getSettings()
         if (!settings.enabled || !settings.overdueEnabled || settings.snoozeDays !in 1..10) return
-        val installment = repository.getPlans().asSequence().flatMap { repository.getInstallments(it.id).asSequence() }
+        val activePlans = repository.getPlans().filterNot { it.isArchived }
+        val installment = activePlans.asSequence()
+            .flatMap { repository.getInstallments(it.id).asSequence() }
             .firstOrNull { it.id == installmentId && !it.isPaid } ?: return
         val dueJalali = parseJalaliDate(installment.dueDate) ?: return
         val dueDate = LocalDate.ofEpochDay(epochDayOfMonthStart(dueJalali.year, dueJalali.month) + dueJalali.day - 1)
@@ -177,11 +178,10 @@ class AndroidReminderScheduler(
         scheduleAlarm(installmentId, until)
     }
 
-    private fun cancelPreviouslyScheduled(): Set<String> {
+    private fun cancelPreviouslyScheduled() {
         val previousIds = state.getStringSet(KEY_SCHEDULED_IDS, emptySet()).orEmpty().toSet()
         previousIds.forEach(::cancelAlarm)
         state.edit().remove(KEY_SCHEDULED_IDS).apply()
-        return previousIds
     }
 
     private fun scheduleAlarm(installmentId: String, triggerAt: Long) {
