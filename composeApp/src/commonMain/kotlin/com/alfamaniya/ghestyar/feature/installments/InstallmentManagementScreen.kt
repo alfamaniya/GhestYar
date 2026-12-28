@@ -97,6 +97,13 @@ fun InstallmentManagementScreen(
                                 textAlign = TextAlign.Center
                             )
                             Text(
+                                if (rows.isNotEmpty() && paidCount == rows.size) "تسویه‌شده" else "فعال",
+                                color = if (rows.isNotEmpty() && paidCount == rows.size)
+                                    MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
                                 "مجموع مبالغ: ${formatGroupedNumber(totalAmount)} ${plan.currencyCode}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
