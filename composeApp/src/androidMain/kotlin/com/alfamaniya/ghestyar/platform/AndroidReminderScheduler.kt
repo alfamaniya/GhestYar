@@ -31,10 +31,12 @@ class AndroidReminderScheduler(
     private val state = appContext.getSharedPreferences("ghestyar_reminder_runtime", Context.MODE_PRIVATE)
 
     fun rescheduleAll() {
-        val previousIds = cancelPreviouslyScheduled()
+        val previouslyKnownIds = state.getStringSet(KEY_KNOWN_IDS, emptySet()).orEmpty().toSet()
+        cancelPreviouslyScheduled()
         val settings = preferences.getSettings()
         if (!settings.enabled || !notificationsAllowed()) {
-            previousIds.forEach { notificationManager.cancel(it.hashCode()) }
+            previouslyKnownIds.forEach { notificationManager.cancel(it.hashCode()) }
+            state.edit().remove(KEY_KNOWN_IDS).apply()
             return
         }
 
@@ -76,8 +78,12 @@ class AndroidReminderScheduler(
                 scheduledIds += installment.id
             }
         }
-        state.edit().putStringSet(KEY_SCHEDULED_IDS, scheduledIds).apply()
-        previousIds.filterNot { it in activeUnpaidIds }.forEach { notificationManager.cancel(it.hashCode()) }
+        state.edit()
+            .putStringSet(KEY_SCHEDULED_IDS, scheduledIds)
+            .putStringSet(KEY_KNOWN_IDS, activeUnpaidIds)
+            .apply()
+        previouslyKnownIds.filterNot { it in activeUnpaidIds }
+            .forEach { notificationManager.cancel(it.hashCode()) }
     }
 
     fun handleReminder(installmentId: String) {
@@ -167,6 +173,7 @@ class AndroidReminderScheduler(
         val until = LocalDate.now().plusDays(settings.snoozeDays.toLong())
             .atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         state.edit().putLong(snoozeKey(installmentId, installment.dueDate), until).apply()
+        notificationManager.cancel(installmentId.hashCode())
         scheduleAlarm(installmentId, until)
     }
 
@@ -250,5 +257,6 @@ class AndroidReminderScheduler(
         const val EXTRA_INSTALLMENT_ID = "installment_id"
         private const val CHANNEL_ID = "installment_reminders"
         private const val KEY_SCHEDULED_IDS = "scheduled_ids"
+        private const val KEY_KNOWN_IDS = "known_installment_ids"
     }
 }
