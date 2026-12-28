@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,6 +77,9 @@ fun CalendarScreen(
     val monthLength = jalaliMonthLength(year, month)
     val selectedDate = formatJalaliDate(year, month, selectedDay)
     val selectedInstallments = installments.filter { normalizeJalaliDate(it.dueDate) == selectedDate }
+    val monthPrefix = "${year}/${month.toString().padStart(2, '0')}/"
+    val monthInstallments = installments.filter { normalizeJalaliDate(it.dueDate).startsWith(monthPrefix) }
+        .sortedWith(compareBy<InstallmentItem> { normalizeJalaliDate(it.dueDate) }.thenBy { it.sequenceNumber })
     val planById = remember(plans) { plans.associateBy { it.id } }
 
     Column(
@@ -153,6 +157,48 @@ fun CalendarScreen(
                 Text("نقطه اصلی: قسط فعال  •  نقطه رنگ متفاوت: قسط بایگانی‌شده",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Text(
+            "تمام اقساط ${monthNames[month - 1]} ${toPersianDigits(year.toString())}",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        if (monthInstallments.isEmpty()) {
+            LiquidGlassCard(contentPadding = 0.dp) {
+                Text(
+                    "برای این ماه قسطی ثبت نشده است.",
+                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(monthInstallments, key = { it.id }) { item ->
+                    val plan = planById[item.planId]
+                    LiquidGlassCard(
+                        modifier = Modifier.width(190.dp),
+                        contentPadding = 0.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(plan?.title ?: "قسط", fontWeight = FontWeight.Bold)
+                            Text("روز ${toPersianDigits(normalizeJalaliDate(item.dueDate).substringAfterLast('/'))}")
+                            Text("قسط ${toPersianDigits(item.sequenceNumber.toString())}")
+                            Text(formatGroupedNumber(item.amountMinor) + " " + (plan?.currencyCode ?: ""))
+                            Text(
+                                if (item.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
+                                color = if (item.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
             }
         }
 
