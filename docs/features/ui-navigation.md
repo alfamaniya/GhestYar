@@ -273,3 +273,14 @@
 - **نتیجه:** سند با سورس جاری تطبیق داده شد. وضعیت «صحت‌سنجی شد» فقط به صحت توصیف مستندات اشاره دارد، نه تکمیل تمام مسیرهای ناوبری.
 - **اصلاح سند قابلیت در commit:** در ادامه ثبت می‌شود.
 - **سند بعدی در صف:** `docs/features/contact-developer.md`.
+
+
+
+## ۲۰۲۶-۱۲-۲۸ — یکپارچه‌سازی ظاهر باکس‌ها با صفحه خانه
+- باکس‌های صفحه خانه به‌عنوان مرجع بصری انتخاب شدند: کامپوننت مشترک `LiquidGlassCard` با گوشه‌های ۲۶dp، گرادیان شیشه‌ای هماهنگ با تم، حاشیه روشن ظریف و محتوای وسط‌چین.
+- کارت‌های صفحه‌های تنظیمات، پشتیبان‌گیری، یادآورها، تقویم، مجموعه‌ها و اقساط، بایگانی، درباره برنامه، ارتباط با توسعه‌دهنده و خوش‌آمدگویی به این کامپوننت منتقل شدند.
+- کارت‌های دسته‌بندی تنظیمات و اطلاعات برنامه نیز برای حفظ قاعده سراسری، محتوای وسط‌چین دارند.
+- کنترل‌های کوچک داخل صفحه‌ها (مانند انتخابگرها و گزینه‌های رنگ) و پنجره‌های محاوره‌ای از این تغییر مستثنا هستند؛ آن‌ها نقش کنترل تعاملی دارند، نه باکس محتوایی اصلی.
+- فایل‌های اصلی: `core/ui/LiquidGlassComponents.kt` (کامپوننت مرجع موجود)، `feature/home/HomeScreen.kt`، `feature/settings/SettingsCategoryCard.kt`، `feature/backup/BackupScreen.kt`، `feature/reminders/ReminderSettingsScreen.kt`، `feature/calendar/CalendarScreen.kt`، `feature/settings/color/ColorSettingsScreen.kt`، `feature/installments/AllInstallmentsScreen.kt`، `ui/screen/InstallmentManagementPages.kt`، `ui/screen/ArchivedInstallmentsScreen.kt`، `ui/feature/about/*`، `ui/feature/contact/ContactDeveloperScreen.kt` و `feature/onboarding/WelcomeScreen.kt`.
+- این تغییر ظاهر باکس‌ها را یکپارچه می‌کند و منطق داده، ناوبری و عملکرد کنترل‌ها را تغییر نمی‌دهد.
+- Build، آزمون خودکار و بررسی بصری روی دستگاه هنوز اجرا/تأیید نشده‌اند.
