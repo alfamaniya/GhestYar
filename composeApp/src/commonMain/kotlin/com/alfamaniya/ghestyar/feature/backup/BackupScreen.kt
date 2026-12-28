@@ -18,7 +18,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -33,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 
 @Composable
 fun BackupScreen(
@@ -64,7 +64,7 @@ fun BackupScreen(
             fontWeight = FontWeight.Bold
         )
         if (!state.connected) {
-            Card(Modifier.fillMaxWidth()) {
+            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 Column(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,7 +83,7 @@ fun BackupScreen(
                 }
             }
         } else {
-            Card(Modifier.fillMaxWidth()) {
+            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -113,7 +113,7 @@ fun BackupScreen(
                 }
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 Column(
                     Modifier.fillMaxWidth().padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -158,7 +158,7 @@ fun BackupScreen(
                                     }
             }
 
-            Card(Modifier.fillMaxWidth()) {
+            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 Column(
                     Modifier.fillMaxWidth().padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
