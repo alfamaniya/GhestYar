@@ -37,7 +37,8 @@ fun MainScreen(
     onRestoreDrive: () -> Unit,
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
-    onLocalDataChanged: () -> Unit
+    onLocalDataChanged: () -> Unit,
+    hasInternetConnection: () -> Boolean
 ) {
     val navigationState = remember {
         AppNavigationState(AppScreen.HOME)
@@ -49,6 +50,7 @@ fun MainScreen(
     var welcomeCompleted by remember {
         mutableStateOf(welcomePreferences.hasCompletedWelcome())
     }
+    var showBackupWarning by remember { mutableStateOf(false) }
     val primaryColor = AppColors.parseHex(primaryColorHex) ?: AppColors.defaultPrimary
     val headerColor = Color(primaryColor.red * 0.88f, primaryColor.green * 0.88f, primaryColor.blue * 0.88f, primaryColor.alpha)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -74,7 +76,8 @@ fun MainScreen(
                 drawerContent = {
                     GhestYarNavigationDrawerContent(
                         onReportsClick = { coroutineScope.launch { drawerState.close() } },
-                        onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } }
+                        onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } },
+                        onContactClick = { navigationState.navigateTo(AppScreen.CONTACT); coroutineScope.launch { drawerState.close() } }
                     )
                 }
             ) {
@@ -162,8 +165,33 @@ fun MainScreen(
                             onSetAutomaticBackup = onSetAutomaticBackup,
                             onDisconnectDrive = onDisconnectDrive,
                             onLocalDataChanged = onLocalDataChanged,
+                            onAfterPlanSaved = {
+                                showBackupWarning = !driveBackupState.automaticEnabled || !hasInternetConnection()
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
+                        if (showBackupWarning) {
+                            AlertDialog(
+                                onDismissRequest = { showBackupWarning = false },
+                                title = { Text("هشدار درباره امنیت اطلاعات") },
+                                text = {
+                                    Text(
+                                        "پشتیبان‌گیری ابری در حال حاضر انجام نمی‌شود یا اتصال اینترنت در دسترس نیست. " +
+                                            "اطلاعات اقساط روی همین گوشی ذخیره شده‌اند و در صورت حذف برنامه یا پاک شدن داده‌های آن، ممکن است برای همیشه از بین بروند. " +
+                                            "برای محافظت از اطلاعات، اتصال اینترنت و پشتیبان‌گیری Google Drive را بررسی کنید."
+                                    )
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        showBackupWarning = false
+                                        navigationState.navigateTo(AppScreen.BACKUP)
+                                    }) { Text("بررسی پشتیبان‌گیری") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showBackupWarning = false }) { Text("متوجه شدم") }
+                                }
+                            )
+                        }
                     }
                 }
             }
