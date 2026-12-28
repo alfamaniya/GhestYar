@@ -7,10 +7,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.ui.navigation.AppScreen
 
 /** Drawer content is isolated from the app's navigation state. */
 @Composable
 fun GhestYarNavigationDrawerContent(
+    currentScreen: AppScreen,
     onBackupClick: () -> Unit,
     onReminderSettingsClick: () -> Unit,
     onArchivedInstallmentsClick: () -> Unit,
@@ -31,28 +33,28 @@ fun GhestYarNavigationDrawerContent(
         NavigationDrawerItem(
             icon = { Text("☁") },
             label = { Text("پشتیبان‌گیری و بازیابی") },
-            selected = false,
+            selected = currentScreen == AppScreen.BACKUP,
             onClick = onBackupClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
         NavigationDrawerItem(
             icon = { Text("🔔") },
             label = { Text("یادآوری‌ها و اعلان‌ها") },
-            selected = false,
+            selected = currentScreen == AppScreen.REMINDER_SETTINGS,
             onClick = onReminderSettingsClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
         NavigationDrawerItem(
             icon = { Text("📦") },
             label = { Text("اقساط بایگانی‌شده") },
-            selected = false,
+            selected = currentScreen == AppScreen.ARCHIVED_INSTALLMENTS,
             onClick = onArchivedInstallmentsClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
         NavigationDrawerItem(
             icon = { Text("🎨") },
             label = { Text("ظاهر و شخصی‌سازی") },
-            selected = false,
+            selected = currentScreen == AppScreen.COLOR_SETTINGS,
             onClick = onAppearanceClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -71,14 +73,14 @@ fun GhestYarNavigationDrawerContent(
         NavigationDrawerItem(
             icon = { Text("✉", style = MaterialTheme.typography.titleMedium) },
             label = { Text("ارتباط با توسعه‌دهنده") },
-            selected = false,
+            selected = currentScreen == AppScreen.CONTACT,
             onClick = onContactClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
         NavigationDrawerItem(
             icon = { Text("ⓘ", style = MaterialTheme.typography.titleMedium) },
             label = { Text("درباره برنامه") },
-            selected = false,
+            selected = currentScreen == AppScreen.ABOUT,
             onClick = onAboutClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
