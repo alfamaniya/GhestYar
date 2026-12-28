@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.core.format.toPersianDigits
@@ -68,7 +68,7 @@ fun AllInstallmentsScreen(
         Spacer(Modifier.height(12.dp))
 
         if (installments.isEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
+            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("هنوز قسطی ثبت نشده است.", fontWeight = FontWeight.Bold)
                     Text("پس از افزودن اقساط، همه آن‌ها در این بخش نمایش داده می‌شوند.",
@@ -81,7 +81,7 @@ fun AllInstallmentsScreen(
                     val planItems = installmentsByPlan[plan.id].orEmpty()
                     if (planItems.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Card(Modifier.fillMaxWidth()) {
+                            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                                     Text(plan.title, fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleMedium)
@@ -169,7 +169,7 @@ private fun InstallmentManagementCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = item.isPaid, onCheckedChange = { onTogglePayment() })
