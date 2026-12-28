@@ -8,6 +8,8 @@ import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
+import com.alfamaniya.ghestyar.feature.reminders.ReminderSettingsScreen
+import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
 import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
 import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.contact.ContactDeveloperScreen
@@ -35,6 +37,7 @@ fun AppScreenContent(
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
     onAfterPlanSaved: () -> Unit,
+    reminderPreferences: ReminderPreferences,
     modifier: Modifier = Modifier
 ) {
     val plans = installmentState.plans
@@ -92,6 +95,7 @@ fun AppScreenContent(
             onOpenAbout = { navigationState.navigateTo(AppScreen.ABOUT) },
             onOpenBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
             onOpenArchivedInstallments = { navigationState.navigateTo(AppScreen.ARCHIVED_INSTALLMENTS) },
+            onOpenReminderSettings = { navigationState.navigateTo(AppScreen.REMINDER_SETTINGS) },
             modifier = modifier
         )
         AppScreen.ARCHIVED_INSTALLMENTS -> ArchivedInstallmentsScreen(
@@ -110,6 +114,7 @@ fun AppScreenContent(
             onDisconnect = onDisconnectDrive,
             modifier = modifier
         )
+        AppScreen.REMINDER_SETTINGS -> ReminderSettingsScreen(preferences = reminderPreferences, modifier = modifier)
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
             currentColorHex = currentColorHex,
             onApplyColor = onApplyColor,
