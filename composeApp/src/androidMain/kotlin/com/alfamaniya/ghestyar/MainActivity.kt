@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
                     repository = appDependencies.installmentRepository,
                     themePreferences = appDependencies.themePreferences,
                     welcomePreferences = appDependencies.welcomePreferences,
+                    reminderPreferences = appDependencies.reminderPreferences,
                     appVersion = appDependencies.appVersion,
                     driveBackupState = drive.state,
                     onConnectDrive = drive::connect,
