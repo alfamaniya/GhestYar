@@ -158,10 +158,10 @@
 |---|---|---|
 | ۰. سند و ممیزی پایه | انجام شد | راهنما در ریشه ایجاد و در docs/README و ROADMAP ثبت شد؛ ممیزی اولیه انجام شد |
 | ۱. قراردادهای دامنه | تأیید شد | مدل‌ها و قرارداد Repository مستقل شدند؛ برنامه پس از این تغییر دانلود، نصب و روی گوشی اجرا شد؛ typealias سازگاری فعلاً برای مهاجرت تدریجی باقی است |
-| ۲. Use Caseها | تأیید شد | شش Use Case مستقل اضافه شد؛ تمام عملیات خواندن/نوشتن MainScreen از مسیر Use Case است؛ تست واحد افزوده شد؛ نسخه روی گوشی دانلود، نصب و اجرا شد |
+| ۲. Use Caseها | نیازمند تکمیل | Use Caseهای اصلی وجود دارند؛ اما `InstallmentManagementState.restorePlan` و `permanentlyDeletePlan` هنوز مستقیماً Repository را فراخوانی می‌کنند. بنابراین ادعای عبور تمام عملیات خواندن/نوشتن از Use Caseها در وضعیت فعلی دقیق نیست. |
 | ۳. لایه داده | تأیید شد | SQLDelight LocalDataSource و Repository adapter در shared/commonMain تفکیک شدند؛ مدیر پروژه ساخت، نصب و اجرای نسخه را تأیید کرد |
 | ۴. presentation | تأیید شد | استخراج صفحات، State اقساط، metadata و State ناوبری و نمایش مقصدها به AppScreenContent همگی ساخته، نصب و روی گوشی اجرا شده‌اند؛ مرحله ۴ تأیید شد |
-| ۵. navigation و composition root | در حال انجام | AndroidAppDependencies و DriveBackupCoordinator ساخته، Build، نصب و اجرا شده‌اند؛ دریافت OAuth و lifecycle در Activity باقی است؛ تکمیل مرزهای باقی‌مانده هنوز لازم است |
+| ۵. navigation و composition root | در حال انجام | `AndroidAppDependencies` در سورس فعلی موجود است؛ اما `DriveBackupCoordinator` در درخت فعلی شاخه `main` وجود ندارد و گردش‌کار Drive در `DriveBackupController` و `MainActivity` قرار دارد. مرزبندی این مسئولیت‌ها و اعتبارسنجی نسخه جاری هنوز باز است. |
 | ۶. استقلال featureها | شروع نشده | مرزهای بین featureها باید بررسی شوند |
 | ۷. توسعه آینده و کنترل کیفیت | شروع نشده | پس از تکمیل مراحل قبل |
 
@@ -331,3 +331,20 @@
 - محدوده تغییر فقط Android backup adapter و وضعیت محلی همان قابلیت است؛ UI، scope، قالب فایل پشتیبان و داده‌های اقساط تغییر نکردند.
 - Commitهای کد: `77d3a9d211828f1eb8e241fe4784e1298bf93565`، `962fe439cc66166719663cc95624cbfb793dd00c` و `4f71660240e7a9bf43c250f93c3e9203a05b0509`؛ مستند قابلیت در `00cc9d68faef8ee7f7d1117890d337d79a46a9cd` به‌روز شد.
 - Build، آزمون و اجرای دستگاه برای این اصلاح هنوز تأیید نشده‌اند.
+
+
+## ۲۷. صحت‌سنجی محتوایی راهنمای معماری ماژولار — ۲۰۲۶-۱۲-۲۸
+
+- **سند بررسی‌شده:** `MODULARIZATION_GUIDE.md`
+- **شاخه:** `main`
+- **commit مبنای بررسی:** `bc5946f0e4585fc683cb446469b3f77a257142ea`
+- **SHA فایل پیش از اصلاح:** `73a376bad7ca49031ad465cbabc8ec473e0d5d71`
+- **منابع بررسی‌شده:** `README.md`، `AGENTS.md`، `docs/README.md`، `.agents/skills/ghestyar-development/SKILL.md`، `settings.gradle.kts`، `build.gradle.kts`، فایل‌های Gradle دو ماژول، درخت کامل سورس، `MainScreen.kt`، `MainActivity.kt`، `AndroidAppDependencies.kt`، `InstallmentManagementState.kt`، قرارداد Repository، پیاده‌سازی SQLDelight، Use Caseها، `AppScreenContent.kt` و `docs/ROADMAP.md`.
+- **موارد تأییدشده:** دو ماژول Gradle با نام‌های `shared` و `composeApp` فعال‌اند؛ مدل‌ها، قرارداد Repository، Use Caseها و لایه داده SQLDelight در `shared/commonMain` قرار دارند؛ صفحات و State مدیریت اقساط و نمایش مقصدها در فایل‌های مستقل موجودند؛ `AndroidAppDependencies` ساخت وابستگی‌ها را از Activity خارج کرده است.
+- **مغایرت اول:** جدول پیشرفت مرحله ۲ ادعا می‌کرد تمام عملیات خواندن/نوشتن از Use Caseها عبور می‌کنند. در کد فعلی، `InstallmentManagementState.restorePlan` و `permanentlyDeletePlan` مستقیماً `repository.restorePlan` و `repository.deletePlan` را فراخوانی می‌کنند.
+- **مغایرت دوم:** جدول پیشرفت مرحله ۵ وجود و اعتبارسنجی `DriveBackupCoordinator` را به‌عنوان وضعیت جاری گزارش می‌کرد؛ اما این فایل در درخت فعلی شاخه `main` وجود ندارد و کنترلر فعلی `DriveBackupController` در Activity راه‌اندازی می‌شود. سابقه commitهای قدیمی به‌تنهایی وجود کلاس در HEAD جاری را اثبات نمی‌کند.
+- **اصلاحات:** وضعیت مرحله ۲ به «نیازمند تکمیل» تغییر کرد و دو مسیر مستقیم Repository مشخص شدند. شرح مرحله ۵ با وضعیت واقعی فایل‌های موجود اصلاح شد؛ مرحله همچنان در حال انجام است.
+- **محدودیت:** بررسی این مرحله مستنداتی و مبتنی بر سورس و درخت مخزن بود؛ Build، تست و اجرای دستگاه انجام نشد. در نتیجه هیچ ادعای تازه‌ای درباره موفقیت آن‌ها ثبت نمی‌شود.
+- **نتیجه:** مغایرت‌های قابل اثبات در جدول پیشرفت اصلاح شدند. راهنمای معماری با وضعیت فعلی کد همگام شد؛ موارد باز معماری همچنان نیازمند کار و اعتبارسنجی مستقل‌اند.
+- **سند اصلاح‌شده:** `MODULARIZATION_GUIDE.md`.
+- **سند بعدی در صف:** سند قابلیت بعدی طبق ترتیب دفتر صحت‌سنجی.
