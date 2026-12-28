@@ -55,8 +55,8 @@ fun BackupScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             "پشتیبان‌گیری و بازیابی",
@@ -155,12 +155,7 @@ fun BackupScreen(
                             Text("نمایش خطا", color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    Text(
-                        "اطلاعات اصلی روی دستگاه ذخیره می‌شوند؛ اینترنت فقط برای پشتیبان‌گیری و بازیابی لازم است.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                                    }
             }
 
             Card(Modifier.fillMaxWidth()) {
@@ -182,16 +177,21 @@ fun BackupScreen(
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
-                    OutlinedButton(
-                        onClick = { showAccountManager = true },
-                        enabled = !state.busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("مدیریت حساب Google") }
-                    OutlinedButton(
-                        onClick = { showDisconnectConfirmation = true },
-                        enabled = !state.busy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("قطع اتصال حساب Google") }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { showAccountManager = true },
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("مدیریت حساب", maxLines = 1) }
+                        OutlinedButton(
+                            onClick = { showDisconnectConfirmation = true },
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("قطع اتصال", maxLines = 1) }
+                    }
                 }
             }
         }
