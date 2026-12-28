@@ -1,6 +1,8 @@
 package com.alfamaniya.ghestyar.backup
 
 import android.accounts.Account
+import android.accounts.AccountManager
+import android.content.Intent
 import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -32,11 +34,33 @@ class DriveBackupController(
     private val status = BackupStatus(activity)
     private val client = Identity.getAuthorizationClient(activity)
     private var pending: Action? = savedState?.getString(PENDING)?.let { Action.valueOf(it) }
+    private var pendingAccountAction: Action? = savedState?.getString(PENDING_ACCOUNT_ACTION)?.let { Action.valueOf(it) }
+    private var selectedAccountName: String? = savedState?.getString(SELECTED_ACCOUNT)
     private var busy = false
     private var restoreGeneration = 0
 
     var state by mutableStateOf(DriveBackupUiState())
         private set
+
+    private val accountLauncher = activity.registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val action = pendingAccountAction ?: return@registerForActivityResult
+        pendingAccountAction = null
+        val accountName = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+            ?.takeIf { it.isNotBlank() }
+        val accountType = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE)
+        if (result.resultCode != Activity.RESULT_OK || accountName == null ||
+            (accountType != null && accountType != GOOGLE_ACCOUNT_TYPE)
+        ) {
+            resumeBackupAfterCancelledDisconnect(action)
+            fail("انتخاب حساب گوگل لغو شد.")
+            return@registerForActivityResult
+        }
+        selectedAccountName = accountName
+        if (action == Action.DISCONNECT) revokeAccess(accountName)
+        else authorizeWithAccount(action, Account(accountName, GOOGLE_ACCOUNT_TYPE))
+    }
 
     private val launcher = activity.registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -51,7 +75,7 @@ class DriveBackupController(
                 fail("اتصال Google Drive تکمیل نشد. (resultCode=${result.resultCode})")
             } else {
                 val authorization = client.getAuthorizationResultFromIntent(data)
-                if (result.resultCode == Activity.RESULT_OK) run(action, authorization)
+                if (result.resultCode == Activity.RESULT_OK) run(action, authorization, selectedAccountName ?: status.googleAccountName)
                 else {
                     resumeBackupAfterCancelledDisconnect(action)
                     fail("اتصال Google Drive لغو شد.")
@@ -69,9 +93,11 @@ class DriveBackupController(
 
     fun save(outState: Bundle) {
         outState.putString(PENDING, pending?.name)
+        outState.putString(PENDING_ACCOUNT_ACTION, pendingAccountAction?.name)
+        outState.putString(SELECTED_ACCOUNT, selectedAccountName)
     }
 
-    fun connect() = authorize(Action.CONNECT)
+    fun connect() = chooseAccount(Action.CONNECT)
     fun backupNow() = authorize(Action.BACKUP)
     fun restore() = authorize(Action.RESTORE)
 
@@ -85,13 +111,61 @@ class DriveBackupController(
         if (busy) return
         DriveBackupScheduler.cancel(activity)
         val accountName = status.googleAccountName
-        if (accountName.isNullOrBlank()) {
-            // Older installations did not persist the selected Google account.
-            // Resolve it through AuthorizationClient before constructing the revoke request.
-            authorize(Action.DISCONNECT)
-        } else {
-            revokeAccess(accountName)
+        if (accountName.isNullOrBlank()) chooseAccount(Action.DISCONNECT)
+        else revokeAccess(accountName)
+    }
+
+    private fun chooseAccount(action: Action) {
+        if (busy) return
+        busy = true
+        status.error = null
+        refresh()
+        val intent = AccountManager.newChooseAccountIntent(
+            null,
+            null,
+            arrayOf(GOOGLE_ACCOUNT_TYPE),
+            true,
+            if (action == Action.DISCONNECT) "حساب متصل‌شده را برای قطع دسترسی انتخاب کنید"
+            else "حساب Google موردنظر برای پشتیبان‌گیری را انتخاب کنید",
+            null,
+            null,
+            null
+        )
+        pendingAccountAction = action
+        try {
+            accountLauncher.launch(intent)
+        } catch (error: Exception) {
+            pendingAccountAction = null
+            resumeBackupAfterCancelledDisconnect(action)
+            fail(describeDriveError("باز کردن انتخابگر حساب گوگل ناموفق بود.", error))
         }
+    }
+
+    private fun authorizeWithAccount(action: Action, account: Account) {
+        if (busy) return
+        busy = true
+        status.error = null
+        refresh()
+        client.authorize(driveAuthorizationRequest(account))
+            .addOnSuccessListener { authorization ->
+                if (!authorization.hasResolution()) {
+                    run(action, authorization, account.name)
+                    return@addOnSuccessListener
+                }
+                try {
+                    val intent = checkNotNull(authorization.pendingIntent)
+                    pending = action
+                    selectedAccountName = account.name
+                    launcher.launch(IntentSenderRequest.Builder(intent.intentSender).build())
+                } catch (error: Exception) {
+                    pending = null
+                    fail(describeDriveError("پنجره تأیید گوگل باز نشد.", error))
+                }
+            }
+            .addOnFailureListener {
+                resumeBackupAfterCancelledDisconnect(action)
+                fail(describeDriveError("اتصال به گوگل ناموفق بود.", it))
+            }
     }
 
     private fun revokeAccess(accountName: String) {
@@ -134,7 +208,13 @@ class DriveBackupController(
         busy = true
         status.error = null
         refresh()
-        client.authorize(driveAuthorizationRequest())
+        val accountName = status.googleAccountName
+        if (accountName.isNullOrBlank()) {
+            busy = false
+            if (action == Action.DISCONNECT) chooseAccount(action) else fail("ابتدا حساب Google را انتخاب و متصل کنید.")
+            return
+        }
+        client.authorize(driveAuthorizationRequest(Account(accountName, GOOGLE_ACCOUNT_TYPE)))
             .addOnSuccessListener { authorization ->
                 if (!authorization.hasResolution()) {
                     run(action, authorization)
@@ -161,23 +241,16 @@ class DriveBackupController(
         }
     }
 
-    private fun run(action: Action, authorization: AuthorizationResult) {
-        // AuthorizationResult exposes the selected account through this compatibility
-        // accessor; persist only its account name so revoke can target the same account.
-        val accountName = authorization.toGoogleSignInAccount()?.email
-            ?.takeIf { it.isNotBlank() }
-        if (accountName != null) status.googleAccountName = accountName
-
+    private fun run(action: Action, authorization: AuthorizationResult, accountName: String?) {
         if (action == Action.DISCONNECT) {
             val selectedAccount = accountName ?: status.googleAccountName
             if (selectedAccount.isNullOrBlank()) {
-                status.clear()
-                fail("اتصال در برنامه قطع شد، اما حساب گوگل برای لغو مجوز شناسایی نشد. دوباره حساب را متصل کنید.")
-            } else {
-                revokeAccess(selectedAccount)
-            }
+                fail("حساب Google برای لغو مجوز مشخص نیست. دوباره حساب را انتخاب کنید.")
+            } else revokeAccess(selectedAccount)
             return
         }
+
+        if (!accountName.isNullOrBlank()) status.googleAccountName = accountName
 
         val token = authorization.accessToken
         if (token == null) {
@@ -221,6 +294,8 @@ class DriveBackupController(
 
     private companion object {
         const val PENDING = "drive_pending_action"
+        const val PENDING_ACCOUNT_ACTION = "drive_pending_account_action"
+        const val SELECTED_ACCOUNT = "drive_selected_account"
         const val GOOGLE_ACCOUNT_TYPE = "com.google"
     }
 }
