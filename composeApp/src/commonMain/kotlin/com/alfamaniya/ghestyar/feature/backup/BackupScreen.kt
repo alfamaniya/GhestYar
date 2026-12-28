@@ -58,85 +58,123 @@ fun BackupScreen(
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("پشتیبان‌گیری و بازیابی", style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold)
-        Text("نسخه پشتیبان اطلاعات قسط‌یار در فضای اختصاصی برنامه در Google Drive نگهداری می‌شود.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "پشتیبان‌گیری و بازیابی",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+        if (!state.connected) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Google Drive متصل نیست", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "برای اتصال، حساب Google را انتخاب و دسترسی محدود قسط‌یار را تأیید کنید.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { showConsent = true },
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("اتصال به حساب Google") }
+                }
+            }
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("پشتیبان‌گیری خودکار", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "پس از تغییر اطلاعات برنامه",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = state.automaticEnabled,
+                        onCheckedChange = onSetAutomatic,
+                        enabled = !state.busy
+                    )
+                }
+            }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(if (state.connected) "اتصال Google Drive برقرار است" else "Google Drive متصل نیست",
-                    fontWeight = FontWeight.Bold)
-                Text(
-                    if (state.connected) "قسط‌یار مجوز دسترسی به فضای اختصاصی پشتیبان خود را دارد."
-                    else "برای اتصال، حساب Google را انتخاب و دسترسی محدود قسط‌یار را تأیید کنید.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (state.connected) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("پشتیبان‌گیری و بازیابی", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        state.lastBackupLabel?.let { "آخرین پشتیبان موفق: $it" }
+                            ?: "هنوز نسخه پشتیبان موفقی ثبت نشده است.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = onBackupNow,
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("پشتیبان‌گیری") }
+                        OutlinedButton(
+                            onClick = { showRestoreConfirmation = true },
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("بازیابی") }
+                    }
+                    if (state.busy) {
+                        Text("در حال انجام عملیات…", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                    if (state.error != null) {
+                        TextButton(onClick = { showError = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("نمایش خطا", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    Text(
+                        "اطلاعات اصلی روی دستگاه ذخیره می‌شوند؛ اینترنت فقط برای پشتیبان‌گیری و بازیابی لازم است.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("حساب Google متصل است", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        state.googleAccountName ?: "حساب متصل‌شده شناسایی نشد",
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                     OutlinedButton(
                         onClick = { showAccountManager = true },
                         enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("مدیریت حساب Google") }
-                }
-                if (!state.connected) {
-                    Button(onClick = { showConsent = true }, enabled = !state.busy,
-                        modifier = Modifier.fillMaxWidth()) {
-                        Text("اتصال و فعال‌سازی پشتیبان‌گیری")
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("پشتیبان‌گیری خودکار", fontWeight = FontWeight.SemiBold)
-                            Text("فقط پس از تغییر اطلاعات برنامه",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = state.automaticEnabled,
-                            onCheckedChange = onSetAutomatic,
-                            enabled = !state.busy
-                        )
-                    }
-                    OutlinedButton(onClick = { showDisconnectConfirmation = true },
-                        enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("قطع اتصال حساب Google")
-                    }
+                    OutlinedButton(
+                        onClick = { showDisconnectConfirmation = true },
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("قطع اتصال حساب Google") }
                 }
             }
         }
-
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("وضعیت نسخه پشتیبان", fontWeight = FontWeight.Bold)
-                Text(
-                    state.lastBackupLabel?.let { "آخرین پشتیبان موفق: $it" }
-                        ?: "هنوز نسخه پشتیبان موفقی ثبت نشده است.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(onClick = onBackupNow, enabled = state.connected && !state.busy,
-                    modifier = Modifier.fillMaxWidth()) {
-                    Text("پشتیبان‌گیری اکنون")
-                }
-                OutlinedButton(onClick = { showRestoreConfirmation = true },
-                    enabled = state.connected && !state.busy,
-                    modifier = Modifier.fillMaxWidth()) {
-                    Text("بازیابی نسخه پشتیبان")
-                }
-                if (state.busy) Text("در حال انجام عملیات…", color = MaterialTheme.colorScheme.primary)
-                if (state.error != null) {
-                    TextButton(onClick = { showError = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("نمایش خطا", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        }
-
-        Text(
-            "اطلاعات اصلی همیشه روی دستگاه ذخیره می‌شوند. اتصال اینترنت فقط برای پشتیبان‌گیری و بازیابی لازم است.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 
     val error = state.error
