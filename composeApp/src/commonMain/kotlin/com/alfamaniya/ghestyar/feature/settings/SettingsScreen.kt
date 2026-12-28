@@ -23,6 +23,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenArchivedInstallments: () -> Unit,
+    onOpenReminderSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -59,6 +60,7 @@ fun SettingsScreen(
                         "about" -> onOpenAbout
                         "backup" -> onOpenBackup
                         "archived_installments" -> onOpenArchivedInstallments
+                        "notifications" -> onOpenReminderSettings
                         else -> null
                     }
                 )
