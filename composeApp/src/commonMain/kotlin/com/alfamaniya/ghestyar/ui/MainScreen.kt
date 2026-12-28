@@ -15,6 +15,8 @@ import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
+import com.alfamaniya.ghestyar.feature.onboarding.WelcomeScreen
+import com.alfamaniya.ghestyar.feature.onboarding.data.WelcomePreferences
 import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
 import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
 import com.alfamaniya.ghestyar.ui.navigation.AppScreen
@@ -27,6 +29,7 @@ import kotlinx.coroutines.launch
 fun MainScreen(
     repository: InstallmentRepository,
     themePreferences: ThemePreferences,
+    welcomePreferences: WelcomePreferences,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
     onConnectDrive: () -> Unit,
@@ -43,6 +46,9 @@ fun MainScreen(
     var primaryColorHex by remember {
         mutableStateOf(themePreferences.getPrimaryColorHex() ?: AppColors.toHex(AppColors.defaultPrimary))
     }
+    var welcomeCompleted by remember {
+        mutableStateOf(welcomePreferences.hasCompletedWelcome())
+    }
     val primaryColor = AppColors.parseHex(primaryColorHex) ?: AppColors.defaultPrimary
     val headerColor = Color(primaryColor.red * 0.88f, primaryColor.green * 0.88f, primaryColor.blue * 0.88f, primaryColor.alpha)
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -55,19 +61,27 @@ fun MainScreen(
     }
 
     GhestYarTheme(primaryColor) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            drawerContent = {
-                GhestYarNavigationDrawerContent(
-                    onReportsClick = { coroutineScope.launch { drawerState.close() } },
-                    onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } }
-                )
-            }
-        ) {
-            Scaffold(
-                containerColor = Color.Transparent,
-                bottomBar = {
-                    GhestYarBottomBar(
+        if (!welcomeCompleted) {
+            WelcomeScreen(
+                onContinue = {
+                    welcomePreferences.markWelcomeCompleted()
+                    welcomeCompleted = true
+                }
+            )
+        } else {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    GhestYarNavigationDrawerContent(
+                        onReportsClick = { coroutineScope.launch { drawerState.close() } },
+                        onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } }
+                    )
+                }
+            ) {
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    bottomBar = {
+                        GhestYarBottomBar(
                             onHome = { navigationState.navigateTo(AppScreen.HOME) },
                             onAdd = { navigationState.navigateTo(AppScreen.ADD) },
                             onSettings = { navigationState.navigateTo(AppScreen.SETTINGS) },
@@ -75,78 +89,82 @@ fun MainScreen(
                             onBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
                             selectedTab = screen.bottomTab()
                         )
-                },
-                topBar = {
-                    CenterAlignedTopAppBar(
-                        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                            containerColor = headerColor,
-                            titleContentColor = Color.White,
-                            navigationIconContentColor = Color.White,
-                            actionIconContentColor = Color.White
-                        ),
-                        title = {
-                            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                                Text(
-                                    if (screen == AppScreen.HOME) "قسط‌یار" else screen.title(plan?.title),
-                                    fontWeight = FontWeight.Bold
-                                )
+                    },
+                    topBar = {
+                        CenterAlignedTopAppBar(
+                            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                containerColor = headerColor,
+                                titleContentColor = Color.White,
+                                navigationIconContentColor = Color.White,
+                                actionIconContentColor = Color.White
+                            ),
+                            title = {
+                                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                    Text(
+                                        if (screen == AppScreen.HOME) "قسط‌یار" else screen.title(plan?.title),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (screen == AppScreen.HOME) {
+                                        Text(
+                                            "یادآور هوشمند اقساط",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.9f)
+                                        )
+                                    }
+                                }
+                            },
+                            navigationIcon = {
                                 if (screen == AppScreen.HOME) {
-                                    Text("یادآور هوشمند اقساط", style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.9f))
+                                    IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
+                                        Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize, color = Color.White)
+                                    }
+                                } else {
+                                    TextButton(onClick = { navigationState.goBack() }) {
+                                        Text("بازگشت", color = Color.White)
+                                    }
                                 }
-                            }
-                        },
-                        navigationIcon = {
-                            if (screen == AppScreen.HOME) {
-                                IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
-                                    Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize, color = Color.White)
-                                }
-                            } else {
-                                TextButton(onClick = { navigationState.goBack() }) {
-                                    Text("بازگشت", color = Color.White)
-                                }
-                            }
-                        },
-                        actions = {}
-                    )
-                },
-                floatingActionButton = {
-                    if (screen == AppScreen.PLANS) {
-                        FloatingActionButton(onClick = { navigationState.navigateTo(AppScreen.ADD) }) { Text("+") }
+                            },
+                            actions = {}
+                        )
+                    },
+                    floatingActionButton = {
+                        if (screen == AppScreen.PLANS) {
+                            FloatingActionButton(onClick = { navigationState.navigateTo(AppScreen.ADD) }) { Text("+") }
+                        }
                     }
-                }
-            ) { pad ->
-                Box(
-                    modifier = Modifier.padding(pad).fillMaxSize().background(
-                        Brush.verticalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.colorScheme.background
+                ) { pad ->
+                    Box(
+                        modifier = Modifier.padding(pad).fillMaxSize().background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.primaryContainer,
+                                    MaterialTheme.colorScheme.background
+                                )
                             )
                         )
-                    )
-                ) {
-                    AppScreenContent(
-                    screen = screen,
-                    navigationState = navigationState,
-                    installmentState = installmentState,
-                    currentColorHex = primaryColorHex,
-                    onApplyColor = { selectedHex ->
-                        primaryColorHex = selectedHex
-                        themePreferences.savePrimaryColorHex(selectedHex)
-                        navigationState.navigateTo(AppScreen.SETTINGS)
-                    },
-                    appVersion = appVersion,
-                    driveBackupState = driveBackupState,
-                    onConnectDrive = onConnectDrive,
-                    onBackupNow = onBackupNow,
-                    onRestoreDrive = onRestoreDrive,
-                    onSetAutomaticBackup = onSetAutomaticBackup,
-                    onDisconnectDrive = onDisconnectDrive,
-                    onLocalDataChanged = onLocalDataChanged,
-                    modifier = Modifier.fillMaxSize()
-                    )
+                    ) {
+                        AppScreenContent(
+                            screen = screen,
+                            navigationState = navigationState,
+                            installmentState = installmentState,
+                            currentColorHex = primaryColorHex,
+                            onApplyColor = { selectedHex ->
+                                primaryColorHex = selectedHex
+                                themePreferences.savePrimaryColorHex(selectedHex)
+                                navigationState.navigateTo(AppScreen.SETTINGS)
+                            },
+                            appVersion = appVersion,
+                            driveBackupState = driveBackupState,
+                            onConnectDrive = onConnectDrive,
+                            onBackupNow = onBackupNow,
+                            onRestoreDrive = onRestoreDrive,
+                            onSetAutomaticBackup = onSetAutomaticBackup,
+                            onDisconnectDrive = onDisconnectDrive,
+                            onLocalDataChanged = onLocalDataChanged,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
             }
         }
