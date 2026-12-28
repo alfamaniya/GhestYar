@@ -149,16 +149,15 @@ private fun ReminderDayPicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        Box(modifier = Modifier.fillMaxWidth()) {
             Surface(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = true },
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = MaterialTheme.shapes.medium
             ) {
@@ -171,26 +170,26 @@ private fun ReminderDayPicker(
                     fontWeight = FontWeight.SemiBold
                 )
             }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.fillMaxWidth(0.72f)
-        ) {
-            (1..10).forEach { day ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            "${day.toPersianDigits()} روز",
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center
-                        )
-                    },
-                    onClick = {
-                        onDaySelected(day)
-                        expanded = false
-                    }
-                )
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                (1..10).forEach { day ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "${day.toPersianDigits()} روز",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        },
+                        onClick = {
+                            onDaySelected(day)
+                            expanded = false
+                        }
+                    )
+                }
             }
         }
     }
