@@ -52,14 +52,14 @@ class AndroidReminderScheduler(
                 if (lastAllowed.isBefore(firstAllowed)) return@installmentLoop
 
                 var nextDate = maxOf(today, firstAllowed)
-                val lastNotified = state.getString(lastNotifiedKey(installment.id), null)
+                val lastNotified = state.getString(lastNotifiedKey(installment.id, installment.dueDate), null)
                     ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
                 if (lastNotified != null && !lastNotified.isBefore(nextDate)) {
                     nextDate = lastNotified.plusDays(1)
                 }
                 if (!overdue && nextDate.isAfter(lastAllowed)) return@installmentLoop
 
-                val snoozeUntil = state.getLong(snoozeKey(installment.id), 0L)
+                val snoozeUntil = state.getLong(snoozeKey(installment.id, installment.dueDate), 0L)
                 val triggerAt = if (snoozeUntil > System.currentTimeMillis()) {
                     snoozeUntil
                 } else {
@@ -89,6 +89,9 @@ class AndroidReminderScheduler(
             .firstOrNull { it.id == installmentId && !it.isPaid }
             ?: run { rescheduleAll(); return }
 
+        val dueJalali = parseJalaliDate(installment.dueDate)
+        val dueDate = dueJalali?.let { LocalDate.ofEpochDay(epochDayOfMonthStart(it.year, it.month) + it.day - 1) }
+        val overdue = dueDate?.isBefore(LocalDate.now()) == true
         createNotificationChannel()
         val notificationId = installmentId.hashCode()
         val openIntent = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)
@@ -123,30 +126,39 @@ class AndroidReminderScheduler(
             .setStyle(android.app.Notification.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setCategory(android.app.Notification.CATEGORY_REMINDER)
-            .addAction(android.app.Notification.Action.Builder(
-                android.R.drawable.ic_lock_idle_alarm,
-                "تعویق " + settings.snoozeDays + " روزه",
-                snoozePendingIntent
-            ).build())
-            .apply { if (contentPendingIntent != null) setContentIntent(contentPendingIntent) }
+            .apply {
+                if (overdue && settings.overdueEnabled) {
+                    addAction(android.app.Notification.Action.Builder(
+                        android.R.drawable.ic_lock_idle_alarm,
+                        "تعویق " + settings.snoozeDays + " روزه",
+                        snoozePendingIntent
+                    ).build())
+                }
+                if (contentPendingIntent != null) setContentIntent(contentPendingIntent)
+            }
             .build()
 
         notificationManager.notify(notificationId, notification)
         state.edit()
-            .putString(lastNotifiedKey(installmentId), LocalDate.now().toString())
-            .remove(snoozeKey(installmentId))
+            .putString(lastNotifiedKey(installmentId, installment.dueDate), LocalDate.now().toString())
+            .remove(snoozeKey(installmentId, installment.dueDate))
             .apply()
         rescheduleAll()
     }
 
     fun snooze(installmentId: String) {
         val settings = preferences.getSettings()
-        if (!settings.enabled || settings.snoozeDays !in 1..10) return
+        if (!settings.enabled || !settings.overdueEnabled || settings.snoozeDays !in 1..10) return
+        val installment = repository.getPlans().asSequence().flatMap { repository.getInstallments(it.id).asSequence() }
+            .firstOrNull { it.id == installmentId && !it.isPaid } ?: return
+        val dueJalali = parseJalaliDate(installment.dueDate) ?: return
+        val dueDate = LocalDate.ofEpochDay(epochDayOfMonthStart(dueJalali.year, dueJalali.month) + dueJalali.day - 1)
+        if (!dueDate.isBefore(LocalDate.now())) return
         val hour = settings.reminderTime.substringBefore(':').toIntOrNull()?.coerceIn(0, 23) ?: 9
         val minute = settings.reminderTime.substringAfter(':').toIntOrNull()?.coerceIn(0, 59) ?: 0
         val until = LocalDate.now().plusDays(settings.snoozeDays.toLong())
             .atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        state.edit().putLong(snoozeKey(installmentId), until).apply()
+        state.edit().putLong(snoozeKey(installmentId, installment.dueDate), until).apply()
         scheduleAlarm(installmentId, until)
     }
 
@@ -220,8 +232,8 @@ class AndroidReminderScheduler(
         }
     }
 
-    private fun lastNotifiedKey(id: String) = "last_notified_" + id
-    private fun snoozeKey(id: String) = "snooze_until_" + id
+    private fun lastNotifiedKey(id: String, dueDate: String) = "last_notified_" + id + "_" + dueDate
+    private fun snoozeKey(id: String, dueDate: String) = "snooze_until_" + id + "_" + dueDate
 
     companion object {
         const val ACTION_REMIND = "com.alfamaniya.ghestyar.action.REMIND"
