@@ -349,3 +349,13 @@
 - Gradle قالب SemVer و مثبت بودن versionCode را اعتبارسنجی می‌کند و در مقدار نامعتبر پیکربندی را با پیام روشن متوقف می‌کند.
 - افزایش نسخه هنوز دستی است؛ روند انتشار، Tag و Release در مراحل بعدی تعریف می‌شوند.
 - Build و آزمون Gradle پس از تغییر هنوز اجرا نشده‌اند.
+
+
+## ۲۰۲۶-۱۲-۲۹ — یکسان‌سازی کلید امضای نسخه‌های آزمایشی و انتشار
+- به تصمیم مدیر پروژه، حفظ قابلیت به‌روزرسانی نصب‌های آزمایشی قدیمی با امضای قبلی لازم نیست؛ از این پس یک Keystore جدید و واحد برای هر دو نوع Build یعنی Debug و Release استفاده می‌شود.
+- در `composeApp/build.gradle.kts`، امضای Debug و Release هر دو به signing config واحد `ghestyar` متصل شدند. مسیر فایل کلید `composeApp/ghestyar-release.keystore` است.
+- Workflow دستی `.github/workflows/android-apk.yml` نیز اکنون همان Secretهای Release را دریافت می‌کند؛ در نتیجه نسخه‌های آزمایشی جدید و نسخه‌های انتشار جدید با کلید یکسان امضا می‌شوند.
+- چهار Secret قدیمی مخصوص Debug (`GHESYAR_DEBUG_KEYSTORE_BASE64`، `GHESYAR_DEBUG_STORE_PASSWORD`، `GHESYAR_DEBUG_KEY_ALIAS` و `GHESYAR_DEBUG_KEY_PASSWORD`) دیگر در Gradle یا Workflowها مصرف نمی‌شوند و پس از اطمینان از ثبت چهار Secret جدید Release قابل حذف‌اند.
+- Secretهای جدید موردنیاز برای هر دو مسیر Build عبارت‌اند از `GHESYAR_RELEASE_KEYSTORE_BASE64`، `GHESYAR_RELEASE_STORE_PASSWORD`، `GHESYAR_RELEASE_KEY_ALIAS` و `GHESYAR_RELEASE_KEY_PASSWORD`.
+- نصب‌های آزمایشی قدیمی که با کلید قبلی امضا شده‌اند، با APK جدید قابل به‌روزرسانی نیستند؛ پیش از نصب APK جدید باید برنامه قدیمی حذف شود. داده‌های محلی برنامه با حذف آن ممکن است پاک شوند؛ در صورت نیاز، پیش از حذف از داده‌ها پشتیبان بگیر.
+- **اعتبارسنجی:** تغییرات Gradle، Workflow و مستندات در GitHub ثبت شده‌اند؛ اجرای واقعی Build/Workflow و بررسی نصب هنوز انجام نشده است. مقادیر Secretها و خود Keystore در مخزن قرار نگرفته‌اند.
