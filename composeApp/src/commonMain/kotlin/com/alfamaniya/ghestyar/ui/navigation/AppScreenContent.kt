@@ -36,6 +36,7 @@ fun AppScreenContent(
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
+    onReminderSettingsChanged: () -> Unit,
     onAfterPlanSaved: () -> Unit,
     reminderPreferences: ReminderPreferences,
     onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit,
@@ -118,6 +119,7 @@ fun AppScreenContent(
         AppScreen.REMINDER_SETTINGS -> ReminderSettingsScreen(
             preferences = reminderPreferences,
             onRequestNotificationPermission = onRequestNotificationPermission,
+            onSettingsChanged = onReminderSettingsChanged,
             modifier = modifier
         )
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
