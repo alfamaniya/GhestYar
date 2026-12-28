@@ -30,6 +30,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val appDependencies = AndroidAppDependencies.create(this)
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            val reminderSettings = appDependencies.reminderPreferences.getSettings()
+            if (reminderSettings.enabled) {
+                appDependencies.reminderPreferences.saveSettings(reminderSettings.copy(enabled = false))
+            }
+        }
         drive = DriveBackupController(this, savedInstanceState)
 
         setContent {
