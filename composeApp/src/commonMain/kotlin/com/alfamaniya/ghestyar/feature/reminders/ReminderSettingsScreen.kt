@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,6 +32,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
 import com.alfamaniya.ghestyar.feature.reminders.data.ReminderSettings
 
@@ -310,10 +309,9 @@ private fun ReminderSettingsCard(
     enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    Card(
+    LiquidGlassCard(
         modifier = Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        contentPadding = 0.dp
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
