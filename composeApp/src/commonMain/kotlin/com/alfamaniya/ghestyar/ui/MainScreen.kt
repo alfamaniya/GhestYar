@@ -98,7 +98,7 @@ fun MainScreen(
                         GhestYarBottomBar(
                             onHome = { navigationState.navigateTo(AppScreen.HOME) },
                             onAdd = { navigationState.navigateTo(AppScreen.ADD) },
-                            onSettings = { coroutineScope.launch { drawerState.open() } },
+                            onManagement = { navigationState.navigateTo(AppScreen.MANAGEMENT) },
                             onCalendar = { navigationState.navigateTo(AppScreen.CALENDAR) },
                             onBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
                             selectedTab = screen.bottomTab()
