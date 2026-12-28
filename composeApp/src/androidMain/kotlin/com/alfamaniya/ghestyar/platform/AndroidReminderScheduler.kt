@@ -54,7 +54,7 @@ class AndroidReminderScheduler(
                 var nextDate = maxOf(today, firstAllowed)
                 val lastNotified = state.getString(lastNotifiedKey(installment.id, installment.dueDate), null)
                     ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                if (lastNotified != null && !lastNotified.isBefore(nextDate)) {
+                if (lastNotified != null && !lastNotified.isAfter(today) && !lastNotified.isBefore(nextDate)) {
                     nextDate = lastNotified.plusDays(1)
                 }
                 if (!overdue && nextDate.isAfter(lastAllowed)) return@installmentLoop
