@@ -57,7 +57,7 @@ fun BackupScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
             "پشتیبان‌گیری و بازیابی",
@@ -65,9 +65,9 @@ fun BackupScreen(
             fontWeight = FontWeight.Bold
         )
         if (!state.connected) {
-            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
+            LiquidGlassCard(Modifier.fillMaxWidth().heightIn(min = 190.dp), contentPadding = 0.dp) {
                 Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
+                    Modifier.fillMaxWidth().padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -84,9 +84,9 @@ fun BackupScreen(
                 }
             }
         } else {
-            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
+            LiquidGlassCard(Modifier.fillMaxWidth().heightIn(min = 132.dp), contentPadding = 0.dp) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
@@ -114,9 +114,9 @@ fun BackupScreen(
                 }
             }
 
-            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
+            LiquidGlassCard(Modifier.fillMaxWidth().heightIn(min = 220.dp), contentPadding = 0.dp) {
                 Column(
-                    Modifier.fillMaxWidth().padding(12.dp),
+                    Modifier.fillMaxWidth().padding(22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -170,9 +170,9 @@ fun BackupScreen(
                                     }
             }
 
-            LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
+            LiquidGlassCard(Modifier.fillMaxWidth().heightIn(min = 180.dp), contentPadding = 0.dp) {
                 Column(
-                    Modifier.fillMaxWidth().padding(12.dp),
+                    Modifier.fillMaxWidth().padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
