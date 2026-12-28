@@ -1,6 +1,9 @@
 package com.alfamaniya.ghestyar
 
 import android.os.Bundle
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,10 +35,19 @@ class MainActivity : ComponentActivity() {
                     onRestoreDrive = drive::restore,
                     onSetAutomaticBackup = drive::setAutomatic,
                     onDisconnectDrive = drive::disconnect,
-                    onLocalDataChanged = { DriveBackupScheduler.schedule(this) }
+                    onLocalDataChanged = { DriveBackupScheduler.schedule(this) },
+                    hasInternetConnection = { hasValidatedInternetConnection() }
                 )
             }
         }
+    }
+
+    private fun hasValidatedInternetConnection(): Boolean {
+        val manager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     override fun onResume() {
