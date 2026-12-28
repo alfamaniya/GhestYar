@@ -115,7 +115,8 @@ fun AppScreenContent(
             onDisconnect = onDisconnectDrive,
             modifier = modifier
         )
-        AppScreen.REMINDER_SETTINGS -> ReminderSettingsScreen(\n            preferences = reminderPreferences,\n            onRequestNotificationPermission = onRequestNotificationPermission,\n            modifier = modifier\n        )
+        AppScreen.REMINDER_SETTINGS -> ReminderSettingsScreen(
+            preferences = reminderPreferences,\n            onRequestNotificationPermission = onRequestNotificationPermission,\n            modifier = modifier\n        )
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
             currentColorHex = currentColorHex,
             onApplyColor = onApplyColor,
