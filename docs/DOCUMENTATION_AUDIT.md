@@ -37,7 +37,7 @@
 
 | ردیف | سند | موضوع | وضعیت | توضیح |
 |---:|---|---|---|---|
-| ۶ | [cloud-sync-firestore.md](features/cloud-sync-firestore.md) | سابقه قابلیت بازنشسته Firestore | در انتظار صحت‌سنجی | سند تاریخی/بازنشسته |
+| ۶ | [cloud-sync-firestore.md](features/cloud-sync-firestore.md) | سابقه قابلیت بازنشسته Firestore | **تاریخی / بازنشسته** | صحت ادعاهای مربوط به حذف Firebase، باقی‌ماندن ساختارهای سازگاری دیتابیس و استقلال Google Drive بررسی شد؛ آزمون‌های عملی ارتقا و دستگاه همچنان باز هستند. |
 | ۷ | [installments.md](features/installments.md) | مدیریت مجموعه‌ها و اقساط | در انتظار صحت‌سنجی | |
 | ۸ | [calendar-reminders.md](features/calendar-reminders.md) | تقویم داخلی و یادآوری‌ها | در انتظار صحت‌سنجی | |
 | ۹ | [settings-color.md](features/settings-color.md) | تنظیمات و رنگ‌بندی | در انتظار صحت‌سنجی | |
@@ -229,3 +229,19 @@
 - **نتیجه:** راهنمای ماژولار با شواهد قابل مشاهده HEAD همگام شد. وضعیت سند: **صحت‌سنجی شد**؛ این وضعیت به معنی تکمیل مراحل معماری نیست.
 - **اصلاح راهنما در commit:** `d114f3df216252658574f4f8f03b5af08e014907`.
 - **سند بعدی در صف:** `docs/features/cloud-sync-firestore.md` (سند تاریخی/بازنشسته؛ وضعیت تاریخی آن جداگانه بررسی خواهد شد).
+
+
+### مرحله ۶ — صحت‌سنجی سند تاریخی Firestore
+
+- **سند بررسی‌شده:** `docs/features/cloud-sync-firestore.md`
+- **تاریخ:** ۲۰۲۶-۱۲-۲۸
+- **شاخه:** `main`
+- **commit مبنای بررسی:** `4d1c097d4faf50a651af4e8649894524e081c7c5`
+- **SHA فایل پیش از اصلاح:** `d131ec5c27618b6f21dd96868926ce9bbc1a11a5`
+- **منابع بررسی‌شده:** `build.gradle.kts`، `composeApp/build.gradle.kts`، `shared/build.gradle.kts`، `AndroidManifest.xml`، `Plan.sq`، migrationهای `2.sqm` و `3.sqm`، `DriveBackupService.kt` و `DriveBackupWorker.kt`، درخت کامل مخزن و جست‌وجوی ارجاعات Firebase/Firestore.
+- **موارد تأییدشده:** در تنظیمات Gradle فعلی وابستگی Firebase و Google Services plugin وجود ندارد؛ فایل `google-services.json` در درخت مخزن نیست؛ جریان مستقل Google Drive از Google Play Services Auth و WorkManager استفاده می‌کند و با Firebase یکی نیست.
+- **اصلاحات:** وضعیت سند به «بازنشسته و صحت‌سنجی‌شده» روشن شد. تفاوت ورود به خود برنامه با مجوزدهی حساب Google برای Drive توضیح داده شد. روشن شد که ستون‌های metadata، جدول‌های `SyncOutbox` و `SyncTombstone` و queryهای مربوط هنوز در schema جاری باقی مانده‌اند؛ مصرف آن‌ها برای همگام‌سازی ابری در سورس اجرایی جاری مشاهده نشد. چک‌لیست قدیمی از وضعیت آزمون جاری تفکیک شد.
+- **محدودیت‌ها:** Build، آزمون migration روی دیتابیس واقعی، آزمون کامل آفلاین و آزمون انتهابه‌انتهای Drive اجرا نشدند. حفظ داده‌های نسخه‌های نصب‌شده همچنان نیازمند آزمون واقعی است.
+- **نتیجه:** سند به‌عنوان سابقه تاریخی معتبر نگهداری می‌شود و مرجع قابلیت فعال نیست. وضعیت جدول: **تاریخی / بازنشسته**.
+- **اصلاح سند در commit:** `d38102cb69ff27011d3afe77a62fb0360e6ce57f`.
+- **سند بعدی در صف:** `docs/features/installments.md`.
