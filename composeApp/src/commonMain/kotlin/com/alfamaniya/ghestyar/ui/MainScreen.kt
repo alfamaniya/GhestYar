@@ -40,7 +40,8 @@ fun MainScreen(
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
-    hasInternetConnection: () -> Boolean
+    hasInternetConnection: () -> Boolean,
+    onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit
 ) {
     val navigationState = remember {
         AppNavigationState(AppScreen.HOME)
@@ -168,6 +169,7 @@ fun MainScreen(
                             onDisconnectDrive = onDisconnectDrive,
                             onLocalDataChanged = onLocalDataChanged,
                             reminderPreferences = reminderPreferences,
+                            onRequestNotificationPermission = onRequestNotificationPermission,
                             onAfterPlanSaved = {
                                 showBackupWarning = !driveBackupState.automaticEnabled || !hasInternetConnection()
                             },
