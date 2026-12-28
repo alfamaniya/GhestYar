@@ -44,7 +44,7 @@ android {
         val appVersionName = providers.gradleProperty("ghestyar.versionName").get()
         val appVersionCode = providers.gradleProperty("ghestyar.versionCode").get().toIntOrNull()
             ?: error("ghestyar.versionCode must be a positive integer.")
-        val semanticVersionPattern = Regex("""^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$""")
+        val semanticVersionPattern = Regex("""^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$""")
         require(semanticVersionPattern.matches(appVersionName)) {
             "ghestyar.versionName must follow Semantic Versioning (MAJOR.MINOR.PATCH)."
         }
