@@ -2,9 +2,11 @@ package com.alfamaniya.ghestyar.platform
 
 import android.content.Context
 import com.alfamaniya.ghestyar.AndroidThemePreferences
+import com.alfamaniya.ghestyar.AndroidWelcomePreferences
 import com.alfamaniya.ghestyar.data.local.InstallmentLocalDataSource
 import com.alfamaniya.ghestyar.data.repository.SqlDelightInstallmentRepository
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
+import com.alfamaniya.ghestyar.feature.onboarding.data.WelcomePreferences
 import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
 
 /**
@@ -16,6 +18,7 @@ import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
 data class AndroidAppDependencies(
     val installmentRepository: InstallmentRepository,
     val themePreferences: ThemePreferences,
+    val welcomePreferences: WelcomePreferences,
     val appVersion: String
 ) {
     companion object {
@@ -31,6 +34,7 @@ data class AndroidAppDependencies(
             return AndroidAppDependencies(
                 installmentRepository = repository,
                 themePreferences = AndroidThemePreferences(appContext),
+                welcomePreferences = AndroidWelcomePreferences(appContext),
                 appVersion = version
             )
         }
