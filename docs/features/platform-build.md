@@ -309,6 +309,22 @@
 - **سند بعدی در صف:** پایان فهرست فعلی اسناد قابلیت؛ در صورت ادامه، اسناد مدیریتی/کاری باید جداگانه در دفتر تعیین تکلیف شوند.
 
 
+## ۲۰۲۶-۱۲-۲۸ — مرحله پنجم: امضای انتشار APK و AAB
+- در `composeApp/build.gradle.kts` پیکربندی مستقل امضای Release اضافه شد؛ فایل کلید مورد انتظار `composeApp/ghestyar-release.keystore` است و از Git خارج می‌ماند (الگوی `.gitignore` شامل `*.keystore` و `*.jks` است).
+- متغیرهای محیطی امضای انتشار: `GHESYAR_RELEASE_STORE_PASSWORD`، `GHESYAR_RELEASE_KEY_ALIAS` و `GHESYAR_RELEASE_KEY_PASSWORD`. برای CI، فایل keystore به‌صورت Base64 در Secret با نام `GHESYAR_RELEASE_KEYSTORE_BASE64` ذخیره می‌شود.
+- درخواست ساخت Release APK/AAB بدون keystore و هر سه متغیر امضا با پیام روشن متوقف می‌شود؛ تنظیمات امضای Debug مستقل باقی می‌مانند.
+- خطای escape در Regex نسخه‌بندی SemVer اصلاح شد تا رقم‌ها و جداکننده‌های نسخه به‌درستی اعتبارسنجی شوند.
+- Workflow `.github/workflows/android-release.yml` اکنون پس از Tag معتبر، keystore را از Secret بازیابی می‌کند، تست‌های مشترک را اجرا می‌کند، APK و AAB نوع Release را می‌سازد، امضا و alignment APK و امضای AAB را بررسی می‌کند و سپس هر دو فایل به‌همراه `SHA256SUMS.txt` را در GitHub Draft Release بارگذاری می‌کند.
+- برای فعال‌سازی امضای انتشار، مالک مخزن باید کلید Release را به‌صورت محلی و امن بسازد و چهار Secret بالا را در تنظیمات GitHub مخزن ثبت کند. هیچ کلید خصوصی یا مقدار محرمانه‌ای در مخزن قرار نمی‌گیرد.
+- **ساخت کلید (روی سیستم امن مدیر انتشار):**
+  `keytool -genkeypair -v -keystore composeApp/ghestyar-release.keystore -alias ghestyar-release -keyalg RSA -keysize 4096 -validity 10000`
+  رمزها را در prompt ابزار وارد کن؛ آن‌ها را در command line، فایل مخزن یا پیام گفتگو ننویس. از فایل keystore و رمزهایش چند نسخه پشتیبان رمزگذاری‌شده و آفلاین نگه‌داری کن؛ از دست رفتن کلید ممکن است امکان به‌روزرسانی نصب‌های امضاشده با آن را از بین ببرد.
+- **ساخت مقدار Secret در Linux:** `base64 -w 0 composeApp/ghestyar-release.keystore`
+  **در macOS:** `base64 < composeApp/ghestyar-release.keystore | tr -d '\\n'`
+  خروجی را مستقیماً در Secret `GHESYAR_RELEASE_KEYSTORE_BASE64` قرار بده. در GitHub مسیر Settings → Secrets and variables → Actions → New repository secret را باز کن و سه Secret رمز/alias را نیز با همان نام‌های بالا اضافه کن.
+- پس از ثبت Secretها، Tag منطبق با `ghestyar.versionName` را push کن؛ Workflow به‌صورت خودکار Draft Release دارای APK، AAB و checksum می‌سازد. انتشار عمومی همچنان نیازمند بازبینی دستی Draft است.
+- **محدودیت اعتبارسنجی:** این مرحله فقط کد و Workflow را آماده می‌کند. چون keystore و Secrets باید توسط مالک مخزن ساخته/ثبت شوند، اجرای Build امضاشده و آزمون نهایی تا زمان ثبت آن‌ها ممکن نیست؛ موفقیت Build یا امضای واقعی هنوز ادعا نمی‌شود.
+
 ## ۲۰۲۶-۱۲-۲۸ — مرحله چهارم: Git Tag و GitHub Releases
 - قرارداد نام‌گذاری Tag نسخه‌ها به‌شکل `vMAJOR.MINOR.PATCH` و برای پیش‌انتشار به‌شکل `vMAJOR.MINOR.PATCH-beta.1` یا شناسه معتبر SemVer تعیین شد؛ بخش `v` فقط پیشوند Tag است و در `versionName` قرار نمی‌گیرد.
 - Workflow جدید `.github/workflows/android-release.yml` با رویداد push روی Tagهای `v*` اضافه شد.
