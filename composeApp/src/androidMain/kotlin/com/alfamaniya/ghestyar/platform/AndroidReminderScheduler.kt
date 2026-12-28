@@ -56,7 +56,7 @@ class AndroidReminderScheduler(
 
                 val firstAllowed = if (overdue) today else due.minusDays(settings.daysBeforeDue.toLong())
                 val lastAllowed = if (overdue || settings.onDueDate) due else due.minusDays(1)
-                if (lastAllowed.isBefore(firstAllowed)) return@installmentLoop
+                if (!overdue && lastAllowed.isBefore(firstAllowed)) return@installmentLoop
 
                 var nextDate = maxOf(today, firstAllowed)
                 val lastNotified = state.getString(lastNotifiedKey(installment.id, installment.dueDate), null)
