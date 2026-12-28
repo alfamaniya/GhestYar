@@ -125,11 +125,22 @@ fun BackupScreen(
                         fontWeight = FontWeight.SemiBold,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
+                    val backupStatus = when {
+                        state.busy -> "در حال انجام پشتیبان‌گیری…"
+                        state.error != null -> "آخرین عملیات ناموفق بوده است"
+                        state.lastBackupLabel != null -> "آخرین پشتیبان موفق: ${state.lastBackupLabel}"
+                        else -> "هنوز نسخه پشتیبان موفقی ثبت نشده است"
+                    }
                     Text(
-                        state.lastBackupLabel?.let { "آخرین پشتیبان موفق: $it" }
-                            ?: "هنوز نسخه پشتیبان موفقی ثبت نشده است.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        backupStatus,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = when {
+                            state.error != null -> MaterialTheme.colorScheme.error
+                            state.lastBackupLabel != null -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                     Row(
