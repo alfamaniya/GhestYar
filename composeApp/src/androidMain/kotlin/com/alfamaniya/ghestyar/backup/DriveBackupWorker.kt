@@ -1,5 +1,6 @@
 package com.alfamaniya.ghestyar.backup
 
+import android.accounts.Account
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -17,9 +18,18 @@ class DriveBackupWorker(context: Context, parameters: WorkerParameters) : Worker
     override fun doWork(): Result {
         val status = BackupStatus(applicationContext)
         if (!status.connected || !status.automatic) return Result.success()
+        val accountName = status.googleAccountName?.takeIf { it.isNotBlank() }
+            ?: run {
+                status.error = "حساب Google برای پشتیبان‌گیری خودکار مشخص نیست؛ دوباره متصل شوید."
+                status.connected = false
+                status.automatic = false
+                return Result.failure()
+            }
         return try {
             val authorization = Tasks.await(
-                Identity.getAuthorizationClient(applicationContext).authorize(driveAuthorizationRequest())
+                Identity.getAuthorizationClient(applicationContext).authorize(
+                    driveAuthorizationRequest(Account(accountName, "com.google"))
+                )
             )
             val token = authorization.accessToken
             if (authorization.hasResolution() || token == null) {
