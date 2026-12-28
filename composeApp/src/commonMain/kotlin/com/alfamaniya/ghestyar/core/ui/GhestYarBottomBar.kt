@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.sp
 fun GhestYarBottomBar(
     onHome: () -> Unit,
     onAdd: () -> Unit,
-    onSettings: () -> Unit,
+    onManagement: () -> Unit,
     onCalendar: () -> Unit,
     onBackup: () -> Unit,
     selectedTab: String
@@ -54,7 +54,7 @@ fun GhestYarBottomBar(
                 color = if (selectedTab == "add") colors.primary else colors.onSurface, maxLines = 1)
         }
         BottomItem("☁", "پشتیبان", Modifier.weight(1f), selected = selectedTab == "backup", onClick = onBackup)
-        BottomItem("▤", "مدیریت اقساط", Modifier.weight(1f), selected = selectedTab == "settings", onClick = onSettings)
+        BottomItem("▤", "مدیریت اقساط", Modifier.weight(1f), selected = selectedTab == "management", onClick = onManagement)
     }
 }
 
@@ -73,10 +73,7 @@ private fun BottomItem(
         .then(if (selected) Modifier.background(colors.primaryContainer.copy(alpha = 0.72f)) else Modifier)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .padding(vertical = 5.dp)
-    Column(
-        modifier = itemModifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    Column(modifier = itemModifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(icon, fontSize = 23.sp, color = contentColor, fontWeight = FontWeight.Bold)
         Text(label, fontSize = 10.sp, color = contentColor,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold, maxLines = 1)
