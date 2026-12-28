@@ -2,7 +2,7 @@ package com.alfamaniya.ghestyar.ui.navigation
 
 /** Top-level destinations and their presentation metadata. */
 enum class AppScreen {
-    HOME, PLANS, ADD, ROWS, EDIT, ABOUT, CONTACT, SETTINGS, COLOR_SETTINGS, CALENDAR, ALL_INSTALLMENTS, BACKUP, ARCHIVED_INSTALLMENTS;
+    HOME, PLANS, ADD, ROWS, EDIT, ABOUT, CONTACT, SETTINGS, REMINDER_SETTINGS, COLOR_SETTINGS, CALENDAR, ALL_INSTALLMENTS, BACKUP, ARCHIVED_INSTALLMENTS;
 
     fun title(planTitle: String?): String = when (this) {
         HOME -> "قسط‌یار"
@@ -13,6 +13,7 @@ enum class AppScreen {
         ABOUT -> "درباره برنامه"
         CONTACT -> "ارتباط با توسعه‌دهنده"
         SETTINGS -> "تنظیمات"
+        REMINDER_SETTINGS -> "تنظیمات یادآور اقساط"
         COLOR_SETTINGS -> "رنگ‌بندی رابط کاربری"
         CALENDAR -> "تقویم اقساط"
         ALL_INSTALLMENTS -> "مشاهده اقساط"
@@ -24,13 +25,13 @@ enum class AppScreen {
         HOME, PLANS, ROWS, EDIT, ABOUT, CONTACT, ALL_INSTALLMENTS, ARCHIVED_INSTALLMENTS -> "home"
         ADD -> "add"
         CALENDAR -> "calendar"
-        SETTINGS, COLOR_SETTINGS -> "settings"
+        SETTINGS, REMINDER_SETTINGS, COLOR_SETTINGS -> "settings"
         BACKUP -> "backup"
     }
 
     fun backTarget(): AppScreen = when (this) {
         ROWS -> PLANS
-        COLOR_SETTINGS, ARCHIVED_INSTALLMENTS -> SETTINGS
+        COLOR_SETTINGS, REMINDER_SETTINGS, ARCHIVED_INSTALLMENTS -> SETTINGS
         CALENDAR, SETTINGS, ABOUT, CONTACT -> HOME
         BACKUP -> SETTINGS
         else -> HOME
