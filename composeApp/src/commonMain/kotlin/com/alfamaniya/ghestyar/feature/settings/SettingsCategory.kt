@@ -32,8 +32,8 @@ object SettingsCategories {
             icon = "🔔",
             title = "یادآوری‌ها و اعلان‌ها",
             description = "وضعیت اعلان‌ها و تنظیمات یادآوری اقساط",
-            status = "به‌زودی",
-            enabled = false
+            status = "تنظیمات فعال",
+            enabled = true
         ),
         SettingsCategory(
             id = "backup",
