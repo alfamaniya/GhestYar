@@ -10,8 +10,12 @@ import androidx.compose.ui.unit.dp
 /** Drawer content is isolated from the app's navigation state. */
 @Composable
 fun GhestYarNavigationDrawerContent(
-    onReportsClick: () -> Unit,
+    onBackupClick: () -> Unit,
+    onReminderSettingsClick: () -> Unit,
+    onArchivedInstallmentsClick: () -> Unit,
+    onAppearanceClick: () -> Unit,
     onAboutClick: () -> Unit,
+    onReportsClick: () -> Unit,
     onContactClick: () -> Unit
 ) {
     ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
@@ -22,6 +26,54 @@ fun GhestYarNavigationDrawerContent(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
+
+        NavigationDrawerItem(
+            icon = { Text("☁") },
+            label = { Text("پشتیبان‌گیری و بازیابی") },
+            selected = false,
+            onClick = onBackupClick,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            icon = { Text("🔔") },
+            label = { Text("یادآوری‌ها و اعلان‌ها") },
+            selected = false,
+            onClick = onReminderSettingsClick,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            icon = { Text("📦") },
+            label = { Text("اقساط بایگانی‌شده") },
+            selected = false,
+            onClick = onArchivedInstallmentsClick,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            icon = { Text("🎨") },
+            label = { Text("ظاهر و شخصی‌سازی") },
+            selected = false,
+            onClick = onAppearanceClick,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            icon = { Text("🌐") },
+            label = { Text("زبان و واحد پول") },
+            selected = false,
+            enabled = false,
+            onClick = {},
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            icon = { Text("🗂️") },
+            label = { Text("مدیریت اطلاعات") },
+            selected = false,
+            enabled = false,
+            onClick = {},
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
         NavigationDrawerItem(
             icon = { Text("▤") },
             label = { Text("گزارش‌ها") },
