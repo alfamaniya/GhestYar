@@ -68,12 +68,6 @@ android {
         it.contains("assemble", ignoreCase = true) ||
             it.contains("bundle", ignoreCase = true)
     }
-    val requestsReleaseArtifact = requestedTasks.any {
-        (it.contains("assemble", ignoreCase = true) ||
-            it.contains("bundle", ignoreCase = true)) &&
-            it.contains("release", ignoreCase = true)
-    }
-
     if (!hasProjectSigning && requestsApkOrBundle) {
         error(
             "Project signing is required to build an APK/AAB. Configure " +
