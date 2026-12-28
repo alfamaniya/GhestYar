@@ -82,8 +82,12 @@ fun MainScreen(
                 drawerState = drawerState,
                 drawerContent = {
                     GhestYarNavigationDrawerContent(
-                        onReportsClick = { coroutineScope.launch { drawerState.close() } },
+                        onBackupClick = { navigationState.navigateTo(AppScreen.BACKUP); coroutineScope.launch { drawerState.close() } },
+                        onReminderSettingsClick = { navigationState.navigateTo(AppScreen.REMINDER_SETTINGS); coroutineScope.launch { drawerState.close() } },
+                        onArchivedInstallmentsClick = { navigationState.navigateTo(AppScreen.ARCHIVED_INSTALLMENTS); coroutineScope.launch { drawerState.close() } },
+                        onAppearanceClick = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS); coroutineScope.launch { drawerState.close() } },
                         onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } },
+                        onReportsClick = { coroutineScope.launch { drawerState.close() } },
                         onContactClick = { navigationState.navigateTo(AppScreen.CONTACT); coroutineScope.launch { drawerState.close() } }
                     )
                 }
@@ -94,7 +98,7 @@ fun MainScreen(
                         GhestYarBottomBar(
                             onHome = { navigationState.navigateTo(AppScreen.HOME) },
                             onAdd = { navigationState.navigateTo(AppScreen.ADD) },
-                            onSettings = { navigationState.navigateTo(AppScreen.SETTINGS) },
+                            onSettings = { coroutineScope.launch { drawerState.open() } },
                             onCalendar = { navigationState.navigateTo(AppScreen.CALENDAR) },
                             onBackup = { navigationState.navigateTo(AppScreen.BACKUP) },
                             selectedTab = screen.bottomTab()
