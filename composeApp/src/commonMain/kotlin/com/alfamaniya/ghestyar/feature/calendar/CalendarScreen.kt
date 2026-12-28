@@ -77,9 +77,10 @@ fun CalendarScreen(
     val monthLength = jalaliMonthLength(year, month)
     val selectedDate = formatJalaliDate(year, month, selectedDay)
     val selectedInstallments = installments.filter { normalizeJalaliDate(it.dueDate) == selectedDate }
-    val monthPrefix = "${year}/${month.toString().padStart(2, '0')}/"
-    val monthInstallments = installments.filter { normalizeJalaliDate(it.dueDate).startsWith(monthPrefix) }
-        .sortedWith(compareBy<InstallmentItem> { normalizeJalaliDate(it.dueDate) }.thenBy { it.sequenceNumber })
+    val monthInstallments = installments.filter { item ->
+        val parts = normalizeJalaliDate(item.dueDate).split("/")
+        parts.size == 3 && parts[0].toIntOrNull() == year && parts[1].toIntOrNull() == month
+    }.sortedWith(compareBy<InstallmentItem> { normalizeJalaliDate(it.dueDate) }.thenBy { it.sequenceNumber })
     val planById = remember(plans) { plans.associateBy { it.id } }
 
     Column(
@@ -214,7 +215,10 @@ fun CalendarScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 items(selectedInstallments, key = { it.id }) { item ->
                     val plan = planById[item.planId]
                     val isArchived = plan?.isArchived == true
