@@ -2,7 +2,6 @@ package com.alfamaniya.ghestyar.backup
 
 import android.accounts.Account
 import android.accounts.AccountManager
-import android.content.Intent
 import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -58,6 +57,7 @@ class DriveBackupController(
             return@registerForActivityResult
         }
         selectedAccountName = accountName
+        busy = false
         if (action == Action.DISCONNECT) revokeAccess(accountName)
         else authorizeWithAccount(action, Account(accountName, GOOGLE_ACCOUNT_TYPE))
     }
@@ -211,13 +211,13 @@ class DriveBackupController(
         val accountName = status.googleAccountName
         if (accountName.isNullOrBlank()) {
             busy = false
-            if (action == Action.DISCONNECT) chooseAccount(action) else fail("ابتدا حساب Google را انتخاب و متصل کنید.")
+            chooseAccount(action)
             return
         }
         client.authorize(driveAuthorizationRequest(Account(accountName, GOOGLE_ACCOUNT_TYPE)))
             .addOnSuccessListener { authorization ->
                 if (!authorization.hasResolution()) {
-                    run(action, authorization)
+                    run(action, authorization, accountName)
                     return@addOnSuccessListener
                 }
                 try {
