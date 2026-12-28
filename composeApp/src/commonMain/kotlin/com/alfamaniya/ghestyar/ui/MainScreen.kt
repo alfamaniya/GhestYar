@@ -18,6 +18,7 @@ import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.onboarding.WelcomeScreen
 import com.alfamaniya.ghestyar.feature.onboarding.data.WelcomePreferences
 import com.alfamaniya.ghestyar.feature.settings.data.ThemePreferences
+import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
 import com.alfamaniya.ghestyar.ui.state.InstallmentManagementState
 import com.alfamaniya.ghestyar.ui.navigation.AppScreen
 import com.alfamaniya.ghestyar.ui.navigation.AppNavigationState
@@ -30,6 +31,7 @@ fun MainScreen(
     repository: InstallmentRepository,
     themePreferences: ThemePreferences,
     welcomePreferences: WelcomePreferences,
+    reminderPreferences: ReminderPreferences,
     appVersion: String,
     driveBackupState: DriveBackupUiState,
     onConnectDrive: () -> Unit,
@@ -165,6 +167,7 @@ fun MainScreen(
                             onSetAutomaticBackup = onSetAutomaticBackup,
                             onDisconnectDrive = onDisconnectDrive,
                             onLocalDataChanged = onLocalDataChanged,
+                            reminderPreferences = reminderPreferences,
                             onAfterPlanSaved = {
                                 showBackupWarning = !driveBackupState.automaticEnabled || !hasInternetConnection()
                             },
