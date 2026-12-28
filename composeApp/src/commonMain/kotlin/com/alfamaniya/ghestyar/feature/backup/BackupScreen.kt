@@ -88,12 +88,21 @@ fun BackupScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("پشتیبان‌گیری خودکار", fontWeight = FontWeight.SemiBold)
+                    Column(
+                        Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            "پشتیبان‌گیری خودکار",
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
                         Text(
                             "پس از تغییر اطلاعات برنامه",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     }
                     Switch(
@@ -107,14 +116,20 @@ fun BackupScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(
                     Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("پشتیبان‌گیری و بازیابی", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "پشتیبان‌گیری و بازیابی",
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                     Text(
                         state.lastBackupLabel?.let { "آخرین پشتیبان موفق: $it" }
                             ?: "هنوز نسخه پشتیبان موفقی ثبت نشده است.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -151,9 +166,14 @@ fun BackupScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(
                     Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("حساب Google متصل است", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "حساب Google متصل است",
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                     Text(
                         state.googleAccountName ?: "حساب متصل‌شده شناسایی نشد",
                         modifier = Modifier.fillMaxWidth(),
