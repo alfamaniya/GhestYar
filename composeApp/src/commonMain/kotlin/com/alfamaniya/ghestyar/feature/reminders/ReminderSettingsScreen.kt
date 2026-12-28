@@ -131,10 +131,7 @@ fun ReminderSettingsScreen(
             }
         }
 
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = MaterialTheme.shapes.large
-        ) {
+        LiquidGlassCard(contentPadding = 0.dp) {
             Text(
                 "یادآوری‌ها با اعلان محلی قسط‌یار زمان‌بندی می‌شوند. به‌دلیل محدودیت‌های مصرف باتری و اجرای پس‌زمینه در Android، زمان نمایش اعلان ممکن است کمی جابه‌جا شود.",
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
