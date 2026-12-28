@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -20,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 
 /** Contact destinations stay disabled until verified usernames, channel links and email are supplied. */
 @Composable
@@ -35,8 +34,7 @@ fun ContactDeveloperScreen(modifier: Modifier = Modifier) {
         Text("پیشنهاد، انتقاد یا مشکلی داری؟ خوشحال می‌شوم ازت بشنوم.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
 
-        Card(modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))) {
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("راه‌های ارتباطی", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -49,8 +47,7 @@ fun ContactDeveloperScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))) {
+        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("دریافت آخرین نسخه قسط‌یار", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
