@@ -11,10 +11,12 @@
 ## [Unreleased]
 
 ### Added
-- 
+- آماده‌سازی ساخت APK و AAB امضاشده Android و بارگذاری آن‌ها در GitHub Draft Release به‌همراه checksum.
+
 
 ### Changed
-- 
+- تفکیک تنظیمات امضای Release از Debug و اصلاح الگوی اعتبارسنجی Semantic Versioning در Gradle.
+
 
 ### Deprecated
 - 
