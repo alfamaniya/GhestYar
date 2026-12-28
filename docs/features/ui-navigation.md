@@ -284,3 +284,8 @@
 - فایل‌های اصلی: `core/ui/LiquidGlassComponents.kt` (کامپوننت مرجع موجود)، `feature/home/HomeScreen.kt`، `feature/settings/SettingsCategoryCard.kt`، `feature/backup/BackupScreen.kt`، `feature/reminders/ReminderSettingsScreen.kt`، `feature/calendar/CalendarScreen.kt`، `feature/settings/color/ColorSettingsScreen.kt`، `feature/installments/AllInstallmentsScreen.kt`، `ui/screen/InstallmentManagementPages.kt`، `ui/screen/ArchivedInstallmentsScreen.kt`، `ui/feature/about/*`، `ui/feature/contact/ContactDeveloperScreen.kt` و `feature/onboarding/WelcomeScreen.kt`.
 - این تغییر ظاهر باکس‌ها را یکپارچه می‌کند و منطق داده، ناوبری و عملکرد کنترل‌ها را تغییر نمی‌دهد.
 - Build، آزمون خودکار و بررسی بصری روی دستگاه هنوز اجرا/تأیید نشده‌اند.
+
+## ۲۰۲۶-۱۲-۲۸ — اصلاح importهای مفقود پس از یکپارچه‌سازی باکس‌ها
+- پس از گزارش Build ناموفق، import `Card` در پنجره مدیریت حساب Google و `RoundedCornerShape` در سلول‌های تقویم بازگردانده شد؛ این دو مورد کنترل/جزء داخلی هستند و جایگزینی آن‌ها با کارت شیشه‌ای مشترک مدنظر نبود.
+- اصلاحات در commitهای `45247dfc5af5e237dec2b53ef504ddb82cf92a09` و `c4b00fecc86d2f211bffada311254176dc1ff904` ثبت شدند.
+- Build مجدد هنوز اجرا نشده است؛ بنابراین موفقیت کامپایل در انتظار اجرای مجدد CI است.
