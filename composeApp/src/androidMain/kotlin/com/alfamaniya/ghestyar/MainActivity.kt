@@ -21,6 +21,7 @@ import com.alfamaniya.ghestyar.ui.MainScreen
 
 class MainActivity : ComponentActivity() {
     private lateinit var drive: DriveBackupController
+    private lateinit var reminderScheduler: AndroidReminderScheduler
     private var notificationPermissionCallback: ((Boolean) -> Unit)? = null
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -41,7 +42,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         drive = DriveBackupController(this, savedInstanceState)
-        val reminderScheduler = AndroidReminderScheduler(
+        reminderScheduler = AndroidReminderScheduler(
             this, appDependencies.installmentRepository, appDependencies.reminderPreferences
         )
         reminderScheduler.rescheduleAll()
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         drive.refresh()
+        if (::reminderScheduler.isInitialized) reminderScheduler.rescheduleAll()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
