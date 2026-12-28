@@ -21,12 +21,11 @@ import com.alfamaniya.ghestyar.ui.MainScreen
 class MainActivity : ComponentActivity() {
     private lateinit var drive: DriveBackupController
     private var notificationPermissionCallback: ((Boolean) -> Unit)? = null
-    private val notificationPermissionLauncher by lazy {
+    private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             notificationPermissionCallback?.invoke(granted)
             notificationPermissionCallback = null
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
