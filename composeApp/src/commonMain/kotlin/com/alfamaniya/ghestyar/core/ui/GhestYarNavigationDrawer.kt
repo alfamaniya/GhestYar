@@ -34,6 +34,7 @@ fun GhestYarNavigationDrawerContent(
             icon = { Text("☁") },
             label = { Text("پشتیبان‌گیری و بازیابی") },
             selected = currentScreen == AppScreen.BACKUP,
+            colors = drawerItemColors(),
             onClick = onBackupClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -41,6 +42,7 @@ fun GhestYarNavigationDrawerContent(
             icon = { Text("🔔") },
             label = { Text("یادآوری‌ها و اعلان‌ها") },
             selected = currentScreen == AppScreen.REMINDER_SETTINGS,
+            colors = drawerItemColors(),
             onClick = onReminderSettingsClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -48,6 +50,7 @@ fun GhestYarNavigationDrawerContent(
             icon = { Text("📦") },
             label = { Text("اقساط بایگانی‌شده") },
             selected = currentScreen == AppScreen.ARCHIVED_INSTALLMENTS,
+            colors = drawerItemColors(),
             onClick = onArchivedInstallmentsClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -55,6 +58,7 @@ fun GhestYarNavigationDrawerContent(
             icon = { Text("🎨") },
             label = { Text("ظاهر و شخصی‌سازی") },
             selected = currentScreen == AppScreen.COLOR_SETTINGS,
+            colors = drawerItemColors(),
             onClick = onAppearanceClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -74,6 +78,7 @@ fun GhestYarNavigationDrawerContent(
             icon = { Text("✉", style = MaterialTheme.typography.titleMedium) },
             label = { Text("ارتباط با توسعه‌دهنده") },
             selected = currentScreen == AppScreen.CONTACT,
+            colors = drawerItemColors(),
             onClick = onContactClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -81,11 +86,19 @@ fun GhestYarNavigationDrawerContent(
             icon = { Text("ⓘ", style = MaterialTheme.typography.titleMedium) },
             label = { Text("درباره برنامه") },
             selected = currentScreen == AppScreen.ABOUT,
+            colors = drawerItemColors(),
             onClick = onAboutClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
     }
 }
+
+@Composable
+private fun drawerItemColors() = NavigationDrawerItemDefaults.colors(
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
+    selectedTextColor = MaterialTheme.colorScheme.onPrimary,
+    selectedIconColor = MaterialTheme.colorScheme.onPrimary
+)
 
 @Composable
 private fun DisabledDrawerItem(
