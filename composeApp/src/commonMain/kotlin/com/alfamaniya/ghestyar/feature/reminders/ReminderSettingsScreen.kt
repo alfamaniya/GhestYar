@@ -137,7 +137,7 @@ fun ReminderSettingsScreen(
             shape = MaterialTheme.shapes.large
         ) {
             Text(
-                "تنظیمات این صفحه روی گوشی ذخیره می‌شوند. موتور ارسال اعلان‌های محلی هنوز جداگانه باید پیاده‌سازی و آزمایش شود؛ بنابراین فعلاً تغییر این گزینه‌ها به‌تنهایی اعلان واقعی زمان‌بندی نمی‌کند.",
+                "یادآوری‌ها با اعلان محلی قسط‌یار زمان‌بندی می‌شوند. به‌دلیل محدودیت‌های مصرف باتری و اجرای پس‌زمینه در Android، زمان نمایش اعلان ممکن است کمی جابه‌جا شود.",
                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodySmall,
