@@ -359,3 +359,11 @@
 - Secretهای جدید موردنیاز برای هر دو مسیر Build عبارت‌اند از `GHESYAR_RELEASE_KEYSTORE_BASE64`، `GHESYAR_RELEASE_STORE_PASSWORD`، `GHESYAR_RELEASE_KEY_ALIAS` و `GHESYAR_RELEASE_KEY_PASSWORD`.
 - نصب‌های آزمایشی قدیمی که با کلید قبلی امضا شده‌اند، با APK جدید قابل به‌روزرسانی نیستند؛ پیش از نصب APK جدید باید برنامه قدیمی حذف شود. داده‌های محلی برنامه با حذف آن ممکن است پاک شوند؛ در صورت نیاز، پیش از حذف از داده‌ها پشتیبان بگیر.
 - **اعتبارسنجی:** تغییرات Gradle، Workflow و مستندات در GitHub ثبت شده‌اند؛ اجرای واقعی Build/Workflow و بررسی نصب هنوز انجام نشده است. مقادیر Secretها و خود Keystore در مخزن قرار نگرفته‌اند.
+
+
+## ۲۰۲۶-۱۲-۲۹ — آماده‌سازی نخستین Build نسخه Release
+- پس از موفقیت نصب نسخه آزمایشی و آزمون عملی اتصال، بازیابی و پشتیبان‌گیری Google Drive، آماده‌سازی نخستین Build امضاشده Release آغاز شد.
+- مقدار `ghestyar.versionName` برای نسخه پایه روی `0.1.0` باقی ماند و `ghestyar.versionCode` از `1` به `2` افزایش یافت تا APK نسخه Release بتواند روی نسخه آزمایشی فعلی با همان Keystore نصب به‌روزرسانی شود؛ Android نصب APK با versionCode مساوی را به‌عنوان به‌روزرسانی عادی نمی‌پذیرد.
+- Commit تغییر نسخه: `5d15aa0da00056e5dba713c641d18676e020f2fc`.
+- Tag و GitHub Release هنوز ایجاد نشده‌اند. Workflow انتشار فقط با push یک Tag منطبق با `ghestyar.versionName` اجرا می‌شود؛ بنابراین Build امضاشده Release، بررسی APK/AAB و ایجاد Draft Release تا اجرای آن Workflow تأییدشده محسوب نمی‌شوند.
+- Keystore و چهار Secret انتشار قبلاً برای Build آزمایشی استفاده شده‌اند؛ هیچ مقدار محرمانه‌ای در مخزن ثبت نشده است.
