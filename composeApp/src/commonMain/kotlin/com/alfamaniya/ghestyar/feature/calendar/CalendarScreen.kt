@@ -77,7 +77,6 @@ fun CalendarScreen(
     val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
     val monthLength = jalaliMonthLength(year, month)
     val selectedDate = formatJalaliDate(year, month, selectedDay)
-    val selectedInstallments = installments.filter { normalizeJalaliDate(it.dueDate) == selectedDate }
     val monthInstallments = installments.filter { item ->
         val parts = normalizeJalaliDate(item.dueDate).split("/")
         parts.size == 3 && parts[0].toIntOrNull() == year && parts[1].toIntOrNull() == month
