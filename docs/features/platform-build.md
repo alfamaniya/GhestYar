@@ -25,7 +25,16 @@
 ### نسخه‌ها و تنظیمات ساخت
 - نسخه‌های پلاگین در `build.gradle.kts`: Kotlin و Compose Compiler Plugin برابر ۲.۱.۲۱، Android Gradle Plugin برابر ۸.۱۰.۱، Compose Multiplatform برابر ۱.۸.۲ و SQLDelight برابر ۲.۰.۲.
 - Workflow نسخه Gradle برابر ۸.۱۴.۳ و JDK برابر ۱۷ را نصب می‌کند.
-- تنظیمات Android در `composeApp/build.gradle.kts`: namespace و applicationId برابر `com.alfamaniya.ghestyar`، compileSdk=35، targetSdk=35، minSdk=24، versionCode=1 و versionName=`0.1.0`.
+- تنظیمات Android در `composeApp/build.gradle.kts`: namespace و applicationId برابر `com.alfamaniya.ghestyar`، compileSdk=35، targetSdk=35، minSdk=24؛ مقادیر نسخه از `gradle.properties` خوانده می‌شوند: `ghestyar.versionName=0.1.0` و `ghestyar.versionCode=1`.
+- `versionName` با الگوی Semantic Versioning اعتبارسنجی می‌شود (سه بخش عددی اجباری و پسوندهای معتبر prerelease/build metadata اختیاری‌اند). `versionCode` باید عدد صحیح مثبت باشد. این دو مقدار در یک محل مرکزی نگهداری می‌شوند و Gradle در صورت مقدار نامعتبر، پیکربندی را متوقف می‌کند.
+
+### استاندارد نسخه‌بندی برنامه — مرحله دوم
+- قالب نسخه محصول: `MAJOR.MINOR.PATCH` مطابق Semantic Versioning 2.0.0.
+- افزایش MAJOR برای تغییر ناسازگار، MINOR برای قابلیت جدید سازگار و PATCH برای اصلاح سازگار/رفع باگ است.
+- نسخه‌های پیش‌انتشار می‌توانند پسوندی مانند `-alpha.1`، `-beta.1` یا `-rc.1` داشته باشند؛ metadata ساخت با `+...` قابل درج است.
+- `versionCode` شناسه عددی مستقل Android است؛ در هر انتشار قابل نصب جدید باید از مقدار انتشار قبلی بزرگ‌تر باشد و هرگز تکرار یا کاهش نیابد. مقدار فعلی خط مبنا ۱ است.
+- در این مرحله فقط منبع مرکزی و اعتبارسنجی Gradle اضافه شده است؛ افزایش خودکار، Git Tag، Release، امضای انتشار و اعلان درون‌برنامه‌ای در مراحل بعدی بررسی می‌شوند.
+
 - تنظیمات Java source/target برابر ۱۷ و core library desugaring فعال است.
 - در مخزن فایل Gradle Wrapper (`gradlew` و `gradle/wrapper/gradle-wrapper.properties`) مشاهده نشد؛ Workflow از Gradle نصب‌شده با `gradle/actions/setup-gradle@v6` استفاده می‌کند. بنابراین دستور محلی مبتنی بر `./gradlew` در وضعیت فعلی قابل استناد نیست.
 
@@ -298,3 +307,10 @@
 - **نتیجه:** سند با ساختار و پیکربندی جاری مخزن همگام شد؛ وضعیت صحت‌سنجی به معنی Build موفق یا تأیید دستگاه نیست.
 - **Commit اصلاح سند قابلیت:** در ادامه ثبت می‌شود.
 - **سند بعدی در صف:** پایان فهرست فعلی اسناد قابلیت؛ در صورت ادامه، اسناد مدیریتی/کاری باید جداگانه در دفتر تعیین تکلیف شوند.
+
+
+## ۲۰۲۶-۱۲-۲۸ — مرحله دوم نسخه‌بندی Semantic Versioning
+- مقادیر نسخه از بلوک `defaultConfig` به کلیدهای مرکزی `ghestyar.versionName` و `ghestyar.versionCode` در `gradle.properties` منتقل شدند؛ مقادیر خط مبنا بدون تغییر `0.1.0` و `1` هستند.
+- Gradle قالب SemVer و مثبت بودن versionCode را اعتبارسنجی می‌کند و در مقدار نامعتبر پیکربندی را با پیام روشن متوقف می‌کند.
+- افزایش نسخه هنوز دستی است؛ روند انتشار، Tag و Release در مراحل بعدی تعریف می‌شوند.
+- Build و آزمون Gradle پس از تغییر هنوز اجرا نشده‌اند.
