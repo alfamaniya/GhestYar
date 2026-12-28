@@ -11,7 +11,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun GhestYarNavigationDrawerContent(
     onReportsClick: () -> Unit,
-    onAboutClick: () -> Unit
+    onAboutClick: () -> Unit,
+    onContactClick: () -> Unit
 ) {
     ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
         Spacer(Modifier.height(28.dp))
@@ -26,6 +27,13 @@ fun GhestYarNavigationDrawerContent(
             label = { Text("گزارش‌ها") },
             selected = false,
             onClick = onReportsClick,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            icon = { Text("✉", style = MaterialTheme.typography.titleMedium) },
+            label = { Text("ارتباط با توسعه‌دهنده") },
+            selected = false,
+            onClick = onContactClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
         NavigationDrawerItem(
