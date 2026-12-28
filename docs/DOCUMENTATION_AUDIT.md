@@ -47,7 +47,7 @@
 | ۱۳ | [ui-navigation.md](features/ui-navigation.md) | رابط کاربری و ناوبری | **صحت‌سنجی شد** | نوار پنج‌جایگاهی و مقصدهای جاری تأیید شدند؛ گزارش‌ها مقصد اجرایی ندارد، ناوبری saveable نیست و اتصال Back سیستمی مشاهده نشد. |
 | ۱۴ | [contact-developer.md](features/contact-developer.md) | ارتباط با توسعه‌دهنده | **صحت‌سنجی شد** | صفحه و هفت دکمه موجودند اما همگی غیرفعال و callback خالی دارند؛ مقصدهای خارجی تا دریافت لینک‌های معتبر پیاده‌سازی نشده‌اند. |
 | ۱۵ | [onboarding.md](features/onboarding.md) | خوش‌آمدگویی و شفافیت ذخیره‌سازی | **صحت‌سنجی شد** | نمایش نخستین اجرا و SharedPreferences تأیید شد؛ allowBackup=false است و با پاک‌سازی داده/نصب مجدد صفحه دوباره نمایش داده می‌شود؛ تست اختصاصی onboarding وجود ندارد. |
-| ۱۶ | [platform-build.md](features/platform-build.md) | پلتفرم و ساخت نسخه‌ها | در انتظار صحت‌سنجی | |
+| ۱۶ | [platform-build.md](features/platform-build.md) | پلتفرم و ساخت نسخه‌ها | **صحت‌سنجی شد** | دو ماژول و Android-only target تأیید شد؛ Workflow دستی، نسخه‌های ابزار، امضای debug و Artifact ثبت شد؛ iOS و Gradle Wrapper وجود ندارند و Build فعلی تأیید نشده است. |
 
 ### ۳. اسناد معماری و مدیریت
 
@@ -388,3 +388,18 @@
 - **اقدام:** سند قابلیت و دفتر ممیزی به‌روز شدند؛ هیچ کد یا رابطی تغییر نکرد.
 - **وضعیت:** صحت‌سنجی شد؛ این وضعیت صرفاً تطبیق مستندات با سورس را نشان می‌دهد.
 - **سند بعدی:** `docs/features/platform-build.md`.
+
+
+### مرحله ۱۶ — صحت‌سنجی پلتفرم، معماری پایه و ساخت نسخه‌ها
+
+- **سند:** `docs/features/platform-build.md`
+- **تاریخ:** ۲۰۲۶-۱۲-۲۸
+- **شاخه و commit مبنا:** `main` — `0e1d902567af88429f058111cd97915ac21b51f0`.
+- **SHA پیش از اصلاح:** `f641573d7f50f69a6f9644073b9ccfa614fc3fd8`.
+- **شواهد:** settings.gradle.kts، root build.gradle.kts، composeApp/build.gradle.kts، shared/build.gradle.kts، gradle.properties، android-apk.yml، درخت سورس/تست، AndroidDatabase و Plan.sq.
+- **نتیجه:** دو ماژول `composeApp` و `shared` وجود دارند و فقط Android target فعال است. نسخه‌های Kotlin 2.1.21، AGP 8.10.1، Compose 1.8.2 و SQLDelight 2.0.2 ثبت شدند. تنظیمات Android شامل SDK 35 و minSdk 24 است. در سورس فقط driver اندروید SQLDelight و دو فایل تست مشترک دیده شد.
+- **Workflow:** فقط دستی با `workflow_dispatch` اجرا می‌شود؛ JDK 17 و Gradle 8.14.3، اجرای تست shared، ساخت APK، بررسی امضا/alignment/Manifest و بارگذاری Artifact با نام `GhestYar` و نگهداری ۱۴ روز تأیید شدند. چهار Secret لازم برای کلید/امضای debug نام‌گذاری شدند؛ هیچ مقدار محرمانه‌ای ثبت نشد.
+- **مغایرت‌ها:** iOS target/source set/driver در مخزن وجود ندارد؛ Gradle Wrapper نیز موجود نیست. توضیحات قدیمی Android Calendar و نام Artifact قبلی، محتوای تاریخی‌اند و به‌عنوان وضعیت جاری مشخص شدند.
+- **Build و آزمون:** اجرا نشد؛ برای HEAD مبنا run مربوط به workflow_dispatch یا push یافت نشد.
+- **اقدام:** سند قابلیت و دفتر ممیزی به‌روز شدند؛ هیچ کد، فایل Gradle یا Workflow تغییر نکرد.
+- **وضعیت:** صحت‌سنجی شد؛ این وضعیت صرفاً تطبیق مستندات با ساختار و تنظیمات فعلی است و به معنی Build موفق یا آزمون دستگاه نیست.
