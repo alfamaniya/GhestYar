@@ -13,11 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.data.InstallmentItem
@@ -83,10 +81,9 @@ fun CalendarScreen(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Card(
+        LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            contentPadding = 0.dp
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -164,7 +161,7 @@ fun CalendarScreen(
             fontWeight = FontWeight.Bold
         )
         if (selectedInstallments.isEmpty()) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            LiquidGlassCard(contentPadding = 0.dp) {
                 Text("برای این روز قسطی ثبت نشده است.",
                     modifier = Modifier.fillMaxWidth().padding(18.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -174,12 +171,9 @@ fun CalendarScreen(
                 items(selectedInstallments, key = { it.id }) { item ->
                     val plan = planById[item.planId]
                     val isArchived = plan?.isArchived == true
-                    Card(
+                    LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isArchived) MaterialTheme.colorScheme.tertiaryContainer
-                            else MaterialTheme.colorScheme.surface
-                        )
+                        contentPadding = 0.dp
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(plan?.title ?: "قسط", fontWeight = FontWeight.Bold)
