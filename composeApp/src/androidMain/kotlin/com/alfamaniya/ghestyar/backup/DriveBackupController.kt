@@ -193,6 +193,7 @@ class DriveBackupController(
         val last = status.lastBackupAt
         state = DriveBackupUiState(
             connected = status.connected,
+            googleAccountName = status.googleAccountName,
             automaticEnabled = status.automatic,
             lastBackupLabel = if (last > 0L) {
                 SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(last))
