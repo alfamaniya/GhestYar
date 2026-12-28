@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.core.format.toPersianDigits
@@ -37,7 +37,7 @@ fun PlansPage(
         Text("اطلاعات هر مجموعه و تمام اقساط ماهانه آن را مدیریت کن.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(16.dp))
         if (plans.isEmpty()) {
-            Card(shape = RoundedCornerShape(20.dp)) {
+            LiquidGlassCard(contentPadding = 0.dp) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("هنوز مجموعه‌ای ثبت نکرده‌ای")
                     Text("برای شروع، دکمه + را بزن.")
@@ -49,7 +49,7 @@ fun PlansPage(
                     val rows = installments.filter { it.planId == plan.id }
                     val totalAmount = rows.sumOf { it.amountMinor }
                     val paidCount = rows.count { it.isPaid }
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                    LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text(plan.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text("بانک: ${plan.bankName?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}",
@@ -103,7 +103,7 @@ fun RowsPage(plan: PlanItem?, rows: List<InstallmentItem>, modifier: Modifier,
         if (rows.isEmpty()) Text("برای این مجموعه هنوز قسطی ثبت نشده است.")
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(rows, key = { it.id }) { r ->
-                Card(Modifier.fillMaxWidth().clickable { onEdit(r.id) }) {
+                LiquidGlassCard(Modifier.fillMaxWidth().clickable { onEdit(r.id) }, contentPadding = 0.dp) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(r.isPaid, { onToggle(r) })
                         Column(Modifier.weight(1f)) {
