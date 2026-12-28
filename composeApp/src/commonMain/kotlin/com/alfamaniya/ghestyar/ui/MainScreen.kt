@@ -63,7 +63,10 @@ fun MainScreen(
     val plan = installmentState.selectedPlan
 
     LaunchedEffect(driveBackupState.restoreGeneration) {
-        if (driveBackupState.restoreGeneration > 0) installmentState.refresh()
+        if (driveBackupState.restoreGeneration > 0) {
+            installmentState.refresh()
+            onReminderSettingsChanged()
+        }
     }
 
     GhestYarTheme(primaryColor) {
