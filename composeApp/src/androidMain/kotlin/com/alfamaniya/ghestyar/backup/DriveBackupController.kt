@@ -214,6 +214,7 @@ class DriveBackupController(
             chooseAccount(action)
             return
         }
+        selectedAccountName = accountName
         client.authorize(driveAuthorizationRequest(Account(accountName, GOOGLE_ACCOUNT_TYPE)))
             .addOnSuccessListener { authorization ->
                 if (!authorization.hasResolution()) {
