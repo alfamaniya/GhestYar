@@ -128,14 +128,8 @@ fun MainScreen(
                                 }
                             },
                             navigationIcon = {
-                                if (screen == AppScreen.HOME) {
-                                    IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
-                                        Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize, color = Color.White)
-                                    }
-                                } else {
-                                    TextButton(onClick = { navigationState.goBack() }) {
-                                        Text("بازگشت", color = Color.White)
-                                    }
+                                IconButton(onClick = { coroutineScope.launch { drawerState.open() } }) {
+                                    Text("☰", fontSize = MaterialTheme.typography.titleLarge.fontSize, color = Color.White)
                                 }
                             },
                             actions = {}
