@@ -52,7 +52,10 @@ fun BackupScreen(
     val clipboard = LocalClipboardManager.current
 
     Column(
-        modifier = modifier.fillMaxSize().padding(18.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("پشتیبان‌گیری و بازیابی", style = MaterialTheme.typography.headlineSmall,
@@ -177,7 +180,12 @@ fun BackupScreen(
                     Text("حساب متصل‌شده", fontWeight = FontWeight.SemiBold)
                     Text(
                         state.googleAccountName ?: "حساب متصل‌شده شناسایی نشد",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        softWrap = true
                     )
                     Text(
                         "برای انتخاب حساب دیگر، انتخابگر امن حساب‌های Google باز می‌شود.",
