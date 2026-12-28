@@ -198,7 +198,7 @@ private fun ReminderDayPicker(
 
 private fun Int.toPersianDigits(): String =
     toString().map { digit ->
-        if (digit in '0'..'9') ('۰'.code + (digit - '0'.code)).toChar() else digit
+        if (digit in '0'..'9') ('۰'.code + (digit.code - '0'.code)).toChar() else digit
     }.joinToString("")
 
 @Composable
