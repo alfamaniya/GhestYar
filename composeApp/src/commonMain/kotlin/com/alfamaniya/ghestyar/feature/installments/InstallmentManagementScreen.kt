@@ -63,7 +63,7 @@ fun InstallmentManagementScreen(
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(plans, key = { it.id }) { plan ->
                     val rows = installments.filter { it.planId == plan.id }
                     val paidCount = rows.count { it.isPaid }
@@ -73,9 +73,9 @@ fun InstallmentManagementScreen(
                         contentPadding = 0.dp
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
                                 plan.title,
