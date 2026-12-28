@@ -116,7 +116,10 @@ fun AppScreenContent(
             modifier = modifier
         )
         AppScreen.REMINDER_SETTINGS -> ReminderSettingsScreen(
-            preferences = reminderPreferences,\n            onRequestNotificationPermission = onRequestNotificationPermission,\n            modifier = modifier\n        )
+            preferences = reminderPreferences,
+            onRequestNotificationPermission = onRequestNotificationPermission,
+            modifier = modifier
+        )
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
             currentColorHex = currentColorHex,
             onApplyColor = onApplyColor,
