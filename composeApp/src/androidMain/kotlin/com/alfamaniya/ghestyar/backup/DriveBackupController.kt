@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import kotlinx.coroutines.CancellationException
@@ -141,7 +142,7 @@ class DriveBackupController(
         }
     }
 
-    private fun authorizeWithAccount(action: Action, account: Account) {
+    private fun authorizeWithAccount(action: Action, account: Account, allowTokenRefresh: Boolean = true) {
         if (busy) return
         busy = true
         status.error = null
@@ -149,7 +150,7 @@ class DriveBackupController(
         client.authorize(driveAuthorizationRequest(account))
             .addOnSuccessListener { authorization ->
                 if (!authorization.hasResolution()) {
-                    run(action, authorization, account.name)
+                    run(action, authorization, account.name, allowTokenRefresh)
                     return@addOnSuccessListener
                 }
                 try {
@@ -243,7 +244,12 @@ class DriveBackupController(
         }
     }
 
-    private fun run(action: Action, authorization: AuthorizationResult, accountName: String?) {
+    private fun run(
+        action: Action,
+        authorization: AuthorizationResult,
+        accountName: String?,
+        allowTokenRefresh: Boolean = true
+    ) {
         if (action == Action.DISCONNECT) {
             val selectedAccount = accountName ?: status.googleAccountName
             if (selectedAccount.isNullOrBlank()) {
@@ -263,10 +269,6 @@ class DriveBackupController(
         refresh()
         activity.lifecycleScope.launch {
             try {
-                if (action == Action.CONNECT) {
-                    status.connected = true
-                    status.automatic = true
-                }
                 withContext(Dispatchers.IO) {
                     val service = DriveBackupService(activity)
                     when (action) {
@@ -277,12 +279,42 @@ class DriveBackupController(
                         Action.DISCONNECT -> Unit
                     }
                 }
+                if (action == Action.CONNECT) {
+                    status.connected = true
+                    status.automatic = true
+                }
                 if (action == Action.RESTORE) restoreGeneration++
                 busy = false
                 refresh()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                if (error is DriveHttpException &&
+                    error.statusCode == 401 &&
+                    allowTokenRefresh &&
+                    !accountName.isNullOrBlank()
+                ) {
+                    // Google may return a locally cached token that was revoked outside the app.
+                    // Evict that exact token, then ask AuthorizationClient for a fresh one once.
+                    client.clearToken(
+                        ClearTokenRequest.builder().setToken(token).build()
+                    ).addOnSuccessListener {
+                        busy = false
+                        authorizeWithAccount(
+                            action,
+                            Account(accountName, GOOGLE_ACCOUNT_TYPE),
+                            allowTokenRefresh = false
+                        )
+                    }.addOnFailureListener { clearError ->
+                        fail(
+                            describeDriveError(
+                                "توکن نامعتبر بود و پاک‌سازی اعتبارنامه ذخیره‌شده گوگل ناموفق شد.",
+                                clearError
+                            )
+                        )
+                    }
+                    return@launch
+                }
                 fail(describeDriveError("عملیات Google Drive ناموفق بود.", error))
             }
         }
