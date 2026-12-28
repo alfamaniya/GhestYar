@@ -99,6 +99,8 @@ jobs:
           gradle :composeApp:assembleRelease :composeApp:bundleRelease
 
       - name: Verify signed APK and AAB
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
           APK="composeApp/build/outputs/apk/release/composeApp-release.apk"
@@ -114,8 +116,8 @@ jobs:
           grep -q "jar verified" /tmp/ghestyar-aab-signature.txt
 
           mkdir -p release-assets
-          cp "$APK" release-assets/GhestYar-${GITHUB_REF_NAME}.apk
-          cp "$AAB" release-assets/GhestYar-${GITHUB_REF_NAME}.aab
+          cp "$APK" "release-assets/GhestYar-${RELEASE_TAG}.apk"
+          cp "$AAB" "release-assets/GhestYar-${RELEASE_TAG}.aab"
           sha256sum release-assets/* | tee release-assets/SHA256SUMS.txt
 
       - name: Create GitHub draft release with signed artifacts
