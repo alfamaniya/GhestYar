@@ -54,7 +54,7 @@ fun GhestYarBottomBar(
                 color = if (selectedTab == "add") colors.primary else colors.onSurface, maxLines = 1)
         }
         BottomItem("☁", "پشتیبان", Modifier.weight(1f), selected = selectedTab == "backup", onClick = onBackup)
-        BottomItem("⚙", "تنظیمات", Modifier.weight(1f), selected = selectedTab == "settings", onClick = onSettings)
+        BottomItem("▤", "مدیریت اقساط", Modifier.weight(1f), selected = selectedTab == "settings", onClick = onSettings)
     }
 }
 
