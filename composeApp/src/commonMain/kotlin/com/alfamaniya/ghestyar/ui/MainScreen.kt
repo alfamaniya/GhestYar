@@ -40,6 +40,7 @@ fun MainScreen(
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
+    onReminderSettingsChanged: () -> Unit,
     hasInternetConnection: () -> Boolean,
     onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit
 ) {
@@ -168,6 +169,7 @@ fun MainScreen(
                             onSetAutomaticBackup = onSetAutomaticBackup,
                             onDisconnectDrive = onDisconnectDrive,
                             onLocalDataChanged = onLocalDataChanged,
+                            onReminderSettingsChanged = onReminderSettingsChanged,
                             reminderPreferences = reminderPreferences,
                             onRequestNotificationPermission = onRequestNotificationPermission,
                             onAfterPlanSaved = {
