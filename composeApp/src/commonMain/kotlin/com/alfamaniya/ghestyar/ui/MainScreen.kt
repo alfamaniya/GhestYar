@@ -82,6 +82,7 @@ fun MainScreen(
                 drawerState = drawerState,
                 drawerContent = {
                     GhestYarNavigationDrawerContent(
+                        currentScreen = screen,
                         onBackupClick = { navigationState.navigateTo(AppScreen.BACKUP); coroutineScope.launch { drawerState.close() } },
                         onReminderSettingsClick = { navigationState.navigateTo(AppScreen.REMINDER_SETTINGS); coroutineScope.launch { drawerState.close() } },
                         onArchivedInstallmentsClick = { navigationState.navigateTo(AppScreen.ARCHIVED_INSTALLMENTS); coroutineScope.launch { drawerState.close() } },
