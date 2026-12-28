@@ -53,21 +53,15 @@ android {
         versionName = appVersionName
     }
 
-    val debugStorePassword = providers.environmentVariable("GHESYAR_DEBUG_STORE_PASSWORD").orNull
-    val debugKeyAlias = providers.environmentVariable("GHESYAR_DEBUG_KEY_ALIAS").orNull
-    val debugKeyPassword = providers.environmentVariable("GHESYAR_DEBUG_KEY_PASSWORD").orNull
-    val hasStableDebugSigning = !debugStorePassword.isNullOrBlank() &&
-        !debugKeyAlias.isNullOrBlank() &&
-        !debugKeyPassword.isNullOrBlank()
-
-    val releaseStorePassword = providers.environmentVariable("GHESYAR_RELEASE_STORE_PASSWORD").orNull
-    val releaseKeyAlias = providers.environmentVariable("GHESYAR_RELEASE_KEY_ALIAS").orNull
-    val releaseKeyPassword = providers.environmentVariable("GHESYAR_RELEASE_KEY_PASSWORD").orNull
-    val releaseStoreFile = rootProject.file("composeApp/ghestyar-release.keystore")
-    val hasReleaseSigning = !releaseStorePassword.isNullOrBlank() &&
-        !releaseKeyAlias.isNullOrBlank() &&
-        !releaseKeyPassword.isNullOrBlank() &&
-        releaseStoreFile.isFile
+    // The same project-owned keystore signs both debug and release APKs/AABs.
+    val signingStorePassword = providers.environmentVariable("GHESYAR_RELEASE_STORE_PASSWORD").orNull
+    val signingKeyAlias = providers.environmentVariable("GHESYAR_RELEASE_KEY_ALIAS").orNull
+    val signingKeyPassword = providers.environmentVariable("GHESYAR_RELEASE_KEY_PASSWORD").orNull
+    val signingStoreFile = rootProject.file("composeApp/ghestyar-release.keystore")
+    val hasProjectSigning = !signingStorePassword.isNullOrBlank() &&
+        !signingKeyAlias.isNullOrBlank() &&
+        !signingKeyPassword.isNullOrBlank() &&
+        signingStoreFile.isFile
 
     val requestedTasks = gradle.startParameter.taskNames
     val requestsApkOrBundle = requestedTasks.any {
@@ -80,19 +74,9 @@ android {
             it.contains("release", ignoreCase = true)
     }
 
-    if (!hasStableDebugSigning && requestsApkOrBundle &&
-        requestedTasks.any { it.contains("debug", ignoreCase = true) }
-    ) {
+    if (!hasProjectSigning && requestsApkOrBundle) {
         error(
-            "Stable debug signing is required to build a debug APK. Configure " +
-                "GHESYAR_DEBUG_STORE_PASSWORD, GHESYAR_DEBUG_KEY_ALIAS and " +
-                "GHESYAR_DEBUG_KEY_PASSWORD in the build environment."
-        )
-    }
-
-    if (!hasReleaseSigning && requestsReleaseArtifact) {
-        error(
-            "Release signing is required to build a release APK/AAB. Configure " +
+            "Project signing is required to build an APK/AAB. Configure " +
                 "GHESYAR_RELEASE_STORE_PASSWORD, GHESYAR_RELEASE_KEY_ALIAS, " +
                 "GHESYAR_RELEASE_KEY_PASSWORD and provide " +
                 "composeApp/ghestyar-release.keystore."
@@ -100,33 +84,25 @@ android {
     }
 
     signingConfigs {
-        if (hasStableDebugSigning) {
-            create("stableDebug") {
-                storeFile = rootProject.file("composeApp/ghestyar-debug.keystore")
-                storePassword = debugStorePassword
-                keyAlias = debugKeyAlias
-                keyPassword = debugKeyPassword
-            }
-        }
-        if (hasReleaseSigning) {
-            create("ghestyarRelease") {
-                storeFile = releaseStoreFile
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
+        if (hasProjectSigning) {
+            create("ghestyar") {
+                storeFile = signingStoreFile
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
             }
         }
     }
 
     buildTypes {
         getByName("debug") {
-            if (hasStableDebugSigning) {
-                signingConfig = signingConfigs.getByName("stableDebug")
+            if (hasProjectSigning) {
+                signingConfig = signingConfigs.getByName("ghestyar")
             }
         }
         getByName("release") {
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("ghestyarRelease")
+            if (hasProjectSigning) {
+                signingConfig = signingConfigs.getByName("ghestyar")
             }
         }
     }
