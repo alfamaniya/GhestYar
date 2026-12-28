@@ -1,0 +1,233 @@
+package com.alfamaniya.ghestyar.platform
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import com.alfamaniya.ghestyar.domain.date.epochDayOfMonthStart
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
+import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/** Android-owned local reminder scheduler. Alarms are inexact by design. */
+class AndroidReminderScheduler(
+    context: Context,
+    private val repository: InstallmentRepository,
+    private val preferences: ReminderPreferences
+) {
+    private val appContext = context.applicationContext
+    private val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    private val notificationManager =
+        appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private val state = appContext.getSharedPreferences("ghestyar_reminder_runtime", Context.MODE_PRIVATE)
+
+    fun rescheduleAll() {
+        cancelPreviouslyScheduled()
+        val settings = preferences.getSettings()
+        if (!settings.enabled || !notificationsAllowed()) return
+
+        createNotificationChannel()
+        val today = LocalDate.now()
+        val scheduledIds = mutableSetOf<String>()
+        repository.getPlans().filterNot { it.isArchived }.forEach { plan ->
+            repository.getInstallments(plan.id).filterNot { it.isPaid }.forEach installmentLoop@{ installment ->
+                val jalali = parseJalaliDate(installment.dueDate) ?: return@installmentLoop
+                val due = LocalDate.ofEpochDay(
+                    epochDayOfMonthStart(jalali.year, jalali.month) + jalali.day - 1
+                )
+                val overdue = due.isBefore(today)
+                if (overdue && !settings.overdueEnabled) return@installmentLoop
+
+                val firstAllowed = if (overdue) today else due.minusDays(settings.daysBeforeDue.toLong())
+                val lastAllowed = if (overdue || settings.onDueDate) due else due.minusDays(1)
+                if (lastAllowed.isBefore(firstAllowed)) return@installmentLoop
+
+                var nextDate = maxOf(today, firstAllowed)
+                val lastNotified = state.getString(lastNotifiedKey(installment.id), null)
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                if (lastNotified != null && !lastNotified.isBefore(nextDate)) {
+                    nextDate = lastNotified.plusDays(1)
+                }
+                if (!overdue && nextDate.isAfter(lastAllowed)) return@installmentLoop
+
+                val snoozeUntil = state.getLong(snoozeKey(installment.id), 0L)
+                val triggerAt = if (snoozeUntil > System.currentTimeMillis()) {
+                    snoozeUntil
+                } else {
+                    reminderTimeMillis(nextDate, settings.reminderTime)
+                }
+                scheduleAlarm(installment.id, triggerAt)
+                scheduledIds += installment.id
+            }
+        }
+        state.edit().putStringSet(KEY_SCHEDULED_IDS, scheduledIds).apply()
+    }
+
+    fun handleReminder(installmentId: String) {
+        val settings = preferences.getSettings()
+        if (!settings.enabled || !notificationsAllowed()) {
+            rescheduleAll()
+            return
+        }
+        val plan = repository.getPlans().firstOrNull { candidate ->
+            !candidate.isArchived &&
+                repository.getInstallments(candidate.id).any { it.id == installmentId && !it.isPaid }
+        } ?: run {
+            rescheduleAll()
+            return
+        }
+        val installment = repository.getInstallments(plan.id)
+            .firstOrNull { it.id == installmentId && !it.isPaid }
+            ?: run { rescheduleAll(); return }
+
+        createNotificationChannel()
+        val notificationId = installmentId.hashCode()
+        val openIntent = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)
+        val contentPendingIntent = openIntent?.let {
+            PendingIntent.getActivity(
+                appContext, notificationId, it,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+        val snoozeIntent = Intent(appContext, InstallmentReminderReceiver::class.java).apply {
+            action = ACTION_SNOOZE
+            data = Uri.parse("ghestyar://reminder/snooze/" + installmentId)
+            putExtra(EXTRA_INSTALLMENT_ID, installmentId)
+        }
+        val snoozePendingIntent = PendingIntent.getBroadcast(
+            appContext, notificationId, snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            android.app.Notification.Builder(appContext, CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            android.app.Notification.Builder(appContext)
+        }
+        val body = "قسط " + installment.sequenceNumber + " از «" + plan.title +
+            "» با مبلغ " + installment.amountMinor + " " + plan.currencyCode +
+            " سررسید " + installment.dueDate + " دارد."
+        val notification = builder
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("یادآوری قسط‌یار")
+            .setContentText(body)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setCategory(android.app.Notification.CATEGORY_REMINDER)
+            .addAction(android.app.Notification.Action.Builder(
+                android.R.drawable.ic_lock_idle_alarm,
+                "تعویق " + settings.snoozeDays + " روزه",
+                snoozePendingIntent
+            ).build())
+            .apply { if (contentPendingIntent != null) setContentIntent(contentPendingIntent) }
+            .build()
+
+        notificationManager.notify(notificationId, notification)
+        state.edit()
+            .putString(lastNotifiedKey(installmentId), LocalDate.now().toString())
+            .remove(snoozeKey(installmentId))
+            .apply()
+        rescheduleAll()
+    }
+
+    fun snooze(installmentId: String) {
+        val settings = preferences.getSettings()
+        if (!settings.enabled || settings.snoozeDays !in 1..10) return
+        val hour = settings.reminderTime.substringBefore(':').toIntOrNull()?.coerceIn(0, 23) ?: 9
+        val minute = settings.reminderTime.substringAfter(':').toIntOrNull()?.coerceIn(0, 59) ?: 0
+        val until = LocalDate.now().plusDays(settings.snoozeDays.toLong())
+            .atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        state.edit().putLong(snoozeKey(installmentId), until).apply()
+        scheduleAlarm(installmentId, until)
+    }
+
+    private fun cancelPreviouslyScheduled() {
+        state.getStringSet(KEY_SCHEDULED_IDS, emptySet()).orEmpty().forEach(::cancelAlarm)
+        state.edit().remove(KEY_SCHEDULED_IDS).apply()
+    }
+
+    private fun scheduleAlarm(installmentId: String, triggerAt: Long) {
+        val intent = Intent(appContext, InstallmentReminderReceiver::class.java).apply {
+            action = ACTION_REMIND
+            data = Uri.parse("ghestyar://reminder/" + installmentId)
+            putExtra(EXTRA_INSTALLMENT_ID, installmentId)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            appContext, installmentId.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.setAndAllowWhileIdle(
+            AlarmManager.RTC_WAKEUP,
+            maxOf(triggerAt, System.currentTimeMillis() + 1_000L),
+            pendingIntent
+        )
+    }
+
+    private fun cancelAlarm(installmentId: String) {
+        val intent = Intent(appContext, InstallmentReminderReceiver::class.java).apply {
+            action = ACTION_REMIND
+            data = Uri.parse("ghestyar://reminder/" + installmentId)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            appContext, installmentId.hashCode(), intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        pendingIntent?.let {
+            alarmManager.cancel(it)
+            it.cancel()
+        }
+        notificationManager.cancel(installmentId.hashCode())
+    }
+
+    private fun reminderTimeMillis(date: LocalDate, value: String): Long {
+        val hour = value.substringBefore(':').toIntOrNull()?.coerceIn(0, 23) ?: 9
+        val minute = value.substringAfter(':').toIntOrNull()?.coerceIn(0, 59) ?: 0
+        val scheduled = date.atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return if (scheduled <= System.currentTimeMillis()) System.currentTimeMillis() + 1_000L else scheduled
+    }
+
+    private fun parseJalaliDate(value: String): com.alfamaniya.ghestyar.domain.date.JalaliDate? {
+        val normalized = normalizeJalaliDate(normalizeJalaliDigits(value))
+        if (!isValidJalaliDate(normalized)) return null
+        val parts = normalized.split("/")
+        return com.alfamaniya.ghestyar.domain.date.JalaliDate(
+            parts[0].toInt(), parts[1].toInt(), parts[2].toInt()
+        )
+    }
+
+    private fun notificationsAllowed(): Boolean =
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            appContext.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED) &&
+            notificationManager.areNotificationsEnabled()
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID, "یادآوری اقساط", NotificationManager.IMPORTANCE_DEFAULT
+                ).apply { description = "یادآوری سررسید و اقساط معوق در قسط‌یار" }
+            )
+        }
+    }
+
+    private fun lastNotifiedKey(id: String) = "last_notified_" + id
+    private fun snoozeKey(id: String) = "snooze_until_" + id
+
+    companion object {
+        const val ACTION_REMIND = "com.alfamaniya.ghestyar.action.REMIND"
+        const val ACTION_SNOOZE = "com.alfamaniya.ghestyar.action.SNOOZE"
+        const val EXTRA_INSTALLMENT_ID = "installment_id"
+        private const val CHANNEL_ID = "installment_reminders"
+        private const val KEY_SCHEDULED_IDS = "scheduled_ids"
+    }
+}
