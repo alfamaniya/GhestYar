@@ -10,6 +10,7 @@ import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
 import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
 import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
+import com.alfamaniya.ghestyar.ui.feature.contact.ContactDeveloperScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
 import com.alfamaniya.ghestyar.ui.screen.ArchivedInstallmentsScreen
 import com.alfamaniya.ghestyar.ui.screen.EditPage
@@ -33,6 +34,7 @@ fun AppScreenContent(
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
+    onAfterPlanSaved: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val plans = installmentState.plans
@@ -75,6 +77,7 @@ fun AppScreenContent(
             installmentState.addPlan(newPlan, items)
             onLocalDataChanged()
             navigationState.navigateTo(AppScreen.PLANS)
+            onAfterPlanSaved()
         }
         AppScreen.ROWS -> RowsPage(
             plan, rows, modifier,
@@ -82,6 +85,7 @@ fun AppScreenContent(
             { installmentState.selectInstallment(it); navigationState.openEditor(AppScreen.ROWS) }
         )
         AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = modifier)
+        AppScreen.CONTACT -> ContactDeveloperScreen(modifier = modifier)
         AppScreen.CALENDAR -> CalendarScreen(allInstallments, plans, modifier)
         AppScreen.SETTINGS -> SettingsScreen(
             onOpenColorSettings = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS) },
