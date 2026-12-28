@@ -14,6 +14,7 @@
 | [واردسازی Excel](features/excel-import.md) | قالب فایل، parser، اعتبارسنجی، پیش‌نمایش و ورود |
 | [چندزبانگی و واحد پول](features/localization-currency.md) | زبان، RTL/LTR، ارز هر مجموعه و قالب محلی |
 | [رابط کاربری و ناوبری](features/ui-navigation.md) | اصول UI، چیدمان تأییدشده، نوار پایین و منوها |
+| [خوش‌آمدگویی و شفافیت ذخیره‌سازی](features/onboarding.md) | تجربه ورود نخست، ماندگاری وضعیت خوش‌آمدگویی و توضیح ذخیره‌سازی محلی/پشتیبان ابری |
 | [پلتفرم و ساخت نسخه‌ها](features/platform-build.md) | Kotlin Multiplatform، ماژول‌ها، پایگاه داده، CI و APK |
 
 ## مهارت‌های توسعه
