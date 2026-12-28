@@ -7,6 +7,7 @@ import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
+import com.alfamaniya.ghestyar.feature.installments.InstallmentManagementScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
 import com.alfamaniya.ghestyar.feature.reminders.ReminderSettingsScreen
 import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
@@ -52,6 +53,7 @@ fun AppScreenContent(
     val row = installmentState.selectedInstallment
 
     when (screen) {
+        AppScreen.MANAGEMENT -> InstallmentManagementScreen(modifier)
         AppScreen.HOME -> HomeScreen(
             plans = activePlans,
             installments = activeInstallments,
