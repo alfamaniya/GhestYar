@@ -1,5 +1,6 @@
 package com.alfamaniya.ghestyar.backup
 
+import android.accounts.Account
 import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -26,7 +27,7 @@ class DriveBackupController(
     private val activity: ComponentActivity,
     savedState: Bundle?
 ) {
-    private enum class Action { CONNECT, BACKUP, RESTORE }
+    private enum class Action { CONNECT, BACKUP, RESTORE, DISCONNECT }
 
     private val status = BackupStatus(activity)
     private val client = Identity.getAuthorizationClient(activity)
@@ -76,14 +77,34 @@ class DriveBackupController(
     }
 
     fun disconnect() {
+        if (busy) return
         DriveBackupScheduler.cancel(activity)
-        val request = RevokeAccessRequest.builder().setScopes(DRIVE_SCOPES).build()
+        val accountName = status.googleAccountName
+        if (accountName.isNullOrBlank()) {
+            // Older installations did not persist the selected Google account.
+            // Resolve it through AuthorizationClient before constructing the revoke request.
+            authorize(Action.DISCONNECT)
+        } else {
+            revokeAccess(accountName)
+        }
+    }
+
+    private fun revokeAccess(accountName: String) {
+        val request = RevokeAccessRequest.builder()
+            .setAccount(Account(accountName, GOOGLE_ACCOUNT_TYPE))
+            .setScopes(DRIVE_SCOPES)
+            .build()
+        busy = true
+        status.error = null
+        refresh()
         client.revokeAccess(request)
             .addOnSuccessListener {
                 status.clear()
+                busy = false
                 refresh()
             }
             .addOnFailureListener {
+                // Local disconnection remains effective even if Google's remote revoke fails.
                 status.clear()
                 fail(describeDriveError("اتصال در برنامه قطع شد، ولی لغو مجوز گوگل ناموفق بود.", it))
             }
@@ -127,6 +148,23 @@ class DriveBackupController(
     }
 
     private fun run(action: Action, authorization: AuthorizationResult) {
+        // AuthorizationResult exposes the selected account through this compatibility
+        // accessor; persist only its account name so revoke can target the same account.
+        val accountName = authorization.toGoogleSignInAccount()?.email
+            ?.takeIf { it.isNotBlank() }
+        if (accountName != null) status.googleAccountName = accountName
+
+        if (action == Action.DISCONNECT) {
+            val selectedAccount = accountName ?: status.googleAccountName
+            if (selectedAccount.isNullOrBlank()) {
+                status.clear()
+                fail("اتصال در برنامه قطع شد، اما حساب گوگل برای لغو مجوز شناسایی نشد. دوباره حساب را متصل کنید.")
+            } else {
+                revokeAccess(selectedAccount)
+            }
+            return
+        }
+
         val token = authorization.accessToken
         if (token == null) {
             fail("گوگل توکن دسترسی برنگرداند.")
@@ -147,6 +185,7 @@ class DriveBackupController(
                         Action.CONNECT -> if (DriveApi(token).findBackupId() == null) service.backup(token)
                         Action.BACKUP -> service.backup(token)
                         Action.RESTORE -> service.restore(token)
+                        Action.DISCONNECT -> Unit
                     }
                 }
                 if (action == Action.RESTORE) restoreGeneration++
@@ -168,5 +207,6 @@ class DriveBackupController(
 
     private companion object {
         const val PENDING = "drive_pending_action"
+        const val GOOGLE_ACCOUNT_TYPE = "com.google"
     }
 }
