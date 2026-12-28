@@ -45,6 +45,7 @@ fun BackupScreen(
     modifier: Modifier = Modifier
 ) {
     var showConsent by remember { mutableStateOf(false) }
+    var showAccountManager by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
     var showDisconnectConfirmation by remember { mutableStateOf(false) }
     var showError by remember(state.error) { mutableStateOf(state.error != null) }
@@ -68,6 +69,13 @@ fun BackupScreen(
                     else "برای اتصال، حساب Google را انتخاب و دسترسی محدود قسط‌یار را تأیید کنید.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (state.connected) {
+                    OutlinedButton(
+                        onClick = { showAccountManager = true },
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("مدیریت حساب Google") }
+                }
                 if (!state.connected) {
                     Button(onClick = { showConsent = true }, enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth()) {
@@ -143,6 +151,49 @@ fun BackupScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showError = false }) { Text("بستن") }
+            }
+        )
+    }
+
+    if (showAccountManager) {
+        AlertDialog(
+            onDismissRequest = { showAccountManager = false },
+            title = { Text("حساب Google") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Card {
+                        Text(
+                            "G",
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text("حساب متصل‌شده", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        state.googleAccountName ?: "حساب متصل‌شده شناسایی نشد",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "برای انتخاب حساب دیگر، انتخابگر امن حساب‌های Google باز می‌شود.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showAccountManager = false; onConnect() },
+                    enabled = !state.busy
+                ) { Text("انتخاب حساب دیگر") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccountManager = false }) { Text("بستن") }
             }
         )
     }
