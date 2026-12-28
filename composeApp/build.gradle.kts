@@ -41,8 +41,16 @@ android {
         applicationId = "com.alfamaniya.ghestyar"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        val appVersionName = providers.gradleProperty("ghestyar.versionName").get()
+        val appVersionCode = providers.gradleProperty("ghestyar.versionCode").get().toIntOrNull()
+            ?: error("ghestyar.versionCode must be a positive integer.")
+        val semanticVersionPattern = Regex("""^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$""")
+        require(semanticVersionPattern.matches(appVersionName)) {
+            "ghestyar.versionName must follow Semantic Versioning (MAJOR.MINOR.PATCH)."
+        }
+        require(appVersionCode > 0) { "ghestyar.versionCode must be a positive integer." }
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     val debugStorePassword = providers.environmentVariable("GHESYAR_DEBUG_STORE_PASSWORD").orNull
