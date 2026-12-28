@@ -42,6 +42,7 @@ import com.alfamaniya.ghestyar.feature.reminders.data.ReminderSettings
 fun ReminderSettingsScreen(
     preferences: ReminderPreferences,
     onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit,
+    onSettingsChanged: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var settings by remember { mutableStateOf(preferences.getSettings()) }
@@ -51,6 +52,7 @@ fun ReminderSettingsScreen(
     fun update(transform: (ReminderSettings) -> ReminderSettings) {
         settings = transform(settings)
         preferences.saveSettings(settings)
+        onSettingsChanged()
     }
 
     Column(
