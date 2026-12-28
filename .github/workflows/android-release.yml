@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (must match ghestyar.versionName, e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+        type: string
 
 permissions:
   contents: write
@@ -35,8 +42,10 @@ jobs:
       - name: Validate tag and app version
         id: version
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${RELEASE_TAG:-${GITHUB_REF_NAME}}"
           VERSION="${TAG#v}"
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
             echo "Tag must use vMAJOR.MINOR.PATCH, with optional SemVer suffixes."
@@ -121,6 +130,7 @@ jobs:
             "release-assets/GhestYar-$TAG.aab"
             "release-assets/SHA256SUMS.txt"
             --draft
+            --target "$GITHUB_SHA"
             --title "GhestYar $TAG"
             --generate-notes)
           if [[ "$IS_PRERELEASE" == "true" ]]; then
