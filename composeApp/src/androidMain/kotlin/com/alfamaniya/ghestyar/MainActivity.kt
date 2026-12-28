@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.alfamaniya.ghestyar.backup.DriveBackupController
 import com.alfamaniya.ghestyar.backup.DriveBackupScheduler
 import com.alfamaniya.ghestyar.platform.AndroidAppDependencies
+import com.alfamaniya.ghestyar.platform.AndroidReminderScheduler
 import com.alfamaniya.ghestyar.ui.MainScreen
 
 class MainActivity : ComponentActivity() {
@@ -40,6 +41,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         drive = DriveBackupController(this, savedInstanceState)
+        val reminderScheduler = AndroidReminderScheduler(
+            this, appDependencies.installmentRepository, appDependencies.reminderPreferences
+        )
+        reminderScheduler.rescheduleAll()
 
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -55,7 +60,11 @@ class MainActivity : ComponentActivity() {
                     onRestoreDrive = drive::restore,
                     onSetAutomaticBackup = drive::setAutomatic,
                     onDisconnectDrive = drive::disconnect,
-                    onLocalDataChanged = { DriveBackupScheduler.schedule(this) },
+                    onLocalDataChanged = {
+                        DriveBackupScheduler.schedule(this)
+                        reminderScheduler.rescheduleAll()
+                    },
+                    onReminderSettingsChanged = reminderScheduler::rescheduleAll,
                     hasInternetConnection = { hasValidatedInternetConnection() },
                     onRequestNotificationPermission = { onResult ->
                         if (
