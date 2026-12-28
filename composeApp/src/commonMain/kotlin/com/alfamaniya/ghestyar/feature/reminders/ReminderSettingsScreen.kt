@@ -1,6 +1,8 @@
 package com.alfamaniya.ghestyar.feature.reminders
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,9 +15,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,23 +53,47 @@ fun ReminderSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("مدیریت اعلان‌های سررسید و اقساط معوق", color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+        Text(
+            "مدیریت اعلان‌های سررسید و اقساط معوق",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodySmall
+        )
 
         ReminderSettingsCard("یادآور کلی", "فعال یا غیرفعال‌کردن تمام یادآوری‌های قسط‌یار") {
-            ReminderSwitchRow("فعال‌سازی یادآورها", settings.enabled) { value -> update { it.copy(enabled = value) } }
+            ReminderSwitchRow("فعال‌سازی یادآورها", settings.enabled) { value ->
+                update { it.copy(enabled = value) }
+            }
         }
 
-        ReminderSettingsCard("یادآوری قبل از سررسید", "زمان‌هایی که پیش از موعد پرداخت اعلان دریافت می‌کنی") {
-            ReminderSwitchRow("۳ روز قبل از سررسید", settings.daysBefore3) { value -> update { it.copy(daysBefore3 = value) } }
-            ReminderSwitchRow("۱ روز قبل از سررسید", settings.daysBefore1) { value -> update { it.copy(daysBefore1 = value) } }
-            ReminderSwitchRow("روز سررسید", settings.onDueDate) { value -> update { it.copy(onDueDate = value) } }
+        ReminderSettingsCard(
+            "یادآوری قبل از سررسید",
+            "مشخص کن چند روز پیش از تاریخ سررسید اعلان دریافت کنی."
+        ) {
+            ReminderDayPicker(
+                title = "فاصله تا سررسید",
+                selectedDay = settings.daysBeforeDue,
+                suffix = "روز قبل از سررسید",
+                onDaySelected = { day -> update { it.copy(daysBeforeDue = day) } }
+            )
+            ReminderSwitchRow("یادآوری در روز سررسید", settings.onDueDate) { value ->
+                update { it.copy(onDueDate = value) }
+            }
         }
 
-        ReminderSettingsCard("یادآوری اقساط معوق", "یادآوری روزانه تا زمان پرداخت یا خاموش‌کردن یادآور همان قسط") {
+        ReminderSettingsCard(
+            "یادآوری اقساط معوق",
+            "یادآوری روزانه تا زمان پرداخت؛ می‌توانی یادآوری هر قسط را موقتاً به تعویق بیندازی."
+        ) {
             ReminderSwitchRow("یادآوری روزانه اقساط معوق", settings.overdueEnabled) { value ->
                 update { it.copy(overdueEnabled = value) }
             }
+            ReminderDayPicker(
+                title = "مدت تعویق یادآوری",
+                selectedDay = settings.snoozeDays,
+                suffix = "روز توقف یادآوری",
+                onDaySelected = { day -> update { it.copy(snoozeDays = day) } }
+            )
         }
 
         ReminderSettingsCard("زمان اعلان", "ساعت پیش‌فرض نمایش یادآوری‌ها") {
@@ -82,22 +109,19 @@ fun ReminderSettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("ساعت (مثلاً ۰۹:۰۰)") },
-                supportingText = { Text("قالب ساعت ۲۴ ساعته؛ مقدار معتبر پس از ویرایش ذخیره می‌شود.") }
+                supportingText = {
+                    Text("قالب ساعت ۲۴ ساعته؛ مقدار معتبر پس از ویرایش ذخیره می‌شود.")
+                }
             )
         }
 
-        ReminderSettingsCard("تمدید یادآور", "با تمدید، اعلان همان قسط موقتاً متوقف می‌شود؛ تاریخ سررسید تغییر نمی‌کند.") {
-            listOf(1, 3, 7).forEach { days ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = settings.snoozeDays == days, onClick = { update { it.copy(snoozeDays = days) } })
-                    Text("$days روز", modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                }
-            }
-        }
-
         ReminderSettingsCard("صدای اعلان و لرزش", "نحوه اطلاع‌رسانی روی گوشی") {
-            ReminderSwitchRow("پخش صدای اعلان", settings.soundEnabled) { value -> update { it.copy(soundEnabled = value) } }
-            ReminderSwitchRow("لرزش گوشی", settings.vibrationEnabled) { value -> update { it.copy(vibrationEnabled = value) } }
+            ReminderSwitchRow("پخش صدای اعلان", settings.soundEnabled) { value ->
+                update { it.copy(soundEnabled = value) }
+            }
+            ReminderSwitchRow("لرزش گوشی", settings.vibrationEnabled) { value ->
+                update { it.copy(vibrationEnabled = value) }
+            }
         }
 
         Surface(
@@ -115,6 +139,67 @@ fun ReminderSettingsScreen(
         Spacer(Modifier.height(8.dp))
     }
 }
+
+@Composable
+private fun ReminderDayPicker(
+    title: String,
+    selectedDay: Int,
+    suffix: String,
+    onDaySelected: (Int) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Text(
+                    text = "${selectedDay.toPersianDigits()} $suffix  ▾",
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.fillMaxWidth(0.72f)
+        ) {
+            (1..10).forEach { day ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "${day.toPersianDigits()} روز",
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                    },
+                    onClick = {
+                        onDaySelected(day)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun Int.toPersianDigits(): String =
+    toString().map { digit ->
+        if (digit in '0'..'9') ('۰'.code + (digit - '0'.code)).toChar() else digit
+    }.joinToString("")
 
 @Composable
 private fun ReminderSettingsCard(
