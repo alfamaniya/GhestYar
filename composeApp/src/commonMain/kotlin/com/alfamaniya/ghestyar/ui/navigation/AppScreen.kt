@@ -31,9 +31,8 @@ enum class AppScreen {
 
     fun backTarget(): AppScreen = when (this) {
         ROWS -> PLANS
-        COLOR_SETTINGS, REMINDER_SETTINGS, ARCHIVED_INSTALLMENTS -> SETTINGS
+        COLOR_SETTINGS, REMINDER_SETTINGS, ARCHIVED_INSTALLMENTS, BACKUP -> HOME
         CALENDAR, SETTINGS, ABOUT, CONTACT -> HOME
-        BACKUP -> SETTINGS
         else -> HOME
     }
 }
