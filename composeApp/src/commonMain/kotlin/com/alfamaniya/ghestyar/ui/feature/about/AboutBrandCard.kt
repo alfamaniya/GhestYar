@@ -17,7 +17,7 @@ import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 internal fun AboutBrandCard() {
     LiquidGlassCard(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = 24.dp
+        contentPadding = 0.dp
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
