@@ -21,7 +21,7 @@ jobs:
         run: |
           test -n "$RELEASE_KEYSTORE_BASE64" || (echo "Missing GHESYAR_RELEASE_KEYSTORE_BASE64 repository secret" && exit 1)
           mkdir -p composeApp
-          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-release.keystore
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-release.keystore
       - name: Run shared unit tests
         run: gradle :shared:testDebugUnitTest
       - name: Build debug APK
