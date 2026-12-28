@@ -1,7 +1,7 @@
 # سند قابلیت: پلتفرم، معماری پایه و ساخت نسخه‌ها
 
 > **سند مرجع این بخش** — تصمیم‌های فناوری، ماژول‌ها، ساخت APK، امضا، CI و مسیر پلتفرم‌های آینده در همین فایل ثبت می‌شوند.
-> آخرین بازبینی: ۲۰۲۶-۱۲-۲۵
+> آخرین بازبینی: ۲۰۲۶-۱۲-۲۸
 
 ## فناوری و معماری پایه
 - Kotlin Multiplatform و Compose Multiplatform.
@@ -9,6 +9,40 @@
 - ماژول‌های Gradle اصلی: `composeApp` و `shared`.
 - SQLDelight برای پایگاه داده محلی مشترک انتخاب شده است.
 - منطق مشترک در commonMain و اتصال‌های اختصاصی سیستم‌عامل در source set بومی نگهداری شوند.
+
+> **مرجع وضعیت اجرایی:** بخش‌های معماری پیشنهادی و چک‌لیست‌های تاریخی پایین‌تر، تصمیم‌ها/طرح‌های اولیه را حفظ می‌کنند و نباید به‌عنوان توصیف وضعیت اجرایی امروز خوانده شوند. وضعیت واقعی و تأییدشده در بررسی ۲۰۲۶-۱۲-۲۸ در بخش «وضعیت فعلی صحت‌سنجی‌شده» ثبت شده است.
+
+## وضعیت فعلی صحت‌سنجی‌شده — ۲۰۲۶-۱۲-۲۸
+
+### ساختار و پلتفرم
+- شاخه بررسی‌شده `main` و HEAD مبنا `0e1d902567af88429f058111cd97915ac21b51f0` است.
+- فایل `settings.gradle.kts` فقط دو ماژول `:composeApp` و `:shared` را include می‌کند.
+- هر دو فایل Gradle ماژول‌ها فقط `androidTarget()` را فعال می‌کنند. در درخت جاری، source set یا target اجرایی iOS، driver پایگاه داده iOS و فایل‌های `iosMain` وجود ندارند؛ iOS در حد مسیر توسعه آینده است.
+- در `shared`، مدل‌ها، قراردادها، Use Caseها، منطق تاریخ، SQLDelight و تست‌های مشترک قرار دارند. `composeApp` رابط Compose، ریشه برنامه، ناوبری و اتصال‌های Android از جمله Drive و WorkManager را در بر می‌گیرد.
+- SQLDelight با نسخه ۲.۰.۲ استفاده می‌شود. schema در `shared/src/commonMain/sqldelight` قرار دارد و driver واقعی فعلی در Android از `AndroidSqliteDriver` و دیتابیس `ghestyar.db` ساخته می‌شود.
+- source setهای قابل مشاهده در دو ماژول شامل `commonMain`، `commonTest` و `androidMain` هستند؛ تست‌های موجود در `shared/src/commonTest` شامل `JalaliDateTest` و `InstallmentUseCasesTest` است. تست Compose/Android جداگانه در درخت جاری مشاهده نشد.
+
+### نسخه‌ها و تنظیمات ساخت
+- نسخه‌های پلاگین در `build.gradle.kts`: Kotlin و Compose Compiler Plugin برابر ۲.۱.۲۱، Android Gradle Plugin برابر ۸.۱۰.۱، Compose Multiplatform برابر ۱.۸.۲ و SQLDelight برابر ۲.۰.۲.
+- Workflow نسخه Gradle برابر ۸.۱۴.۳ و JDK برابر ۱۷ را نصب می‌کند.
+- تنظیمات Android در `composeApp/build.gradle.kts`: namespace و applicationId برابر `com.alfamaniya.ghestyar`، compileSdk=35، targetSdk=35، minSdk=24، versionCode=1 و versionName=`0.1.0`.
+- تنظیمات Java source/target برابر ۱۷ و core library desugaring فعال است.
+- در مخزن فایل Gradle Wrapper (`gradlew` و `gradle/wrapper/gradle-wrapper.properties`) مشاهده نشد؛ Workflow از Gradle نصب‌شده با `gradle/actions/setup-gradle@v6` استفاده می‌کند. بنابراین دستور محلی مبتنی بر `./gradlew` در وضعیت فعلی قابل استناد نیست.
+
+### امضای APK و GitHub Actions
+- فایل `.github/workflows/android-apk.yml` فقط با `workflow_dispatch` اجرا می‌شود؛ push و pull request به‌تنهایی ساخت APK را آغاز نمی‌کنند.
+- Workflow ابتدا keystore را از Secret با نام `GHESYAR_DEBUG_KEYSTORE_BASE64` بازیابی می‌کند، سپس `:shared:testDebugUnitTest` را اجرا و بعد `:composeApp:assembleDebug` را می‌سازد.
+- ساخت APK به سه متغیر `GHESYAR_DEBUG_STORE_PASSWORD`، `GHESYAR_DEBUG_KEY_ALIAS` و `GHESYAR_DEBUG_KEY_PASSWORD` نیاز دارد. مقادیر این Secrets نباید در مخزن یا مستندات ثبت شوند.
+- APK خروجی به `GhestYar.apk` تغییر نام می‌دهد؛ امضا با `apksigner`، alignment با `zipalign` و مشخصات Manifest با `aapt` بررسی می‌شوند. Artifact با نام `GhestYar` و نگهداری ۱۴ روز بارگذاری می‌شود.
+- در پیکربندی Gradle، امضای ثابت debug فقط وقتی به build متصل می‌شود که هر سه مقدار رمز/alias بالا موجود باشند؛ درخواست assemble/bundle بدون آن‌ها با خطای روشن متوقف می‌شود.
+- برای HEAD مبنای این بررسی، Workflow run با eventهای `workflow_dispatch` یا `push` یافت نشد؛ بنابراین در این مرحله Build یا تست CI موفق اعلام نمی‌شود.
+
+### مغایرت‌ها و توضیحات تاریخی
+- بخش قدیمی «Platform» که Android Calendar Provider، انتخاب تقویم و ثبت رویداد ساعت ۰۷:۰۰ را به‌عنوان معماری اجرایی پیشنهاد می‌کند، با تصمیم استقلال تقویم و تقویم داخلی فعلی منسوخ است؛ این جریان در سورس جاری وجود ندارد.
+- بخش «آزمون‌ها» و فهرست «خارج از محدوده MVP» پایین‌تر، برنامه/پیشنهاد اولیه را نشان می‌دهند، نه وضعیت فعلی: Google Drive اکنون پیاده‌سازی شده و تست‌های واقعی موجود به دو فایل تست مشترک یادشده محدودند.
+- اشاره تاریخی به نام artifact `ghestyar-debug-apk` با Workflow فعلی منطبق نیست؛ نام فعلی artifact برابر `GhestYar` است.
+- این بررسی صرفاً ساختار و پیکربندی را از فایل‌ها تطبیق داده است؛ موفقیت ساخت، اعتبار امضای کلیدهای Secret، نصب/به‌روزرسانی روی دستگاه و سازگاری کامل KMP/iOS را اثبات نمی‌کند.
+
 
 ## تصمیم‌های مرتبط
 ## ۲۱. مسیر چندسکویی محصول و فناوری — تأییدشده
@@ -248,3 +282,19 @@
 - Workflow، کلید keystore، Secrets و فرآیند امضای APK تغییری نکرده‌اند؛ هیچ مقدار محرمانه‌ای در مخزن ثبت نشده است.
 - Commit کد: `331d32612034f776f4067110a228322bbdaac22b`.
 - **وضعیت اعتبارسنجی:** تغییر فقط در GitHub ثبت شده و هنوز اجرای واقعی Gradle/Workflow پس از اصلاح انجام نشده است. اجرای مجدد Workflow دستی برای تأیید آزمون‌ها و سپس ساخت APK لازم است.
+
+
+## ۲۰۲۶-۱۲-۲۸ — گزارش مرحله شانزدهم صحت‌سنجی
+
+- **سند بررسی‌شده:** `docs/features/platform-build.md`
+- **شاخه و commit مبنا:** `main` — `0e1d902567af88429f058111cd97915ac21b51f0`.
+- **SHA سند پیش از اصلاح:** `f641573d7f50f69a6f9644073b9ccfa614fc3fd8`.
+- **منابع بررسی‌شده:** `settings.gradle.kts`، فایل‌های root و ماژول‌های Gradle، `gradle.properties`، Workflow `.github/workflows/android-apk.yml`، درخت کامل سورس و تست، `AndroidDatabase.kt` و schema SQLDelight.
+- **موارد تأییدشده:** دو ماژول Gradle؛ Android-only target؛ نسخه‌های Kotlin/AGP/Compose/SQLDelight؛ JDK 17 و Gradle 8.14.3 در CI؛ مشخصات SDK و شناسه برنامه؛ driver اندروید SQLDelight؛ تست‌های مشترک موجود؛ و گردش ساخت دستی APK، امضای ثابت debug، بررسی APK و بارگذاری Artifact.
+- **مغایرت‌های اصلاح‌شده:** نبود iOS target/source set/driver صریح شد؛ نبود Gradle Wrapper ثبت شد؛ Workflow فعلی و نام Artifact اصلاح شد؛ بخش‌های قدیمی مربوط به Android Calendar و طرح آزمون/خارج از محدوده اولیه به‌عنوان محتوای تاریخی و نه وضعیت اجرایی مشخص شدند.
+- **موارد باز:** Build و تست روی HEAD جاری اجرا/تأیید نشدند؛ Workflow run برای HEAD مبنا مشاهده نشد؛ نصب و به‌روزرسانی APK با امضای ثابت روی دستگاه نیازمند آزمون واقعی است؛ پشتیبانی iOS هنوز پیاده‌سازی نشده است.
+- **Build و تست:** در این مرحله اجرا نشد؛ صرف وجود Workflow و taskها شاهد موفقیت Build نیست.
+- **اقدام:** فقط مستندات اصلاح شدند؛ کد، Gradle و Workflow تغییر نکردند.
+- **نتیجه:** سند با ساختار و پیکربندی جاری مخزن همگام شد؛ وضعیت صحت‌سنجی به معنی Build موفق یا تأیید دستگاه نیست.
+- **Commit اصلاح سند قابلیت:** در ادامه ثبت می‌شود.
+- **سند بعدی در صف:** پایان فهرست فعلی اسناد قابلیت؛ در صورت ادامه، اسناد مدیریتی/کاری باید جداگانه در دفتر تعیین تکلیف شوند.
