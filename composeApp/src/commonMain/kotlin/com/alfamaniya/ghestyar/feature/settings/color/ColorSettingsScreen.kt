@@ -36,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
-import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.core.theme.AppColors
 import com.alfamaniya.ghestyar.core.theme.AppColorPalette
 
