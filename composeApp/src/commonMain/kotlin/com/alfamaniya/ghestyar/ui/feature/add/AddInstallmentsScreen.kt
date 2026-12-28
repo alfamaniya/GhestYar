@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -114,10 +115,16 @@ fun AddInstallmentsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .imePadding()
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                "فیلدهای دارای * اجباری هستند.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.primary
+            )
             Text(
                 "افزودن قسط",
                 style = MaterialTheme.typography.headlineSmall,
@@ -163,7 +170,7 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "نام بانک") { fieldModifier ->
+                FormInputRow(label = "نام بانک (اختیاری)") { fieldModifier ->
                     CenteredTextField(
                         value = bank,
                         onValueChange = { bank = it },
@@ -173,7 +180,7 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "شماره حساب") { fieldModifier ->
+                FormInputRow(label = "شماره حساب (اختیاری)") { fieldModifier ->
                     CenteredTextField(
                         value = account,
                         onValueChange = { account = it },
@@ -183,7 +190,7 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "تعداد اقساط") { fieldModifier ->
+                FormInputRow(label = "تعداد اقساط (اختیاری)") { fieldModifier ->
                     CenteredTextField(
                         value = count,
                         onValueChange = {
@@ -199,7 +206,7 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "مبلغ هر قسط") { fieldModifier ->
+                FormInputRow(label = "مبلغ هر قسط (اختیاری)") { fieldModifier ->
                     CenteredTextField(
                         value = amount,
                         onValueChange = {
