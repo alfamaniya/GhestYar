@@ -83,7 +83,7 @@ fun ReminderSettingsScreen(
 
         ReminderSettingsCard(
             "یادآوری قبل از سررسید",
-            "با انتخاب ۵ روز، از ۵ روز مانده به سررسید، هر روز در ساعت انتخاب‌شده اعلان دریافت می‌کنی.",
+            "با انتخاب " + settings.daysBeforeDue.toPersianDigits() + " روز، از همین فاصله تا سررسید هر روز در ساعت انتخاب‌شده اعلان دریافت می‌کنی.",
             enabled = settings.enabled
         ) {
             ReminderDayPicker(
