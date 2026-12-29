@@ -17,6 +17,7 @@
 | [تقویم داخلی و یادآوری‌ها](features/calendar-reminders.md) | تقویم شمسی، الگوریتم تاریخ، نشانگر سررسید و اعلان‌های محلی |
 | [تنظیمات و رنگ‌بندی](features/settings-color.md) | صفحه کارت‌محور تنظیمات، دسته‌ها، پالت، RGB/HEX، تم و ذخیره رنگ |
 | [پشتیبان‌گیری و بازیابی](features/backup-drive.md) | Google Drive، رضایت کاربر، پشتیبان خودکار پس از تغییر و بازیابی |
+| [امنیت و حریم خصوصی](features/security-privacy.md) | ممیزی داده‌ها و اسرار، امنیت ذخیره‌سازی و پشتیبان، R8/Obfuscation، حریم خصوصی و آمادگی انتشار |
 | [واردسازی Excel](features/excel-import.md) | قالب فایل، parser، اعتبارسنجی، پیش‌نمایش و ورود |
 | [چندزبانگی و واحد پول](features/localization-currency.md) | زبان، RTL/LTR، ارز هر مجموعه و قالب محلی |
 | [رابط کاربری و ناوبری](features/ui-navigation.md) | اصول UI، چیدمان تأییدشده، نوار پایین و منوها |
