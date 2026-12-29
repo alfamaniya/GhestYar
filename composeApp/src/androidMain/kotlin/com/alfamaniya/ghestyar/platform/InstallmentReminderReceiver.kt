@@ -30,7 +30,7 @@ class InstallmentReminderReceiver : BroadcastReceiver() {
                     Intent.ACTION_MY_PACKAGE_REPLACED -> scheduler.rescheduleAll()
                 }
             } catch (error: Exception) {
-                android.util.Log.e("GhestYarReminders", "Failed to process reminder broadcast", error)
+                android.util.Log.e("GhestYarReminders", "Failed to process reminder broadcast")
             } finally {
                 pendingResult.finish()
             }
