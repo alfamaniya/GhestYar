@@ -36,15 +36,15 @@ object SqlCipherDriverFactory {
                 ): SupportSQLiteOpenHelper {
                     val delegate = cipherFactory.create(configuration)
                     return object : SupportSQLiteOpenHelper by delegate {
-                        override fun getWritableDatabase(): SupportSQLiteDatabase =
-                            try {
+                        override val writableDatabase: SupportSQLiteDatabase
+                            get() = try {
                                 delegate.writableDatabase
                             } finally {
                                 passphrase.fill(0)
                             }
 
-                        override fun getReadableDatabase(): SupportSQLiteDatabase =
-                            try {
+                        override val readableDatabase: SupportSQLiteDatabase
+                            get() = try {
                                 delegate.readableDatabase
                             } finally {
                                 passphrase.fill(0)
