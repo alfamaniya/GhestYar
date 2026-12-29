@@ -179,6 +179,23 @@ class PlaintextDatabaseMigratorTest {
     }
 
     @Test
+    fun rejectsCorruptSQLiteSourceWithoutCreatingStagingCopy() {
+        source.parentFile?.mkdirs()
+        FileOutputStream(source).use { it.write(SQLITE_HEADER) }
+        val originalBytes = source.readBytes()
+
+        try {
+            PlaintextDatabaseMigrator.prepareEncryptedCopy(context, validKey())
+            fail("A truncated SQLite database must be rejected.")
+        } catch (_: Exception) {
+            // Expected: SQLite cannot open a header-only database.
+        }
+
+        assertTrue(source.readBytes().contentEquals(originalBytes))
+        assertFalse(staging.exists())
+    }
+
+    @Test
     fun rejectsUnexpectedSourceAndLeavesItUntouched() {
         source.parentFile?.mkdirs()
         val unexpected = "not a SQLite database".toByteArray()
