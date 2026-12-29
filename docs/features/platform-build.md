@@ -25,7 +25,7 @@
 ### نسخه‌ها و تنظیمات ساخت
 - نسخه‌های پلاگین در `build.gradle.kts`: Kotlin و Compose Compiler Plugin برابر ۲.۱.۲۱، Android Gradle Plugin برابر ۸.۱۰.۱، Compose Multiplatform برابر ۱.۸.۲ و SQLDelight برابر ۲.۰.۲.
 - Workflow نسخه Gradle برابر ۸.۱۴.۳ و JDK برابر ۱۷ را نصب می‌کند.
-- تنظیمات Android در `composeApp/build.gradle.kts`: namespace و applicationId برابر `com.alfamaniya.ghestyar`، compileSdk=35، targetSdk=35، minSdk=24؛ مقادیر نسخه از `gradle.properties` خوانده می‌شوند: `ghestyar.versionName=0.1.0` و `ghestyar.versionCode=1`.
+- تنظیمات Android در `composeApp/build.gradle.kts`: namespace و applicationId برابر `com.alfamaniya.ghestyar`، compileSdk=36، targetSdk=35، minSdk=24؛ مقادیر نسخه از `gradle.properties` خوانده می‌شوند: `ghestyar.versionName=0.1.0` و `ghestyar.versionCode=1`.
 - `versionName` با الگوی Semantic Versioning اعتبارسنجی می‌شود (سه بخش عددی اجباری و پسوندهای معتبر prerelease/build metadata اختیاری‌اند). `versionCode` باید عدد صحیح مثبت باشد. این دو مقدار در یک محل مرکزی نگهداری می‌شوند و Gradle در صورت مقدار نامعتبر، پیکربندی را متوقف می‌کند.
 
 ### استاندارد نسخه‌بندی برنامه — مرحله دوم
@@ -400,3 +400,12 @@
 - ابزار `PlaintextDatabaseMigrator` کپی رمزنگاری‌شده staging را با export و بررسی ساختار/داده آماده می‌کند و فایل اصلی را جایگزین یا حذف نمی‌کند.
 - **وضعیت ساخت:** اجرای CI برای commitهای این تغییر در حال انتظار/بررسی است؛ نتیجه موفق Build یا تست تا زمان مشاهده نتیجه نهایی ثبت نمی‌شود. آزمون instrumentation و اجرای روی دستگاه باز هستند.
 - جزئیات الگوریتم، حفاظت کلید، معیارهای مهاجرت و ریسک‌های باقیمانده در سند مرجع [امنیت و حریم خصوصی](security-privacy.md) ثبت شده‌اند.
+
+
+## ۲۰۲۶-۱۲-۲۹ — پیکربندی تست Instrumentation اندروید
+- source set اختصاصی `androidInstrumentedTest` در ماژول `composeApp` برای آزمون روی Android device/emulator فعال شد؛ تست‌ها از AndroidX Test و JUnit4 استفاده می‌کنند.
+- runner پروژه روی `androidx.test.runner.AndroidJUnitRunner` تنظیم شد.
+- Workflow اصلی CI اکنون taskهای `:shared:testDebugUnitTest`، `:composeApp:assembleDebug` و `:composeApp:assembleDebugAndroidTest` را اجرا می‌کند. مورد سوم APK تست دستگاه را کامپایل و بسته‌بندی می‌کند، اما به‌تنهایی تست‌ها را روی دستگاه اجرا نمی‌کند.
+- تست مهاجرت SQLCipher در مسیر `composeApp/src/androidInstrumentedTest/...` قرار دارد. اجرای runtime آن به emulator یا دستگاه متصل نیاز دارد و هنوز انجام نشده است.
+- در بررسی آخر CI، خطای کامپایل factory رمزنگاری کشف و اصلاح شد: `SupportSQLiteOpenHelper.writableDatabase/readableDatabase` property هستند و باید با `override val` پیاده‌سازی شوند.
+- مقدار `compileSdk` برای سازگاری با SQLCipher Android 4.22.0 به 36 ارتقا یافت؛ `targetSdk` روی 35 باقی ماند.
