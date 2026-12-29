@@ -523,3 +523,9 @@
 - task مربوط به instrumentation تا ساخت و نصب APK آزمون پیش رفت، اما گزارش Gradle اعلام کرد اجرای instrumentation به‌علت crash شدن process کامل نشده است؛ دستگاه `0 tests` گزارش کرد. در نتیجه هیچ‌یک از سناریوهای SQLCipher اجرا یا تأیید نشدند. پیام `Failed to start Emulator console for 5554` نیز در لاگ دیده شد، اما علت crash را به‌تنهایی مشخص نمی‌کند.
 - **اقدام تشخیصی:** مرحله CI اکنون پیش از اجرای instrumentation، logcat را پاک می‌کند و در صورت شکست، ۵۰۰ خط پایانی logcat را در خروجی job چاپ می‌کند تا stack trace یا علت crash اجرای بعدی قابل بررسی باشد. این تغییر تشخیصی است و ادعای رفع crash یا موفقیت تست‌ها نیست.
 - **وضعیت:** Build مشترک و Debug موفق؛ instrumentation ناموفق/بدون اجرای تست؛ فعال‌سازی SQLCipher در production همچنان انجام نشده است.
+
+
+### ۲۰۲۶-۱۲-۲۹ — اصلاح خطای Shell در CI شماره ۵۷
+- در CI شماره ۵۷، تست‌های مشترک و ساخت Debug موفق بودند و امولاتور نیز بوت شد؛ اما دستور instrumentation به‌علت ارسال شرط چندخطی `if` به‌صورت فرمان ناقص به `/usr/bin/sh`، با خطای `expecting "fi"` پیش از شروع Gradle متوقف شد. هیچ تست SQLCipher اجرا نشد.
+- دستور پاک‌سازی logcat، اجرای Gradle و چاپ logcat هنگام شکست در یک خط Shell قرار گرفت تا ساختار شرطی در یک invocation کامل پردازش شود.
+- **وضعیت:** اصلاح Workflow در commit `fcf0918dc760b3836f0daa335d692424d156ecfb` ثبت شد؛ تأیید نهایی منوط به اجرای CI بعدی است. دیتابیس production همچنان SQLite استاندارد/plaintext است.
