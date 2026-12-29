@@ -13,9 +13,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Creates and protects an independent database key with a non-exportable Android Keystore key.
- *
- * This class is deliberately not connected to the production database yet. Database migration
- * and SQLCipher activation must be completed and verified before AndroidDatabase uses this key.
+ * AndroidDatabase uses this wrapped key to open the SQLCipher database.
  */
 class DatabaseKeyManager(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(

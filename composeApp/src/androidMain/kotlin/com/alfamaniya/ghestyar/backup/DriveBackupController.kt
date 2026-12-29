@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
+import com.alfamaniya.ghestyar.backup.BackupRecoveryManager
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -38,6 +39,7 @@ class DriveBackupController(
     private var selectedAccountName: String? = savedState?.getString(SELECTED_ACCOUNT)
     private var busy = false
     private var restoreGeneration = 0
+    private var pendingRecoveryCode: String? = null
 
     var state by mutableStateOf(DriveBackupUiState())
         private set
@@ -100,7 +102,10 @@ class DriveBackupController(
 
     fun connect() = chooseAccount(Action.CONNECT)
     fun backupNow() = authorize(Action.BACKUP)
-    fun restore() = authorize(Action.RESTORE)
+    fun restore(recoveryCode: String) {
+        pendingRecoveryCode = recoveryCode
+        authorize(Action.RESTORE)
+    }
 
     fun setAutomatic(enabled: Boolean) {
         status.automatic = enabled
@@ -192,6 +197,11 @@ class DriveBackupController(
 
     fun refresh() {
         val last = status.lastBackupAt
+        val recoveryCode = try {
+            BackupRecoveryManager(activity).getExistingRecoveryCode()
+        } catch (_: Exception) {
+            null
+        }
         state = DriveBackupUiState(
             connected = status.connected,
             googleAccountName = status.googleAccountName,
@@ -201,7 +211,8 @@ class DriveBackupController(
             } else null,
             error = status.error,
             busy = busy,
-            restoreGeneration = restoreGeneration
+            restoreGeneration = restoreGeneration,
+            recoveryCode = recoveryCode
         )
     }
 
@@ -275,7 +286,7 @@ class DriveBackupController(
                         // Connecting never overwrites an existing backup, e.g. after a reinstall.
                         Action.CONNECT -> if (DriveApi(token).findBackupId() == null) service.backup(token)
                         Action.BACKUP -> service.backup(token)
-                        Action.RESTORE -> service.restore(token)
+                        Action.RESTORE -> service.restore(token, pendingRecoveryCode)
                         Action.DISCONNECT -> Unit
                     }
                 }
@@ -283,7 +294,10 @@ class DriveBackupController(
                     status.connected = true
                     status.automatic = true
                 }
-                if (action == Action.RESTORE) restoreGeneration++
+                if (action == Action.RESTORE) {
+                    restoreGeneration++
+                    pendingRecoveryCode = null
+                }
                 busy = false
                 refresh()
             } catch (error: CancellationException) {

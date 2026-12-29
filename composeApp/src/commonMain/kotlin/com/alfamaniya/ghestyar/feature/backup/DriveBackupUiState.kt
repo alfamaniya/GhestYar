@@ -7,5 +7,6 @@ data class DriveBackupUiState(
     val lastBackupLabel: String? = null,
     val error: String? = null,
     val busy: Boolean = false,
-    val restoreGeneration: Int = 0
+    val restoreGeneration: Int = 0,
+    val recoveryCode: String? = null
 )

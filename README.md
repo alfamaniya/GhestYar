@@ -36,12 +36,12 @@ GhestYar/
 │       │   │   │   └── DriveErrors.kt      # تعریف و تبدیل خطاهای Google Drive
 │       │   │   └── platform/
 │       │   │       ├── AndroidAppDependencies.kt # ساخت وابستگی‌های مخصوص پلتفرم Android
-│       │   │       ├── AndroidDatabase.kt  # راه‌اندازی اتصال پایگاه داده Android با درایور استاندارد SQLite
+│       │   │       ├── AndroidDatabase.kt  # راه‌اندازی اتصال رمزنگاری‌شده‌ی پایگاه داده Android با SQLCipher
 │       │   │       ├── AndroidReminderScheduler.kt # زمان‌بندی و لغو یادآورهای اقساط در Android
 │       │   │       ├── InstallmentReminderReceiver.kt # دریافت رویدادهای سیستم مربوط به یادآورها
 │       │   │       ├── database/
 │       │   │       │   ├── PlaintextDatabaseMigrator.kt # مهاجرت فایل پایگاه داده متنی موجود
-│       │   │       │   └── SqlCipherDriverFactory.kt # کارخانه ساخت درایور SQLCipher؛ در اتصال فعلی پایگاه داده استفاده نمی‌شود
+│       │   │       │   └── SqlCipherDriverFactory.kt # کارخانه ساخت درایور SQLCipher برای SQLDelight
 │       │   │       └── security/
 │       │   │           └── DatabaseKeyManager.kt # مدیریت کلید موردنیاز مسیر SQLCipher
 │       │   └── res/xml/
@@ -136,7 +136,7 @@ GhestYar/
 
 - **composeApp**: رابط کاربری Compose و کدهای وابسته به Android را در بر می‌گیرد. کدهای `commonMain` بین پلتفرم‌ها مشترک‌اند و `androidMain` امکانات اختصاصی Android مانند اعلان و Google Drive را پیاده‌سازی می‌کند.
 - **shared**: مدل‌های دامنه، موارد کاربرد، قراردادهای مخزن داده، پیاده‌سازی SQLDelight و آزمون‌های واحد منطق مشترک را نگه می‌دارد. در پیکربندی فعلی این ماژول، هدف Android تعریف شده است.
-- **پایگاه داده**: طرح و کوئری‌ها در `Plan.sq` و تغییرات نسخه‌ای در پوشه `migrations` تعریف شده‌اند. اتصال فعلی برنامه در `AndroidDatabase.kt` از درایور استاندارد SQLite استفاده می‌کند؛ وجود کارخانه SQLCipher و مدیریت کلید به معنی فعال بودن رمزنگاری پایگاه داده در مسیر فعلی اجرا نیست.
+- **پایگاه داده**: طرح و کوئری‌ها در `Plan.sq` و تغییرات نسخه‌ای در پوشه `migrations` تعریف شده‌اند. اتصال تولیدی در `AndroidDatabase.kt` از SQLCipher و کلید حفاظت‌شده‌ی Android Keystore استفاده می‌کند.
 - **CI و بسته‌بندی**: گردش‌کارهای `.github/workflows` تست و ساخت را خودکار می‌کنند؛ فایل Release برای ساخت خروجی امضاشده به Secrets مربوط به امضای انتشار وابسته است.
 
 ## دستورات متداول
@@ -162,3 +162,9 @@ gradle :composeApp:assembleProductionDebug
 ```
 
 > این README صرفاً ساختار و مسئولیت فایل‌های موجود در شاخه `main` را توصیف می‌کند. اگر فایل جدیدی اضافه، حذف یا جابه‌جا شود، درخت و توضیحات باید با کد واقعی به‌روزرسانی شوند.
+
+## امنیت اطلاعات
+
+دیتابیس محلی با SQLCipher و کلید حفاظت‌شده با Android Keystore رمزنگاری می‌شود. پشتیبان‌های Google Drive نیز با AES-256-GCM و یک رمز بازیابی مستقل رمزنگاری می‌شوند تا بازیابی روی دستگاه جدید بدون وابستگی به کلید Keystore دستگاه قبلی ممکن باشد.
+
+معماری کلیدها، فرمت‌های رمزنگاری، خطاها، محدودیت‌ها و دستورهای تست در سند [docs/security/encryption.md](docs/security/encryption.md) مستند شده است.

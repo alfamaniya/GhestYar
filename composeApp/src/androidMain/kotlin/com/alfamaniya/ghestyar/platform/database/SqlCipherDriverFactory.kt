@@ -12,8 +12,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Creates the SQLDelight Android driver backed by SQLCipher.
  *
  * The in-memory passphrase copy is cleared as soon as the helper opens its first connection,
- * and again when the helper closes. The production database is not switched to this driver
- * until the staged migration has instrumentation coverage and a verified rollback path.
+ * and again when the helper closes.
  */
 object SqlCipherDriverFactory {
     @Synchronized

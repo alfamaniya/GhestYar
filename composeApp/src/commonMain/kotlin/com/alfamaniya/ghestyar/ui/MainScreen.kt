@@ -36,7 +36,7 @@ fun MainScreen(
     driveBackupState: DriveBackupUiState,
     onConnectDrive: () -> Unit,
     onBackupNow: () -> Unit,
-    onRestoreDrive: () -> Unit,
+    onRestoreDrive: (String) -> Unit,
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,

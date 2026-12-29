@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +41,7 @@ fun BackupScreen(
     state: DriveBackupUiState,
     onConnect: () -> Unit,
     onBackupNow: () -> Unit,
-    onRestore: () -> Unit,
+    onRestore: (String) -> Unit,
     onSetAutomatic: (Boolean) -> Unit,
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier
@@ -49,6 +50,8 @@ fun BackupScreen(
     var showAccountManager by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
     var showDisconnectConfirmation by remember { mutableStateOf(false) }
+    var showRecoveryCode by remember { mutableStateOf(false) }
+    var recoveryCodeInput by remember { mutableStateOf("") }
     var showError by remember(state.error) { mutableStateOf(state.error != null) }
     val clipboard = LocalClipboardManager.current
 
@@ -166,6 +169,12 @@ fun BackupScreen(
                         TextButton(onClick = { showError = true }, modifier = Modifier.fillMaxWidth()) {
                             Text("نمایش خطا", color = MaterialTheme.colorScheme.error)
                         }
+                    }
+                    if (state.recoveryCode != null) {
+                        TextButton(
+                            onClick = { showRecoveryCode = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("مشاهده و کپی رمز بازیابی") }
                     }
                                     }
             }
@@ -294,14 +303,58 @@ fun BackupScreen(
         AlertDialog(
             onDismissRequest = { showRestoreConfirmation = false },
             title = { Text("بازیابی اطلاعات") },
-            text = { Text("بازیابی، اطلاعات فعلی اقساط روی این دستگاه را با اطلاعات نسخه پشتیبان جایگزین می‌کند. پیش از ادامه مطمئن شوید که نسخه پشتیبان موردنظر درست است.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("بازیابی، اطلاعات فعلی اقساط روی این دستگاه را با اطلاعات نسخه پشتیبان جایگزین می‌کند.")
+                    OutlinedTextField(
+                        value = recoveryCodeInput,
+                        onValueChange = { recoveryCodeInput = it.uppercase() },
+                        label = { Text("رمز بازیابی") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
             confirmButton = {
-                Button(onClick = { showRestoreConfirmation = false; onRestore() }) { Text("جایگزینی و بازیابی") }
+                Button(
+                    onClick = {
+                        val code = recoveryCodeInput.trim()
+                        if (code.isNotBlank()) {
+                            showRestoreConfirmation = false
+                            onRestore(code)
+                        }
+                    },
+                    enabled = recoveryCodeInput.trim().isNotBlank()
+                ) { Text("جایگزینی و بازیابی") }
             },
             dismissButton = {
                 TextButton(onClick = { showRestoreConfirmation = false }) { Text("انصراف") }
             }
         )
+    }
+
+    if (showRecoveryCode) {
+        val recoveryCode = state.recoveryCode
+        if (recoveryCode != null) {
+            AlertDialog(
+                onDismissRequest = { showRecoveryCode = false },
+                title = { Text("رمز بازیابی") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("این رمز را در جای امن نگه دارید. بدون آن بازیابی پشتیبان روی دستگاه جدید ممکن نیست.")
+                        SelectionContainer {
+                            Text(recoveryCode, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = { clipboard.setText(AnnotatedString(recoveryCode)) }) { Text("کپی") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showRecoveryCode = false }) { Text("بستن") }
+                }
+            )
+        }
     }
 
     if (showDisconnectConfirmation) {
