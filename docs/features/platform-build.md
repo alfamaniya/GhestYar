@@ -451,3 +451,11 @@
 - لاگ ANR نشان می‌دهد در همان بازه فشار CPU بالاست (میانگین `avg10=80.66` برای CPU pressure) و حافظه فشار کامل گزارش نکرده است؛ این هم‌زمانی به‌تنهایی علت قطعی ANR را ثابت نمی‌کند. stack trace در tombstoned ثبت شد، اما خروجی logcat فعلی محتوای stack trace را نشان نمی‌دهد.
 - **اقدام تشخیصی:** در صورت شکست بعدی، Workflow علاوه بر ۵۰۰ خط logcat، خروجی `adb shell dumpsys activity lastanr` را نیز قبل از خاموش‌کردن امولاتور ثبت می‌کند تا stack trace/جزئیات ANR قابل بررسی شود.
 - **وضعیت:** تغییر تشخیصی در commit `78d0dc65fef6dd8421abce583e715ae6d86c0c5a` ثبت شد. علت دقیق startup ANR و اجرای موفق تست‌های instrumentation هنوز حل/تأیید نشده‌اند؛ SQLCipher در production فعال نیست.
+
+
+### ۲۰۲۶-۱۲-۲۹ — تکمیل جمع‌آوری شواهد شکست Instrumentation در CI شماره ۶۳
+- اجرای CI شماره ۶۳ (Run ID: `52503426391`، commit: `470e257367b39c6972b2518e961ec8bdb300efa0`) تست‌های مشترک، ساخت Debug APK و ساخت/نصب APK آزمون را با موفقیت گذراند؛ اما Instrumentation با پیام `Process crashed` متوقف شد و دستگاه `0 tests` گزارش کرد.
+- خروجی `dumpsys activity lastanr` یک ANR قدیمی‌تر در `com.android.fakesystemapp/.launcher.FallbackHome` با علت `Input dispatching timed out (Application does not have a focused window)` نشان داد. این ANR پیش از شروع task تست ثبت شده بود و فرایند قسط‌یار را به‌عنوان عامل آن مشخص نمی‌کند؛ بنابراین علت مستقیم crash همچنان نامشخص است.
+- در Workflow مرحله جمع‌آوری تشخیصی افزوده شد: logcat همه bufferها، وضعیت ANR و processهای ActivityManager، وضعیت پنجره‌ها، DropBox سیستم، اطلاعات package برنامه، فهرست processها، system properties و bugreport کامل Emulator. خروجی‌ها هنگام شکست به‌صورت Artifact با نگهداری سه‌روزه بارگذاری می‌شوند.
+- Action بارگذاری Artifact با SHA کامل `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (نسخه 7.0.2) pin شده است؛ مجوز Workflow همچنان فقط `contents: read` است.
+- **اعتبارسنجی:** Workflow و این سند در GitHub ثبت و بازخوانی شدند. اجرای بعدی برای تأیید تولید/بارگذاری Artifact و بررسی شواهد کامل لازم است؛ هنوز هیچ تست Instrumentation اجرا یا تأیید نشده و SQLCipher در production فعال نیست.
