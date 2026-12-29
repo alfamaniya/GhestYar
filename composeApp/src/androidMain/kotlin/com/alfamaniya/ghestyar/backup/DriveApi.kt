@@ -47,7 +47,7 @@ class DriveApi(private val accessToken: String) {
         val authorized = request.header("Authorization", "Bearer $accessToken").build()
         client.newCall(authorized).execute().use { response ->
             val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw DriveHttpException(response.code, body)
+            if (!response.isSuccessful) throw DriveHttpException(response.code)
             return body
         }
     }
