@@ -2,10 +2,12 @@
 
 > فهرست اجرایی اولویت‌دار؛ آخرین بازبینی: ۲۰۲۶-۱۲-۲۹.
 
-## اولویت ۱ — اعتبارسنجی CI فعلی
-- [ ] پس از پایان تغییرات، CI جدید روی develop بررسی شود.
-- [ ] Shared Unit Test و ساخت stagingDebug و productionDebug باید موفق شوند.
-- [ ] نتیجه واقعی و SHA دقیق در حافظه پروژه ثبت شود.
+## اولویت ۱ — اعتبارسنجی CI روی main
+- [x] بنا به دستور صریح مدیر پروژه، تغییرات develop به main منتقل و PR شماره ۴ با Merge commit دووالدی ادغام شد.
+- [x] دو commit اختصاصی main حفظ شدند و تعارض سه فایل تست Instrumentation با نسخه‌های develop حل شد.
+- [x] خطای SHA نامعتبر actions/setup-java در .github/workflows/ci.yml شناسایی و اصلاح شد.
+- [ ] نتیجه نهایی CI #109، ID 52581885182، روی commit 6349ad2bac213fc3904f369099e848f00206cbdf بررسی و در حافظه ثبت شود.
+- [ ] Shared Unit Test و ساخت stagingDebug و productionDebug باید موفق شوند؛ تا پیش از نتیجه موفق، Build و Unit Test تأییدشده محسوب نمی‌شوند.
 
 ## اولویت ۲ — Android Instrumentation
 - [x] به دستور مدیر پروژه، Workflow مستقل Android Instrumentation از develop حذف شد.
@@ -35,10 +37,11 @@
 ## نگهداری مستندات
 - [x] فهرست اسناد با حذف راهنمای Android Instrumentation هماهنگ شد.
 - [x] تصمیم و وضعیت حذف Instrumentation از CI در حافظه پروژه ثبت شد.
+- [x] انتقال develop به main و اصلاح SHA مربوط به CI در اسناد حافظه ثبت شد.
 
 ## قواعد اجرا
 - هر بار فقط یک اقدام؛ نتیجه ابزار دریافت و بررسی شود، سپس اقدام بعدی.
 - از اجرای موازی یا commitهای متعدد پیاپی که باعث لغو CI می‌شوند پرهیز شود.
 - پیش از هر تغییر، وضعیت واقعی مخزن از GitHub خوانده شود.
-- پس از هر کار، PROJECT_STATE.md، BUGS_AND_TESTS.md و این فایل با شواهد جدید هماهنگ شوند.
-- main، Pull Request و Release بدون درخواست صریح کاربر دست‌نخورده بمانند.
+- پس از هر کار، PROJECT_STATE.md، DECISIONS.md، BUGS_AND_TESTS.md و این فایل با شواهد جدید هماهنگ شوند.
+- main، Pull Request و Release بدون درخواست صریح کاربر دست‌نخورده بمانند؛ انتقال این مرحله به‌صورت صریح درخواست و انجام شده است.
