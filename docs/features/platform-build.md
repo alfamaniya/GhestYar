@@ -405,7 +405,9 @@
 ## ۲۰۲۶-۱۲-۲۹ — پیکربندی تست Instrumentation اندروید
 - source set اختصاصی `androidInstrumentedTest` در ماژول `composeApp` برای آزمون روی Android device/emulator فعال شد؛ تست‌ها از AndroidX Test و JUnit4 استفاده می‌کنند.
 - runner پروژه روی `androidx.test.runner.AndroidJUnitRunner` تنظیم شد.
-- Workflow اصلی CI اکنون taskهای `:shared:testDebugUnitTest`، `:composeApp:assembleDebug` و `:composeApp:assembleDebugAndroidTest` را اجرا می‌کند. مورد سوم APK تست دستگاه را کامپایل و بسته‌بندی می‌کند، اما به‌تنهایی تست‌ها را روی دستگاه اجرا نمی‌کند.
-- تست مهاجرت SQLCipher در مسیر `composeApp/src/androidInstrumentedTest/...` قرار دارد. اجرای runtime آن به emulator یا دستگاه متصل نیاز دارد و هنوز انجام نشده است.
+- Workflow اصلی CI اکنون تست‌های مشترک و Debug APK را می‌سازد، سپس با Android Emulator (API 35) task `:composeApp:connectedDebugAndroidTest` را اجرا می‌کند؛ بنابراین تست‌های دستگاه در CI واقعاً اجرا می‌شوند، مشروط به موفقیت Workflow.
+- تست مهاجرت SQLCipher در مسیر `composeApp/src/androidInstrumentedTest/...` قرار دارد. اجرای runtime آن به emulator یا دستگاه متصل نیاز دارد؛ CI اکنون emulator را فراهم می‌کند و نتیجه آخرین اجرا باید جداگانه بررسی شود.
 - در بررسی آخر CI، خطای کامپایل factory رمزنگاری کشف و اصلاح شد: `SupportSQLiteOpenHelper.writableDatabase/readableDatabase` property هستند و باید با `override val` پیاده‌سازی شوند.
 - مقدار `compileSdk` برای سازگاری با SQLCipher Android 4.22.0 به 36 ارتقا یافت؛ `targetSdk` روی 35 باقی ماند.
+
+- Action شبیه‌ساز `reactivecircus/android-emulator-runner` روی commit ثابت `e89f39f1abbbd05b1113a29cf4db69e7540cae5a` (نسخه 2.37.0) pin شده است.
