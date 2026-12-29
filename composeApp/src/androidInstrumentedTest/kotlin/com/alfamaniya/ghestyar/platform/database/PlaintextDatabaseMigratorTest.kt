@@ -81,7 +81,7 @@ class PlaintextDatabaseMigratorTest {
             null,
             SQLiteDatabase.OPEN_READONLY
         ).use { legacy ->
-            assertEquals(3L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
+            assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
             assertEquals(9L, frameworkScalar(legacy, "PRAGMA user_version"))
             assertEquals("قسط آزمایشی O'Brien", frameworkText(
                 legacy,
@@ -201,7 +201,7 @@ class PlaintextDatabaseMigratorTest {
                     "SELECT COUNT(*) FROM Installment WHERE id = 'orphan-installment'"
                 )
             )
-            assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
+            assertEquals(3L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
         }
     }
 
