@@ -315,7 +315,7 @@ class PlaintextDatabaseMigratorTest {
         val driver = SqlCipherDriverFactory.create(context, databaseName, key)
         try {
             val database = GhestYarDatabase(driver)
-            assertTrue(database.installmentPlanQueries.selectPlans().executeAsList().isEmpty())
+            assertTrue(database.planQueries.selectPlans().executeAsList().isEmpty())
         } finally {
             driver.close()
         }
