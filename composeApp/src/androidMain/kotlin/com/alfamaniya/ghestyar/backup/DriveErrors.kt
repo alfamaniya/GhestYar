@@ -1,18 +1,25 @@
 package com.alfamaniya.ghestyar.backup
 
 import com.google.android.gms.common.api.ApiException
-import com.google.android.gms.common.api.CommonStatusCodes
 import java.io.IOException
 
-class DriveHttpException(val statusCode: Int, body: String) :
-    IOException("HTTP $statusCode\n${body.take(3000)}")
+/** Safe, user-facing Drive errors. Raw server responses and exception messages are never exposed. */
+class DriveHttpException(val statusCode: Int) :
+    IOException("Google Drive request failed (HTTP $statusCode)")
 
-/** Text shown on the backup screen; always includes the technical cause. */
 fun describeDriveError(title: String, error: Throwable): String {
     val detail = when (error) {
-        is ApiException ->
-            "کد: ${error.statusCode} ${CommonStatusCodes.getStatusCodeString(error.statusCode)}\n${error.message.orEmpty()}"
-        else -> "${error.javaClass.simpleName}: ${error.message.orEmpty()}"
+        is DriveHttpException -> when (error.statusCode) {
+            401 -> "مجوز دسترسی منقضی یا نامعتبر است. دوباره به حساب Google متصل شوید."
+            403 -> "دسترسی لازم به Google Drive فراهم نیست."
+            404 -> "فایل پشتیبان پیدا نشد."
+            429 -> "تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید."
+            in 500..599 -> "سرویس Google موقتاً در دسترس نیست. بعداً دوباره تلاش کنید."
+            else -> "ارتباط با Google Drive با مشکل روبه‌رو شد."
+        }
+        is ApiException -> "ارتباط با سرویس Google برقرار نشد. اتصال اینترنت و دسترسی حساب را بررسی کنید."
+        is IOException -> "ارتباط شبکه برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید."
+        else -> "عملیات کامل نشد. لطفاً دوباره تلاش کنید."
     }
-    return "$title\n${detail.take(3200)}"
+    return "$title\n$detail"
 }
