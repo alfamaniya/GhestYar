@@ -86,6 +86,7 @@ jobs:
   instrumentation-api34-diagnostic:
     name: Android instrumentation diagnostic (API 34)
     needs: verify
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
