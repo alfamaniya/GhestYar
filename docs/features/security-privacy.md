@@ -382,3 +382,11 @@
 - کد عددی نتیجه Activity از پیام خطای قابل‌نمایش حذف شد. ثبت خطای Receiver نیز دیگر Throwable و stack trace را به Logcat ارسال نمی‌کند.
 - فایل‌های اصلاح‌شده: `DriveErrors.kt`، `DriveApi.kt`، `DriveBackupController.kt` و `InstallmentReminderReceiver.kt`.
 - **Build و تست اجرا نشده‌اند**؛ جست‌وجوی کامل تمام مسیرهای log در کل برنامه و آزمون runtime/logcat نیز هنوز لازم است. این اصلاح، پذیرش کامل یافته را اعلام نمی‌کند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — اعمال سیاست صریح منع Cleartext HTTP
+- در AndroidManifest.xml، ویژگی‌های android:usesCleartextTraffic="false" و android:networkSecurityConfig="@xml/network_security_config" به عنصر application افزوده شدند.
+- فایل res/xml/network_security_config.xml با base-config cleartextTrafficPermitted="false" ایجاد شد؛ هیچ استثنای دامنه‌ای برای HTTP تعریف نشده است.
+- DriveApi.kt از endpointهای ثابت HTTPS برای Google Drive استفاده می‌کند؛ این اصلاح endpoint، OAuth، مجوزها یا رفتار پشتیبان‌گیری را تغییر نمی‌دهد.
+- بررسی جست‌وجوی مخزن برای رشته http:// نتیجه‌ای نداشت؛ با این حال این بررسی متنی جایگزین بازرسی ترافیک runtime نیست.
+- **Build و تست اجرا نشده‌اند**؛ Manifest نهایی ادغام‌شده و رفتار runtime هنوز باید در Build و آزمون شبکه بررسی شوند. پذیرش کامل این کنترل تا آن زمان باز می‌ماند.
