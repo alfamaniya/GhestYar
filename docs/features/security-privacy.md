@@ -469,3 +469,15 @@
 - **اعتبارسنجی CI:** اجرای CI شماره ۱۳ روی commit `dbf42884423e2098b9616ef0258d72965bd53d52` شکست خورد؛ خطا مشخصاً اعلام کرد SQLCipher Android `4.22.0` به `compileSdk 36` نیاز دارد، درحالی‌که پروژه روی 35 بود. مقدار `compileSdk` به 36 ارتقا یافت و `targetSdk` عمداً روی 35 باقی ماند. اجراهای بعدی به‌دلیل pushهای متوالی لغو شدند؛ اجرای commit اصلاح‌شده و نهایی هنوز باید نتیجه بدهد. آزمون instrumentation و اجرای واقعی روی دستگاه نیز انجام نشده‌اند.
 - **موارد باز:** تأیید CI پس از ارتقای `compileSdk`، تست هم‌زمانی واقعی Android Keystore، آزمون قطع فرایند/کمبود فضا، آزمون حفظ تمام رکوردها و rollback، و تأیید پاک‌شدن passphrase در lifecycle واقعی driver.
 - **Commitهای بازبینی:** `d662fe33845ce9baaaf2470a240d80e097381b12`، `2887eff3980bc88e3f0a6bfda20b9f584c4ef87e`، `2763733a6182dff4a0cc36de10b0a92759b3113a`.
+
+
+### ۲۰۲۶-۱۲-۲۹ — افزودن آزمون‌های Instrumentation مهاجرت SQLCipher
+- source set استاندارد Kotlin Multiplatform یعنی `androidInstrumentedTest` فعال شد و وابستگی‌های AndroidX Test/JUnit و `AndroidJUnitRunner` به تنظیمات Android افزوده شدند.
+- فایل `PlaintextDatabaseMigratorTest.kt` با fixture مستقل و داده‌های ساختگی اضافه شد؛ هیچ داده واقعی کاربر در تست یا مخزن استفاده نمی‌شود.
+- سناریوهای پوشش‌داده‌شده: نبود دیتابیس، کلید با طول نامعتبر، انتقال تمام جدول‌ها و رکوردهای آزمایشی، حفظ `user_version`، صحت foreign key و HMAC، عدم تغییر فایل plaintext اصلی، رد کلید اشتباه، جلوگیری از overwrite فایل staging و رد منبع با قالب ناشناخته.
+- در بررسی CI قبلی (Run ID `52475441420`) خطای کامپایل واقعی در `SqlCipherDriverFactory` پیدا شد: متدهای `getWritableDatabase/getReadableDatabase` به‌اشتباه به‌صورت function override شده بودند، درحالی‌که API آن‌ها property است. هر دو به property override اصلاح شدند.
+- بررسی تکمیلی `isPlaintextSQLite` نیز خواندن header را در حلقه انجام می‌دهد تا خواندن جزئی فایل باعث تشخیص نادرست نشود.
+- Workflow CI اکنون علاوه بر تست‌های مشترک و Debug APK، task ساخت APK تست دستگاه `:composeApp:assembleDebugAndroidTest` را نیز اجرا می‌کند تا کد تست Instrumentation در CI کامپایل و بسته‌بندی شود.
+- **محدودیت اجرا:** تست‌ها هنوز روی emulator یا گوشی اجرا نشده‌اند؛ task ساخت APK تست نیز در CI جدید هنوز نتیجه نهایی ندارد. بنابراین هیچ سناریوی مهاجرت در runtime تأییدشده محسوب نمی‌شود و production همچنان از دیتابیس plaintext استفاده می‌کند.
+- **فایل‌های تغییرکرده:** `composeApp/build.gradle.kts`، `composeApp/src/androidInstrumentedTest/kotlin/com/alfamaniya/ghestyar/platform/database/PlaintextDatabaseMigratorTest.kt`، `PlaintextDatabaseMigrator.kt`، `SqlCipherDriverFactory.kt` و `.github/workflows/ci.yml`.
+- **موارد باز:** اجرای واقعی تست‌ها روی emulator/دستگاه، تست WAL با تراکنش‌های واقعی، قطع فرایند/کمبود فضا و rollback، آزمون lifecycle پاک‌سازی passphrase و تست اتصال SQLDelight به SQLCipher.
