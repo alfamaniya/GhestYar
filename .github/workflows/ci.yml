@@ -40,6 +40,8 @@ jobs:
 
       - name: Run SQLCipher migration instrumentation tests on Android emulator
         uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
