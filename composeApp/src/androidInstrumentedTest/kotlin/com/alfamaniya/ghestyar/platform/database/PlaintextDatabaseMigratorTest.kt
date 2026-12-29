@@ -71,6 +71,18 @@ class PlaintextDatabaseMigratorTest {
         assertTrue(readHeader(source).contentEquals(originalHeader))
         assertTrue(originalHeader.contentEquals(SQLITE_HEADER))
         assertFalse(readHeader(staging).contentEquals(SQLITE_HEADER))
+        SQLiteDatabase.openDatabase(
+            source.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        ).use { legacy ->
+            assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
+            assertEquals(9L, frameworkScalar(legacy, "PRAGMA user_version"))
+            assertEquals("قسط آزمایشی O'Brien", frameworkText(
+                legacy,
+                "SELECT title FROM InstallmentPlan WHERE id = 'plan-1'"
+            ))
+        }
 
         CipherSQLiteDatabase.openDatabase(
             staging.absolutePath,
@@ -247,6 +259,18 @@ class PlaintextDatabaseMigratorTest {
             database.execSQL("PRAGMA user_version = 9")
         }
     }
+
+    private fun frameworkScalar(database: SQLiteDatabase, query: String): Long =
+        database.rawQuery(query, null).use { cursor ->
+            check(cursor.moveToFirst())
+            cursor.getLong(0)
+        }
+
+    private fun frameworkText(database: SQLiteDatabase, query: String): String =
+        database.rawQuery(query, null).use { cursor ->
+            check(cursor.moveToFirst())
+            cursor.getString(0)
+        }
 
     private fun scalar(database: CipherSQLiteDatabase, query: String): Long =
         database.rawQuery(query, null).use { cursor ->
