@@ -392,3 +392,11 @@
 - اجرای Push-triggered CI شماره ۳ با شناسه `52470603288` روی commit `a12b8c86761e09ea354e90c69a0a39ffe938efb5` با نتیجه `success` خاتمه یافت.
 - تمام مراحل job موفق بودند؛ از جمله `:shared:testDebugUnitTest` و `:composeApp:assembleDebug`.
 - این نتیجه فقط تست‌های مشترک و ساخت Debug را پوشش می‌دهد؛ Build نوع Release، امضای انتشار، آزمون روی دستگاه و آزمون Google Drive از این اجرا نتیجه‌گیری نمی‌شوند.
+
+
+## ۲۰۲۶-۱۲-۲۹ — آماده‌سازی driver رمزنگاری‌شده Android
+- وابستگی SQLCipher Android و AndroidX SQLite در `composeApp/build.gradle.kts` افزوده شدند.
+- factory جدید `SqlCipherDriverFactory`، SQLCipher را از طریق `SupportSQLiteOpenHelper.Factory` به Android driver در SQLDelight متصل می‌کند؛ این پیاده‌سازی فقط مسیر آماده استفاده را فراهم کرده و هنوز در composition root یا `AndroidDatabase` فعال نشده است.
+- ابزار `PlaintextDatabaseMigrator` کپی رمزنگاری‌شده staging را با export و بررسی ساختار/داده آماده می‌کند و فایل اصلی را جایگزین یا حذف نمی‌کند.
+- **وضعیت ساخت:** اجرای CI برای commitهای این تغییر در حال انتظار/بررسی است؛ نتیجه موفق Build یا تست تا زمان مشاهده نتیجه نهایی ثبت نمی‌شود. آزمون instrumentation و اجرای روی دستگاه باز هستند.
+- جزئیات الگوریتم، حفاظت کلید، معیارهای مهاجرت و ریسک‌های باقیمانده در سند مرجع [امنیت و حریم خصوصی](security-privacy.md) ثبت شده‌اند.
