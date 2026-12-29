@@ -458,3 +458,14 @@
 - **تست/Build:** نتیجه CI مربوط به commit نهایی در زمان ثبت این گزارش هنوز نهایی نشده است؛ تست instrumentation روی دستگاه نیز اجرا نشده است. بنابراین این مرحله «آماده‌سازی کد» است، نه فعال‌سازی رمزنگاری و نه پذیرش مهاجرت.
 - **منابع فنی:** SQLCipher Android README و API رسمی؛ راهنمای رسمی Zetetic برای تبدیل plaintext با `sqlcipher_export()`؛ تأیید maintainer SQLDelight درباره تزریق SupportSQLiteOpenHelper به AndroidSqliteDriver.
 - **Commitهای کد:** `797817cd7b13c7ccc9353beb09dcca19d69661c0`، `c58bbcc29eddfdb742988f3a7007ad342b1e99fc`، `e28a1da5081acbc9c3648d395bf186ec293c8b30`.
+
+
+### ۲۰۲۶-۱۲-۲۹ — بازبینی امنیتی کدهای SQLCipher و اصلاحات
+- **هم‌زمانی تولید کلید:** قفل قبلی روی instance قرار داشت و در صورت ساخته‌شدن چند نمونه از `DatabaseKeyManager`، رقابت بین آن‌ها ممکن بود alias و metadata را ناسازگار کند. قفل به سطح companion منتقل شد تا تمام نمونه‌ها در یک process از یک lock مشترک استفاده کنند.
+- **طول عمر کلید در حافظه:** factory اولیه یک کپی از کلید را در `SupportOpenHelperFactory` نگه می‌داشت. factory پوشاننده اضافه شد تا کپی passphrase پس از اولین بازشدن اتصال و نیز هنگام close پاک شود؛ در صورت شکست ساخت driver نیز پاک‌سازی انجام می‌شود.
+- **اعتبارسنجی مهاجرت:** بررسی صرف تعداد ردیف‌ها کافی نبود. اکنون علاوه بر تعداد ردیف‌ها، اختلاف داده با دوطرفه `EXCEPT`، اشیای schema در `sqlite_master`، وضعیت رمزنگاری با `cipher_status` و صحت HMAC صفحه‌ها با `cipher_integrity_check` کنترل می‌شوند. جداول دامنه فعلی دارای کلید اصلی هستند.
+- **WAL:** نتیجه checkpoint اکنون باید نشان دهد تمام صفحات WAL checkpoint شده‌اند؛ صرف نبودن busy کافی تلقی نمی‌شود.
+- **محدوده ایمنی حفظ شد:** هیچ‌یک از اصلاحات، driver production را عوض نمی‌کند و فایل دیتابیس اصلی را جایگزین یا حذف نمی‌کند.
+- **اعتبارسنجی CI:** اجرای CI برای commit `2887eff3980bc88e3f0a6bfda20b9f584c4ef87e` لغو شد، چون commit بعدی push شد؛ اجرای commit `2763733a6182dff4a0cc36de10b0a92759b3113a` هنگام ثبت این یادداشت در صف بود. نتیجه Build هنوز تأیید نشده است. آزمون instrumentation و اجرای واقعی روی دستگاه نیز انجام نشده‌اند.
+- **موارد باز:** تست هم‌زمانی واقعی Android Keystore، آزمون قطع فرایند/کمبود فضا، آزمون حفظ تمام رکوردها و rollback، و تأیید پاک‌شدن passphrase در lifecycle واقعی driver.
+- **Commitهای بازبینی:** `d662fe33845ce9baaaf2470a240d80e097381b12`، `2887eff3980bc88e3f0a6bfda20b9f584c4ef87e`، `2763733a6182dff4a0cc36de10b0a92759b3113a`.
