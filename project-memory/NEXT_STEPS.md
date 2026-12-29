@@ -1,55 +1,44 @@
 # مراحل بعدی پروژه قسط‌یار
 
-> فهرست اجرایی اولویت‌دار. هر مورد پس از انجام و بررسی شواهد به‌روزرسانی شود. آخرین بازبینی: ۲۰۲۶-۱۲-۲۹.
+> فهرست اجرایی اولویت‌دار؛ آخرین بازبینی: ۲۰۲۶-۱۲-۲۹.
 
-## اولویت ۱ — رفع خطای شناخته‌شده Gradle flavor
-- [x] نام Product Flavor آزمایشی از `test` به `staging` تغییر کرد؛ شناسه بسته `.test` حفظ شد.
-- [x] taskهای Gradle، مسیر Artifactها، نام APK و Workflowهای وابسته هماهنگ شدند.
-- [x] CI شماره ۱۰۲ موفق شد؛ Unit Test مشترک و Build هر دو flavor تأیید شدند.
+## اولویت ۱ — اعتبارسنجی CI فعلی
+- [ ] پس از پایان تغییرات، CI جدید روی develop بررسی شود.
+- [ ] Shared Unit Test و ساخت stagingDebug و productionDebug باید موفق شوند.
+- [ ] نتیجه واقعی و SHA دقیق در حافظه پروژه ثبت شود.
 
-## اولویت ۲ — Instrumentation
-- [x] task و Workflow Instrumentation با variant جدید `stagingDebug` هماهنگ شدند.
-- [x] اجرای #3 روی `main` بررسی شد: run ID `52550162666`، task قدیمی `:composeApp:connectedDebugAndroidTest` و نتیجه ۱۱ موفق از ۱۲ تست.
-- [x] علت Android 14 مشخص شد: شروع سرویس پس‌زمینه از APK آزمون با `BackgroundServiceStartNotAllowedException` رد می‌شود.
-- [x] کد تست به `bindService()` و IPC مبتنی بر `Messenger` منتقل شد؛ Manifest سرویس آزمون `exported=false` است.
-- [x] Workflow فقط اجرای شاخه `develop` را می‌پذیرد.
-- [x] CI برای کامپایل `compileStagingDebugAndroidTestKotlinAndroid` اضافه شد.
-- [ ] CI روی commit `a855070a4d77169b0ecbf3242c91a1ebc0aa3e55` پس از رفع مشکل resolve Action اجرا شود؛ run #103، ID `52566163090` دو بار پیش از Checkout شکست خورده و هیچ taskی اجرا نکرده است.
-- [ ] Workflow دستی از شاخه `develop` اجرا شود؛ هر ۱۲ تست `stagingDebug` باید موفق شوند.
-- [ ] گزارش HTML/XML و diagnostics اجرای Emulator بررسی و نتیجه نهایی ثبت شود.
+## اولویت ۲ — Android Instrumentation
+- [x] به دستور مدیر پروژه، Workflow مستقل Android Instrumentation از develop حذف شد.
+- [x] کامپایل تست‌های instrumentation از CI خودکار حذف شد.
+- [x] راهنمای اجرای Emulator از مسیر فعال مستندات حذف شد.
+- [x] سورس تست‌ها برای امکان استفاده یا بازگشت آینده حفظ شد.
+- [ ] اگر در آینده رفتار وابسته به Android یا مرگ پردازش باید دوباره اعتبارسنجی شود، اجرای دستی روی گوشی واقعی/محیط Android با درخواست جداگانه برنامه‌ریزی شود.
 
 ## اولویت ۳ — تنظیم Google OAuth آزمایشی
-- [ ] package ID نهایی flavor آزمایشی از Gradle تأیید شود.
-- [ ] SHA-1 گواهی امضای همان flavor در تنظیمات Google Cloud ثبت شود.
+- [ ] package ID flavor آزمایشی از Gradle تأیید شود.
+- [ ] SHA-1 گواهی امضای همان flavor در Google Cloud ثبت شود.
 - [ ] login واقعی Drive در flavor آزمایشی بررسی شود.
 - [ ] هیچ credential یا secret در Git ثبت نشود.
 
 ## اولویت ۴ — آماده‌سازی امضای Release
-- [ ] ساخت Release Keystore با راهنمایی ساده و مرحله‌ای به کاربر.
+- [ ] ساخت Release Keystore با راهنمایی مرحله‌ای.
 - [ ] تبدیل امن فایل Keystore به Base64.
-- [ ] ثبت چهار GitHub Actions Secrets مورد نیاز workflow امضا، بدون نمایش مقادیر محرمانه.
+- [ ] ثبت چهار GitHub Actions Secrets مورد نیاز، بدون نمایش مقادیر محرمانه.
 - [ ] وجود secretها و workflow بدون افشای مقدار بررسی شود.
 - [ ] Release یا Draft Release بدون دستور صریح کاربر ساخته یا تغییر نکند.
 
 ## اولویت ۵ — ادامه معماری و ممیزی
-- [ ] پس از رفع موانع Build و آزمون، مرحله‌های باز معماری طبق `MODULARIZATION_GUIDE.md` ادامه یابند.
+- [ ] پس از تأیید CI فعلی، مرحله‌های باز معماری طبق MODULARIZATION_GUIDE.md ادامه یابند.
 - [ ] هر ممیزی امنیتی جداگانه اجرا و شواهد آن در سند امنیت ثبت شود.
 - [ ] SQLCipher به production وصل نشود و دیتابیس تولیدی بدون اجازه صریح تغییر نکند.
 
-## کنترل اجرای CI برای مستندات
-- [x] افزودن `paths-ignore` برای تغییرات صرفاً Markdown/MDX و مسیرهای `docs/**`، `project-memory/**` و `.agents/**` به رویدادهای Push و Pull Request در CI.
-- [x] رفتار Skip برای Push صرفاً مستنداتی در commit `36a99e0e5bee57949f687c1b1f845169079960df` به‌صورت عملی تأیید شد.
-
 ## نگهداری مستندات
-- [x] پنج سند تکراری/یک‌بارمصرف از مسیر فعال حذف شدند.
-- [x] دو سند تاریخی به `docs/archive/` منتقل شدند.
-- [x] README، فهرست مستندات، نقشه راه و دفتر ممیزی با ساختار جدید همگام شدند.
-- [ ] ارجاع‌های قدیمی به نام/مسیر اسناد حذف‌شده در اسناد دیگر، در بازبینی‌های بعدی جست‌وجو و اصلاح شوند.
+- [x] فهرست اسناد با حذف راهنمای Android Instrumentation هماهنگ شد.
+- [x] تصمیم و وضعیت حذف Instrumentation از CI در حافظه پروژه ثبت شد.
 
 ## قواعد اجرا
-- هر بار فقط یک اقدام؛ نتیجه ابزار را دریافت و بررسی کن، سپس اقدام بعدی.
-- از اجرای موازی یا commitهای متعدد پیاپی که باعث لغو CI می‌شوند پرهیز کن.
-- پیش از هر تغییر، وضعیت واقعی مخزن را از GitHub بخوان؛ این فایل جایگزین بررسی HEAD نیست.
-- پس از هر کار، `PROJECT_STATE.md`، `BUGS_AND_TESTS.md` و این فایل را با شواهد جدید هماهنگ کن.
-- `main`، Pull Request و Release بدون درخواست صریح کاربر دست‌نخورده بمانند.
-
+- هر بار فقط یک اقدام؛ نتیجه ابزار دریافت و بررسی شود، سپس اقدام بعدی.
+- از اجرای موازی یا commitهای متعدد پیاپی که باعث لغو CI می‌شوند پرهیز شود.
+- پیش از هر تغییر، وضعیت واقعی مخزن از GitHub خوانده شود.
+- پس از هر کار، PROJECT_STATE.md، BUGS_AND_TESTS.md و این فایل با شواهد جدید هماهنگ شوند.
+- main، Pull Request و Release بدون درخواست صریح کاربر دست‌نخورده بمانند.
