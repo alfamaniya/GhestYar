@@ -1,9 +1,14 @@
 package com.alfamaniya.ghestyar.platform.database
 
+import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.database.sqlite.SQLiteFullException
+import android.os.SystemClock
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import net.zetetic.database.sqlcipher.SQLiteDatabase as CipherSQLiteDatabase
 import org.junit.After
@@ -201,6 +206,108 @@ class PlaintextDatabaseMigratorTest {
     }
 
     @Test
+    fun simulatedStorageExhaustionDuringExportRemovesStagingAndPreservesSource() {
+        createLegacyDatabase()
+        val originalHeader = readHeader(source)
+
+        try {
+            PlaintextDatabaseMigrator.prepareEncryptedCopyForTest(context, validKey()) { checkpoint ->
+                if (checkpoint == PlaintextDatabaseMigrator.MigrationCheckpoint.EXPORT_STARTED) {
+                    throw SQLiteFullException("Injected ENOSPC at the SQLCipher export boundary.")
+                }
+            }
+            fail("The injected storage failure must abort migration.")
+        } catch (_: SQLiteFullException) {
+            // Expected: the failure is injected at the export boundary.
+        }
+
+        assertTrue("The plaintext source must remain present.", source.exists())
+        assertTrue(readHeader(source).contentEquals(originalHeader))
+        assertFalse("Failed staging output must be removed.", staging.exists())
+        SQLiteDatabase.openDatabase(
+            source.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        ).use { legacy ->
+            assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
+            assertEquals(
+                "قسط آزمایشی O'Brien",
+                frameworkText(legacy, "SELECT title FROM InstallmentPlan WHERE id = 'plan-1'")
+            )
+        }
+    }
+
+    @Test
+    fun killingDedicatedWorkerProcessDuringMigrationLeavesSourceUntouched() {
+        val testContext = InstrumentationRegistry.getInstrumentation().context
+        val testSource = testContext.getDatabasePath(DATABASE_NAME)
+        val testStaging = File(testSource.parentFile, testSource.name + STAGING_SUFFIX)
+        deleteDatabaseFiles(testSource)
+        deleteDatabaseFiles(testStaging)
+        createLegacyDatabase(testContext, testSource)
+
+        val preferences = testContext.getSharedPreferences(
+            MigrationProcessDeathService.PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        preferences.edit().clear().commit()
+        val originalHeader = readHeader(testSource)
+        val key = validKey()
+        val service = Intent(testContext, MigrationProcessDeathService::class.java)
+
+        try {
+            testContext.startService(
+                Intent(service)
+                    .setAction(MigrationProcessDeathService.ACTION_START)
+                    .putExtra(MigrationProcessDeathService.EXTRA_KEY, key)
+            )
+
+            val checkpointDeadline = SystemClock.elapsedRealtime() + PROCESS_TIMEOUT_MS
+            while (!preferences.getBoolean(MigrationProcessDeathService.KEY_CHECKPOINT_REACHED, false) &&
+                SystemClock.elapsedRealtime() < checkpointDeadline
+            ) {
+                SystemClock.sleep(50)
+            }
+            assertTrue(
+                "Worker process did not reach the encrypted staging checkpoint.",
+                preferences.getBoolean(MigrationProcessDeathService.KEY_CHECKPOINT_REACHED, false)
+            )
+            assertTrue("The staging file should exist before the worker is killed.", testStaging.exists())
+
+            testContext.startService(Intent(service).setAction(MigrationProcessDeathService.ACTION_KILL))
+
+            val processDeadline = SystemClock.elapsedRealtime() + PROCESS_TIMEOUT_MS
+            var workerStillRunning = true
+            while (workerStillRunning && SystemClock.elapsedRealtime() < processDeadline) {
+                workerStillRunning = (testContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+                    .runningAppProcesses
+                    ?.any { it.processName == testContext.packageName + ":migration_worker" } == true
+                if (workerStillRunning) SystemClock.sleep(50)
+            }
+            assertFalse("Dedicated migration worker process must terminate.", workerStillRunning)
+
+            assertTrue("The original database must survive process death.", testSource.exists())
+            assertTrue(readHeader(testSource).contentEquals(originalHeader))
+            SQLiteDatabase.openDatabase(
+                testSource.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READONLY
+            ).use { legacy ->
+                assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
+                assertEquals(
+                    "قسط آزمایشی O'Brien",
+                    frameworkText(legacy, "SELECT title FROM InstallmentPlan WHERE id = 'plan-1'")
+                )
+            }
+        } finally {
+            testContext.stopService(service)
+            deleteDatabaseFiles(testSource)
+            deleteDatabaseFiles(testStaging)
+            preferences.edit().clear().commit()
+        }
+    }
+
+    @Test
     fun sqlDelightDriverFactoryCreatesAnEncryptedDatabase() {
         val databaseName = "sqlcipher-factory-instrumentation.db"
         context.deleteDatabase(databaseName)
@@ -302,9 +409,9 @@ class PlaintextDatabaseMigratorTest {
         assertFalse(staging.exists())
     }
 
-    private fun createLegacyDatabase() {
-        source.parentFile?.mkdirs()
-        SQLiteDatabase.openOrCreateDatabase(source.absolutePath, null).use { database ->
+    private fun createLegacyDatabase(targetContext: Context = context, targetFile: File = source) {
+        targetFile.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(targetFile.absolutePath, null).use { database ->
             database.execSQL("PRAGMA foreign_keys = ON")
             database.execSQL(
                 "CREATE TABLE InstallmentPlan (" +
