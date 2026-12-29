@@ -423,3 +423,8 @@
 - در اجرای CI شماره ۴۸، امولاتور با TCG بوت شد، اما بلافاصله پس از بوت، ADB در ارتباط با سرویس‌های `settings` و `input` خطای `Broken pipe` داد و Action با exit code `224` متوقف شد؛ آزمون instrumentation شروع نشد.
 - برای اجرای سبک‌تر تست‌های دستگاهی، image به `aosp_atd` تغییر کرد و AVD با ۲ هسته، RAM برابر ۲۰۴۸MB و heap برابر ۵۱۲MB ساخته می‌شود. API 35، معماری x86_64 و fallback نرم‌افزاری TCG حفظ شده‌اند.
 - این تغییر هنوز نیازمند اجرای CI و مشاهده نتیجه واقعی تست‌های `:composeApp:connectedDebugAndroidTest` است.
+
+## ۲۰۲۶-۱۲-۲۹ — اصلاح accessor آزمون SQLDelight و CI شماره ۵۱
+- CI شماره ۵۱ امولاتور `aosp_atd` را با موفقیت بوت کرد و مرحله تست‌های مشترک و ساخت Debug نیز موفق بود؛ instrumentation پیش از اجرا در کامپایل Kotlin متوقف شد.
+- خطای `Unresolved reference 'installmentPlanQueries'` به دلیل نام فایل schema یعنی `Plan.sq` بود. accessor صحیح generated برابر `planQueries` است و ارجاع آزمون در `PlaintextDatabaseMigratorTest.kt` اصلاح شد.
+- اجرای CI پس از این اصلاح برای تأیید نهایی کامپایل و اجرای آزمون‌های دستگاهی لازم است؛ تا آن زمان تست‌های instrumentation موفق گزارش نمی‌شوند.
