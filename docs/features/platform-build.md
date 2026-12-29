@@ -443,3 +443,11 @@
 - مرحله instrumentation پیش از اجرای Gradle با خطای Shell متوقف شد: `/usr/bin/sh` فقط خط `if gradle ...; then` را دریافت کرد و به‌دلیل نبود `fi` در همان فرمان، خطای `expecting "fi"` داد. بنابراین این اجرا هیچ تست Instrumentation را اجرا نکرد؛ پیام‌های خاموش‌شدن امولاتور علت اصلی شکست نبودند.
 - علت در نحوه تحویل چندخطی `script` به shell runner بود؛ ساختار شرطی چندخطی به چند فرمان جداگانه تقسیم می‌شد. کل دستور شرطی و جمع‌آوری logcat اکنون به یک خط Shell تبدیل شده است تا `if/then/else/fi` در یک process تفسیر شود.
 - **اعتبارسنجی:** اصلاح Workflow در commit `fcf0918dc760b3836f0daa335d692424d156ecfb` ثبت شد. اجرای CI بعدی برای تأیید parse شدن فرمان، اجرای واقعی instrumentation و نتیجه تست‌ها لازم است. SQLCipher در production فعال نشده است.
+
+
+### ۲۰۲۶-۱۲-۲۹ — بررسی شکست Instrumentation در CI شماره ۶۰
+- CI شماره ۶۰ (Run ID: `52498903898`، commit: `8dcd2c88354128f98fe4a78b267c5c0bf1cd9bdc`) اسکریپت Shell اصلاح‌شده را بدون خطای نحوی اجرا کرد؛ تست‌های مشترک و ساخت Debug APK موفق بودند و APK آزمون نیز کامپایل و نصب شد.
+- `:composeApp:connectedDebugAndroidTest` آغاز شد، اما پیش از شروع هر تست، فرایند برنامه هدف `com.alfamaniya.ghestyar` با ANR خاتمه یافت: `failed to complete startup`. در نتیجه `0 tests` اجرا شدند و instrumentation process crash شد. این بار خطا از parsing اسکریپت یا بوت‌نشدن امولاتور نبود.
+- لاگ ANR نشان می‌دهد در همان بازه فشار CPU بالاست (میانگین `avg10=80.66` برای CPU pressure) و حافظه فشار کامل گزارش نکرده است؛ این هم‌زمانی به‌تنهایی علت قطعی ANR را ثابت نمی‌کند. stack trace در tombstoned ثبت شد، اما خروجی logcat فعلی محتوای stack trace را نشان نمی‌دهد.
+- **اقدام تشخیصی:** در صورت شکست بعدی، Workflow علاوه بر ۵۰۰ خط logcat، خروجی `adb shell dumpsys activity lastanr` را نیز قبل از خاموش‌کردن امولاتور ثبت می‌کند تا stack trace/جزئیات ANR قابل بررسی شود.
+- **وضعیت:** تغییر تشخیصی در commit `78d0dc65fef6dd8421abce583e715ae6d86c0c5a` ثبت شد. علت دقیق startup ANR و اجرای موفق تست‌های instrumentation هنوز حل/تأیید نشده‌اند؛ SQLCipher در production فعال نیست.
