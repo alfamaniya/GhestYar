@@ -515,3 +515,11 @@
 - اجرای CI شماره ۵۱ (Run ID: `52484412230`) پس از بوت موفق emulator، در مرحله کامپایل instrumentation متوقف شد؛ خطا `Unresolved reference 'installmentPlanQueries'` در آزمون factory بود.
 - علت با بررسی schema تأیید شد: فایل SQLDelight نام `Plan.sq` دارد، بنابراین accessor تولیدشده `planQueries` است، نه `installmentPlanQueries`. ارجاع آزمون به نام واقعی اصلاح شد.
 - این اصلاح فقط کد آزمون را تغییر می‌دهد؛ SQLCipher همچنان به دیتابیس production متصل نشده است. نتیجه اجرای CI بعدی برای تأیید کامپایل و اجرای runtime لازم است.
+
+
+### ۲۰۲۶-۱۲-۲۹ — بررسی اجرای CI شماره ۵۴ و ثبت لاگ تشخیصی instrumentation
+- اجرای CI شماره ۵۴ (Run ID: `52487359138`، commit: `eacb9aad00a4ad993e43fe50481e7b61a778045a`) تست‌های مشترک و ساخت Debug APK را با موفقیت گذراند.
+- امولاتور با تأخیر زیاد (حدود ۴۱۳ ثانیه) بوت شد؛ خطاهای اولیه `device offline` گذرا بودند و در ادامه `Emulator booted.` ثبت شد. بنابراین شکست نهایی این اجرا را نمی‌توان به بوت‌نشدن امولاتور نسبت داد.
+- task مربوط به instrumentation تا ساخت و نصب APK آزمون پیش رفت، اما گزارش Gradle اعلام کرد اجرای instrumentation به‌علت crash شدن process کامل نشده است؛ دستگاه `0 tests` گزارش کرد. در نتیجه هیچ‌یک از سناریوهای SQLCipher اجرا یا تأیید نشدند. پیام `Failed to start Emulator console for 5554` نیز در لاگ دیده شد، اما علت crash را به‌تنهایی مشخص نمی‌کند.
+- **اقدام تشخیصی:** مرحله CI اکنون پیش از اجرای instrumentation، logcat را پاک می‌کند و در صورت شکست، ۵۰۰ خط پایانی logcat را در خروجی job چاپ می‌کند تا stack trace یا علت crash اجرای بعدی قابل بررسی باشد. این تغییر تشخیصی است و ادعای رفع crash یا موفقیت تست‌ها نیست.
+- **وضعیت:** Build مشترک و Debug موفق؛ instrumentation ناموفق/بدون اجرای تست؛ فعال‌سازی SQLCipher در production همچنان انجام نشده است.
