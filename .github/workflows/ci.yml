@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
+      - develop
   pull_request:
     branches:
       - main
+      - develop
 
 permissions:
   contents: read
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Shared tests and Android debug build
+    name: Shared tests and Android test/production debug builds
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -36,4 +38,4 @@ jobs:
           gradle-version: "8.14.3"
 
       - name: Run shared unit tests and build Android debug APK
-        run: gradle :shared:testDebugUnitTest :composeApp:assembleDebug
+        run: gradle :shared:testDebugUnitTest :composeApp:assembleTestDebug :composeApp:assembleProductionDebug
