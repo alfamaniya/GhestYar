@@ -510,3 +510,8 @@
 - پس از بوت، فراخوانی‌های ADB برای سرویس‌های `settings` و `input` با `Broken pipe (32)` شکست خوردند و Action با exit code `224` خاتمه یافت. در نتیجه دستور Gradle برای آزمون‌های instrumentation اجرا نشد. لاگ موجود علت نهایی قطع سرویس‌ها را اثبات نمی‌کند؛ بنابراین نسبت دادن آن به کمبود RAM یا علت قطعی دیگر انجام نشده است.
 - برای کاهش بار محیط آزمایش، Workflow به system image سبک‌تر `aosp_atd` تغییر کرد و تنظیمات AVD به ۲ هسته، RAM برابر ۲۰۴۸MB و heap برابر ۵۱۲MB محدود شد. TCG همچنان فعال است؛ سطح API و معماری x86_64 ثابت مانده‌اند.
 - **وضعیت اعتبارسنجی:** تغییر جدید در CI بعدی باید بررسی شود. تا زمانی که `:composeApp:connectedDebugAndroidTest` واقعاً اجرا و با موفقیت پایان نیابد، آزمون‌های instrumentation تأییدشده نیستند و دیتابیس production همچنان SQLite استاندارد/plaintext است.
+
+### ۲۰۲۶-۱۲-۲۹ — اصلاح خطای کامپایل آزمون اتصال SQLDelight
+- اجرای CI شماره ۵۱ (Run ID: `52484412230`) پس از بوت موفق emulator، در مرحله کامپایل instrumentation متوقف شد؛ خطا `Unresolved reference 'installmentPlanQueries'` در آزمون factory بود.
+- علت با بررسی schema تأیید شد: فایل SQLDelight نام `Plan.sq` دارد، بنابراین accessor تولیدشده `planQueries` است، نه `installmentPlanQueries`. ارجاع آزمون به نام واقعی اصلاح شد.
+- این اصلاح فقط کد آزمون را تغییر می‌دهد؛ SQLCipher همچنان به دیتابیس production متصل نشده است. نتیجه اجرای CI بعدی برای تأیید کامپایل و اجرای runtime لازم است.
