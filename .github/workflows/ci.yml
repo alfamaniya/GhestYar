@@ -36,4 +36,4 @@ jobs:
           gradle-version: "8.14.3"
 
       - name: Run shared unit tests and build Android debug APK
-        run: gradle :shared:testDebugUnitTest :composeApp:assembleDebug
+        run: gradle :shared:testDebugUnitTest :composeApp:assembleDebug :composeApp:assembleDebugAndroidTest
