@@ -81,7 +81,7 @@ class PlaintextDatabaseMigratorTest {
             null,
             SQLiteDatabase.OPEN_READONLY
         ).use { legacy ->
-            assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
+            assertEquals(3L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
             assertEquals(9L, frameworkScalar(legacy, "PRAGMA user_version"))
             assertEquals("قسط آزمایشی O'Brien", frameworkText(
                 legacy,
@@ -125,7 +125,7 @@ class PlaintextDatabaseMigratorTest {
         )
         try {
             assertTrue("WAL mode must be enabled for this scenario.", walDatabase.enableWriteAheadLogging())
-            walDatabase.execSQL("PRAGMA wal_autocheckpoint = 0")
+            walDatabase.rawQuery("PRAGMA wal_autocheckpoint = 0", null).use { }
             walDatabase.execSQL(
                 "UPDATE InstallmentPlan SET title = 'WAL committed title' WHERE id = 'plan-1'"
             )
@@ -240,7 +240,8 @@ class PlaintextDatabaseMigratorTest {
     @Test
     fun killingDedicatedWorkerProcessDuringMigrationLeavesSourceUntouched() {
         val testContext = InstrumentationRegistry.getInstrumentation().context
-        val testSource = testContext.getDatabasePath(DATABASE_NAME)
+        val targetPackage = context.packageName
+        val testSource = context.getDatabasePath(DATABASE_NAME)
         val testStaging = File(testSource.parentFile, testSource.name + STAGING_SUFFIX)
         deleteDatabaseFiles(testSource)
         deleteDatabaseFiles(testStaging)
@@ -260,6 +261,7 @@ class PlaintextDatabaseMigratorTest {
                 Intent(service)
                     .setAction(MigrationProcessDeathService.ACTION_START)
                     .putExtra(MigrationProcessDeathService.EXTRA_KEY, key)
+                    .putExtra(MigrationProcessDeathService.EXTRA_TARGET_PACKAGE, targetPackage)
             )
 
             val checkpointDeadline = SystemClock.elapsedRealtime() + PROCESS_TIMEOUT_MS
