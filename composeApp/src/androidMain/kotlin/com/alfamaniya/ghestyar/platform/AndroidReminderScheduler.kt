@@ -129,14 +129,13 @@ class AndroidReminderScheduler(
             @Suppress("DEPRECATION")
             android.app.Notification.Builder(appContext)
         }
-        val body = "قسط " + installment.sequenceNumber + " از «" + plan.title +
-            "» با مبلغ " + installment.amountMinor + " " + plan.currencyCode +
-            " سررسید " + installment.dueDate + " دارد."
+        val privateBody = "برای مشاهده جزئیات، قسط‌یار را باز کنید."
         val notification = builder
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("یادآوری قسط‌یار")
-            .setContentText(body)
-            .setStyle(android.app.Notification.BigTextStyle().bigText(body))
+            .setContentText(privateBody)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(privateBody))
+            .setVisibility(android.app.Notification.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setCategory(android.app.Notification.CATEGORY_REMINDER)
             .apply {
