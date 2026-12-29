@@ -25,7 +25,12 @@ kotlin {
             implementation("com.google.android.gms:play-services-auth:22.0.0")
             implementation("androidx.work:work-runtime-ktx:2.10.1")
             implementation("com.squareup.okhttp3:okhttp:4.12.0")
-
+        }
+        androidInstrumentedTest.dependencies {
+            implementation("androidx.test:runner:1.6.2")
+            implementation("androidx.test:core:1.6.1")
+            implementation("androidx.test.ext:junit:1.2.1")
+            implementation("junit:junit:4.13.2")
         }
     }
 }
@@ -40,6 +45,7 @@ android {
     namespace = "com.alfamaniya.ghestyar"
     compileSdk = 36
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         applicationId = "com.alfamaniya.ghestyar"
         minSdk = 24
         targetSdk = 35
