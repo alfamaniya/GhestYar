@@ -417,3 +417,11 @@
 - هر چهار commit در مخزن اصلی مربوطه با GitHub بررسی شدند؛ comment نسخه برای خوانایی و به‌روزرسانی کنترل‌شده حفظ شده است.
 - هر دو Workflow و این سند به‌روزرسانی شدند. Workflow دستی Debug و Workflow امضای Release هر دو پوشش داده شدند.
 - **Build، تست Workflow و اجرای واقعی CI انجام نشدند**؛ سازگاری عملیاتی pinها هنوز باید در اجرای بعدی GitHub Actions تأیید شود.
+
+
+### ۲۰۲۶-۱۲-۲۹ — راه‌اندازی CI کم‌دسترسی برای Push و Pull Request
+- Workflow مستقل `.github/workflows/ci.yml` برای push به `main` و Pull Request به `main` افزوده شد.
+- مجوز صریح Workflow فقط `contents: read` است؛ هیچ Secret امضای Release، keystore یا مجوز `contents: write` در اختیار job قرار نمی‌گیرد.
+- تمام Actionهای خارجی با SHA کامل ثابت‌شده pin شده‌اند؛ CI فقط تست‌های مشترک و Build نوع Debug را اجرا می‌کند و به فرآیند Draft Release دست نمی‌زند.
+- اجرای CI روی Pull Request از fork نیز برای Build و تست به اسرار نیاز ندارد؛ دسترسی نوشتن یا انتشار artifact در این Workflow تعریف نشده است.
+- **اعتبارسنجی:** پیکربندی و SHAهای Actionها پس از ثبت بازخوانی می‌شوند؛ اجرای واقعی Workflow و نتیجه Build/test هنوز مشاهده نشده است.
