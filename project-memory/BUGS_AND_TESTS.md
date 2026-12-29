@@ -4,7 +4,7 @@
 
 ## موارد باز و شکست‌های شناخته‌شده
 
-### ۱. نام flavor آزمایشی نامعتبر
+### ۱. نام flavor آزمایشی نامعتبر (رفع شد)
 - شاخه: `develop`
 - CI: run #97، ID `52538225580`
 - commit: `a51db3f46d5371a34118295897be17625162c216`
@@ -12,7 +12,8 @@
 - خطا: `ProductFlavor names cannot start with 'test'`.
 - اثر: Unit Test و assemble در این اجرا اجرا نشدند؛ هیچ APK از این run تأیید نشده است.
 - اقدام انجام‌شده: تغییر نام Product Flavor به `staging` و هماهنگ‌سازی taskها، مسیر خروجی APK، Workflowهای CI/APK/Instrumentation و سند قابلیت. شناسه بسته با suffix `.test` حفظ شده است.
-- اقدام باقی‌مانده: بررسی نتیجه CI کنترل‌شده روی commit اصلاح و در صورت خطا، تشخیص بر اساس لاگ واقعی.
+- نتیجه تأیید: CI شماره ۱۰۲ روی commit `5ea00627f89d93424a23d0898ad8d4eee0051e7f` موفق شد؛ Unit Test مشترک و هر دو assemble آزمایشی و تولیدی با موفقیت اجرا شدند.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52547456589
 - شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52538225580
 
 ### ۲. شکست Android Instrumentation
@@ -72,7 +73,7 @@
 - وضعیت: `failure`.
 - علت ثبت‌شده در log: پیکربندی Gradle در `composeApp/build.gradle.kts:106` با پیام `ProductFlavor names cannot start with 'test'` متوقف شد.
 - اثر: taskهای Unit Test و assemble به مرحله اجرا نرسیدند؛ Build و تست این commit موفق نیستند.
-- این شکست مربوط به نام flavor است و درباره عملکرد `paths-ignore` نتیجه‌ای نمی‌دهد؛ اصلاح نام flavor همچنان باز است.
+- این شکست مربوط به نام flavor بود؛ خطا در commit بعدی با تغییر flavor به `staging` رفع و در CI #102 تأیید شد.
 - شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52545846720
 
 
@@ -91,4 +92,16 @@
 - نام flavor در `composeApp/build.gradle.kts` از `test` به `staging` تغییر داده شد تا خطای Gradle `ProductFlavor names cannot start with 'test'` رفع شود.
 - شناسه برنامه آزمایشی `com.alfamaniya.ghestyar.test`، `applicationIdSuffix = ".test"` و `versionNameSuffix = "-test"` حفظ شدند.
 - CI با `:composeApp:assembleStagingDebug`، Workflow دستی APK با همین task و Artifact `GhestYar-Staging`، و Instrumentation با `:composeApp:connectedStagingDebugAndroidTest` هماهنگ شدند. مسیر گزارش‌های Instrumentation نیز از `testDebug` به `stagingDebug` تغییر کرد.
-- **وضعیت اعتبارسنجی:** کد و Workflowها ثبت می‌شوند؛ Build و Unit Test پس از اصلاح هنوز باید از اجرای CI تأیید شوند. اجرای Instrumentation نیز جداگانه و دستی است و هنوز در این تغییر اجرا نشده است.
+- **وضعیت اعتبارسنجی:** Build و Unit Test پس از اصلاح در CI #102 موفق شدند. اجرای Instrumentation جداگانه و دستی است و هنوز برای variant جدید انجام نشده است.
+
+
+## ۸. CI شماره ۱۰۲ پس از اصلاح نام flavor
+- شاخه: `develop`
+- commit: `5ea00627f89d93424a23d0898ad8d4eee0051e7f`
+- run: #102، ID `52547456589`
+- وضعیت نهایی: `success`.
+- taskها: `:shared:testDebugUnitTest`، `:composeApp:assembleStagingDebug` و `:composeApp:assembleProductionDebug`.
+- لاگ Gradle عبارت `BUILD SUCCESSFUL` را ثبت کرد؛ job و run هر دو موفق پایان یافتند.
+- **تفسیر:** خطای پیکربندی مربوط به Product Flavor با تغییر نام به `staging` برطرف شد؛ Unit Testهای مشترک و ساخت هر دو Debug APK تأیید شدند.
+- **محدودیت:** Instrumentation، نصب/اجرای دستگاه و ورود Google Drive در این اجرا پوشش داده نشدند.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52547456589

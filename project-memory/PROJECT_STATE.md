@@ -6,7 +6,7 @@
 - مخزن: `alfamaniya/GhestYar`
 - شاخه توسعه: `develop`
 - شاخه تولید: `main`
-- HEAD مبنای اصلاح flavor: `4ad557268b91821cb083e967c641f94a00511bed`
+- آخرین commit تغییر کد و مبنای CI موفق: `5ea00627f89d93424a23d0898ad8d4eee0051e7f`
 - این سند باید پیش از تصمیم یا تغییر جدید با HEAD واقعی و شواهد تازه GitHub تطبیق داده شود.
 
 ## خلاصه محصول و فناوری
@@ -27,7 +27,7 @@
 - دو ماژول Gradle اصلی `composeApp` و `shared` هستند.
 - مدل‌ها، قرارداد Repository، Use Caseها و لایه داده مشترک در `shared` قرار دارند؛ UI و اتصال‌های Android در `composeApp`.
 - معماری هنوز در حال تکمیل است؛ جزئیات مرحله‌ای در `MODULARIZATION_GUIDE.md` ثبت می‌شود.
-- نام Product Flavor آزمایشی در سورس از `test` به `staging` تغییر داده شده است تا خطای Gradle رفع شود. شناسه بسته `com.alfamaniya.ghestyar.test` و suffixهای `.test` و `-test` عمداً حفظ شده‌اند؛ taskها، مسیر Artifactها و Workflowهای وابسته با variant جدید هماهنگ شده‌اند. تأیید Build و Unit Test روی commit این اصلاح در انتظار نتیجه CI است.
+- نام Product Flavor آزمایشی در سورس از `test` به `staging` تغییر داده شده است تا خطای Gradle رفع شود. شناسه بسته `com.alfamaniya.ghestyar.test` و suffixهای `.test` و `-test` عمداً حفظ شده‌اند؛ taskها، مسیر Artifactها و Workflowهای وابسته با variant جدید هماهنگ شده‌اند. CI شماره ۱۰۲ روی commit `5ea00627f89d93424a23d0898ad8d4eee0051e7f` موفق شد؛ Unit Test مشترک و ساخت `stagingDebug` و `productionDebug` تأیید شده‌اند.
 
 ## شواهد CI و آزمون شناخته‌شده
 - CI ثبت‌شده روی `develop`: run شماره ۹۷، ID `52538225580`، commit `a51db3f46d5371a34118295897be17625162c216`، وضعیت نهایی failure.
@@ -84,3 +84,12 @@
 - نام Artifact APK دستی: `GhestYar-Staging`.
 - فایل‌های تغییر: `composeApp/build.gradle.kts`، `.github/workflows/ci.yml`، `.github/workflows/android-apk.yml`، `.github/workflows/android-instrumentation.yml` و سند قابلیت پلتفرم.
 - وضعیت: تغییر سورس/Workflow در این کار ثبت می‌شود؛ نتیجه CI، Build و Unit Test تا دریافت اجرای واقعی تأیید نشده است.
+
+
+## نتیجه CI موفق پس از اصلاح flavor — ۲۰۲۶-۱۲-۲۹
+- run شماره ۱۰۲، ID `52547456589`، شاخه `develop`، commit `5ea00627f89d93424a23d0898ad8d4eee0051e7f`.
+- نتیجه نهایی: `success`. لاگ Gradle شامل `BUILD SUCCESSFUL` است.
+- taskها: `:shared:testDebugUnitTest`، `:composeApp:assembleStagingDebug` و `:composeApp:assembleProductionDebug`.
+- Unit Testهای مشترک و هر دو Debug APK در همین commit موفق شدند.
+- Instrumentation هنوز روی variant جدید اجرا نشده است؛ Workflow مستقل `.github/workflows/android-instrumentation.yml` به task `:composeApp:connectedStagingDebugAndroidTest` تغییر کرده و فعال است، اما اجرای دستی آن جداگانه لازم است.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52547456589

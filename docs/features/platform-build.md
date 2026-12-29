@@ -560,3 +560,13 @@
   - APK دستی: `:composeApp:assembleStagingDebug` و خروجی `composeApp/build/outputs/apk/staging/debug/GhestYar-Staging.apk`.
   - Instrumentation: `:composeApp:connectedStagingDebugAndroidTest` و مسیرهای گزارش `stagingDebug`.
 - Build و آزمون روی commit اصلاح هنوز باید از نتیجه CI کنترل‌شده تأیید شوند؛ تغییر نام در سورس به‌تنهایی موفقیت Build را اثبات نمی‌کند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — تأیید CI پس از اصلاح نام flavor
+
+- اجرای CI شماره ۱۰۲ (Run ID: `52547456589`) روی شاخه `develop` و commit `5ea00627f89d93424a23d0898ad8d4eee0051e7f` با نتیجه `success` پایان یافت.
+- taskهای اجراشده در Workflow: `:shared:testDebugUnitTest`، `:composeApp:assembleStagingDebug` و `:composeApp:assembleProductionDebug`.
+- لاگ Gradle عبارت `BUILD SUCCESSFUL` و خروجی job وضعیت `success` را ثبت کرده است؛ بنابراین Unit Testهای مشترک و هر دو Debug APK در همین commit تأیید شدند.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52547456589
+- **محدودیت اعتبارسنجی:** این اجرا شامل Instrumentation، نصب روی دستگاه فیزیکی یا آزمون ورود Google Drive نیست.
+- Workflow مستقل Instrumentation برای variant جدید با task `:composeApp:connectedStagingDebugAndroidTest` و مسیر گزارش `stagingDebug` هماهنگ و در GitHub فعال است؛ اجرای دستی آن هنوز انجام نشده و نتیجه‌ای برای این commit وجود ندارد.

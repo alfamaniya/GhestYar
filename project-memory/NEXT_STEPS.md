@@ -7,13 +7,13 @@
 - [x] نام Product Flavor آزمایشی از `test` به `staging` تغییر کرد؛ شناسه بسته `.test` حفظ شد.
 - [x] taskهای Gradle، مسیر Artifactها، نام APK، Workflowهای CI/APK/Instrumentation و سند قابلیت هماهنگ شدند.
 - [x] تغییرات کد، Workflow و مستندات در یک commit تجمیع می‌شوند.
-- [ ] یک اجرای CI کنترل‌شده روی commit اصلاح انجام و تا نتیجه نهایی بررسی شود.
-- [ ] نتیجه Build و Unit Test فقط با خروجی واقعی CI تأیید و ثبت شود.
+- [x] اجرای CI کنترل‌شده شماره ۱۰۲ روی commit اصلاح بررسی شد و با نتیجه success پایان یافت.
+- [x] Unit Test مشترک و Build هر دو flavor در CI شماره ۱۰۲ موفق شدند.
 
 ## اولویت ۲ — Instrumentation
-- [ ] پس از تثبیت نام flavor، task و workflow instrumentation با variant جدید تطبیق داده شوند.
-- [ ] خطای قبلی `SecurityException: Not allowed to stop service` با اجرای تازه بررسی شود.
-- [ ] نتیجه instrumentation جداگانه و با SHA دقیق ثبت شود.
+- [x] پس از تثبیت نام flavor، task و Workflow Instrumentation با variant جدید `staging` و مسیر گزارش‌های `stagingDebug` تطبیق داده شدند.
+- [ ] خطای قبلی `SecurityException: Not allowed to stop service` با اجرای تازه Instrumentation بررسی شود.
+- [ ] Workflow دستی Instrumentation روی commit `5ea00627f89d93424a23d0898ad8d4eee0051e7f` اجرا و نتیجه با SHA دقیق ثبت شود.
 
 ## اولویت ۳ — تنظیم Google OAuth آزمایشی
 - [ ] package ID نهایی flavor آزمایشی از Gradle تأیید شود.
@@ -55,3 +55,6 @@
 ### وضعیت آزمون عملی فیلتر مسیر
 - [x] Push کنترل‌شده فقط Markdown ثبت شد و فهرست Workflow runs بررسی شد.
 - [x] نتیجه با SHA دقیق در حافظه پروژه ثبت شد: `36a99e0e5bee57949f687c1b1f845169079960df`؛ تعداد runها صفر بود.
+
+
+> **وضعیت اجرای دستی:** Workflow مستقل `.github/workflows/android-instrumentation.yml` فعال و روی variant جدید تنظیم شده است؛ اجرای `workflow_dispatch` برای commit فعلی هنوز ثبت نشده است. برای آغاز آن باید در GitHub Actions، Workflow «Android Instrumentation» و شاخه `develop` انتخاب و گزینه «Run workflow» اجرا شود. پس از آن باید گزارش ۱۲ تست و diagnostics بررسی شود.
