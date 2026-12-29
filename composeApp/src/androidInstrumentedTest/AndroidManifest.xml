@@ -3,7 +3,7 @@
     <application>
         <service
             android:name="com.alfamaniya.ghestyar.platform.database.MigrationProcessDeathService"
-            android:exported="true"
+            android:exported="false"
             android:process=":migration_worker"
             android:stopWithTask="false" />
     </application>

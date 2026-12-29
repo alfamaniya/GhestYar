@@ -6,14 +6,18 @@
 - [x] HEAD شاخه `develop` و فایل‌های Gradle/Workflow مرتبط بررسی شدند.
 - [x] نام Product Flavor آزمایشی از `test` به `staging` تغییر کرد؛ شناسه بسته `.test` حفظ شد.
 - [x] taskهای Gradle، مسیر Artifactها، نام APK، Workflowهای CI/APK/Instrumentation و سند قابلیت هماهنگ شدند.
-- [x] تغییرات کد، Workflow و مستندات در یک commit تجمیع می‌شوند.
-- [x] اجرای CI کنترل‌شده شماره ۱۰۲ روی commit اصلاح بررسی شد و با نتیجه success پایان یافت.
-- [x] Unit Test مشترک و Build هر دو flavor در CI شماره ۱۰۲ موفق شدند.
+- [x] CI شماره ۱۰۲ با نتیجه موفق پایان یافت؛ Unit Test مشترک و Build هر دو flavor تأیید شدند.
 
 ## اولویت ۲ — Instrumentation
-- [x] پس از تثبیت نام flavor، task و Workflow Instrumentation با variant جدید `staging` و مسیر گزارش‌های `stagingDebug` تطبیق داده شدند.
-- [ ] خطای قبلی `SecurityException: Not allowed to stop service` با اجرای تازه Instrumentation بررسی شود.
-- [ ] Workflow دستی Instrumentation روی commit `5ea00627f89d93424a23d0898ad8d4eee0051e7f` اجرا و نتیجه با SHA دقیق ثبت شود.
+- [x] task و Workflow Instrumentation با variant جدید `stagingDebug` هماهنگ شدند.
+- [x] اجرای #3 روی `main` بررسی شد: run ID `52550162666`، commit `aa9b5ee801b7654e140620699b6999847cd2b665`، task قدیمی `:composeApp:connectedDebugAndroidTest` و نتیجه ۱۱ موفق از ۱۲ تست.
+- [x] علت Android 14 مشخص شد: شروع سرویس پس‌زمینه از APK آزمون با `BackgroundServiceStartNotAllowedException` رد می‌شود.
+- [x] کد تست به `bindService()` و IPC مبتنی بر `Messenger` منتقل شد؛ Manifest سرویس آزمون به `exported=false` برگشت.
+- [x] Workflow فقط اجرای شاخه `develop` را می‌پذیرد.
+- [x] CI برای کامپایل `compileStagingDebugAndroidTestKotlinAndroid` اضافه شد تا سورس Instrumentation نیز بررسی شود.
+- [ ] نتیجه CI روی commit اصلاح بررسی و ثبت شود.
+- [ ] Workflow دستی از شاخه `develop` اجرا شود؛ هر ۱۲ تست `stagingDebug` باید موفق شوند.
+- [ ] گزارش HTML/XML و diagnostics اجرای Emulator بررسی و نتیجه نهایی ثبت شود.
 
 ## اولویت ۳ — تنظیم Google OAuth آزمایشی
 - [ ] package ID نهایی flavor آزمایشی از Gradle تأیید شود.
@@ -35,8 +39,7 @@
 
 ## کنترل اجرای CI برای مستندات
 - [x] افزودن `paths-ignore` برای تغییرات صرفاً Markdown/MDX و مسیرهای `docs/**`، `project-memory/**` و `.agents/**` به رویدادهای Push و Pull Request در CI.
-- [x] بررسی نتیجه CI روی commit اصلاح Workflow: run #101 با خطای flavor نامعتبر شکست خورد؛ Unit Test/Build اجرا نشدند.
-- [x] در commit صرفاً مستنداتی `36a99e0e5bee57949f687c1b1f845169079960df` رفتار Skip بررسی شد؛ برای SHA و رویداد Push هیچ Workflow run ایجاد نشد.
+- [x] رفتار Skip برای Push صرفاً مستنداتی در commit `36a99e0e5bee57949f687c1b1f845169079960df` به‌صورت عملی تأیید شد.
 
 ## نگهداری مستندات
 - [x] پنج سند تکراری/یک‌بارمصرف از مسیر فعال حذف شدند.
@@ -51,10 +54,3 @@
 - پس از هر کار، `PROJECT_STATE.md`، `BUGS_AND_TESTS.md` و این فایل را با شواهد جدید هماهنگ کن.
 - `main`، Pull Request و Release بدون درخواست صریح کاربر دست‌نخورده بمانند.
 
-
-### وضعیت آزمون عملی فیلتر مسیر
-- [x] Push کنترل‌شده فقط Markdown ثبت شد و فهرست Workflow runs بررسی شد.
-- [x] نتیجه با SHA دقیق در حافظه پروژه ثبت شد: `36a99e0e5bee57949f687c1b1f845169079960df`؛ تعداد runها صفر بود.
-
-
-> **وضعیت اجرای دستی:** Workflow مستقل `.github/workflows/android-instrumentation.yml` فعال و روی variant جدید تنظیم شده است؛ اجرای `workflow_dispatch` برای commit فعلی هنوز ثبت نشده است. برای آغاز آن باید در GitHub Actions، Workflow «Android Instrumentation» و شاخه `develop` انتخاب و گزینه «Run workflow» اجرا شود. پس از آن باید گزارش ۱۲ تست و diagnostics بررسی شود.

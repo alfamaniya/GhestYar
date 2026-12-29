@@ -1,9 +1,14 @@
 package com.alfamaniya.ghestyar.platform.database
 
 import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.database.sqlite.SQLiteFullException
+import android.os.Bundle
+import android.os.Message
+import android.os.Messenger
 import android.os.SystemClock
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -25,6 +30,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.SecureRandom
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class PlaintextDatabaseMigratorTest {
@@ -83,10 +90,8 @@ class PlaintextDatabaseMigratorTest {
         ).use { legacy ->
             assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
             assertEquals(9L, frameworkScalar(legacy, "PRAGMA user_version"))
-            assertEquals("قسط آزمایشی O'Brien", frameworkText(
-                legacy,
-                "SELECT title FROM InstallmentPlan WHERE id = 'plan-1'"
-            ))
+            assertEquals("قسط آزمایشی O'Brien", frameworkText(legacy,
+                "SELECT title FROM InstallmentPlan WHERE id = 'plan-1'"))
         }
 
         CipherSQLiteDatabase.openDatabase(
@@ -254,15 +259,45 @@ class PlaintextDatabaseMigratorTest {
         preferences.edit().clear().commit()
         val originalHeader = readHeader(testSource)
         val key = validKey()
-        val service = Intent(testContext, MigrationProcessDeathService::class.java)
+        val connected = CountDownLatch(1)
+        var workerMessenger: Messenger? = null
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: android.os.IBinder?) {
+                workerMessenger = Messenger(service)
+                connected.countDown()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                workerMessenger = null
+            }
+        }
+        var serviceBound = false
 
         try {
-            testContext.startService(
-                Intent(service)
-                    .setAction(MigrationProcessDeathService.ACTION_START)
-                    .putExtra(MigrationProcessDeathService.EXTRA_KEY, key)
-                    .putExtra(MigrationProcessDeathService.EXTRA_TARGET_PACKAGE, targetPackage)
+            serviceBound = testContext.bindService(
+                Intent(testContext, MigrationProcessDeathService::class.java),
+                connection,
+                Context.BIND_AUTO_CREATE
             )
+            assertTrue("Migration worker service could not be bound.", serviceBound)
+            assertTrue(
+                "Migration worker service did not connect.",
+                connected.await(PROCESS_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            )
+
+            val worker = requireNotNull(workerMessenger) {
+                "Migration worker Messenger was not provided."
+            }
+            val startMessage = Message.obtain(
+                null,
+                MigrationProcessDeathService.MESSAGE_START
+            ).apply {
+                data = Bundle().apply {
+                    putByteArray(MigrationProcessDeathService.EXTRA_KEY, key)
+                    putString(MigrationProcessDeathService.EXTRA_TARGET_PACKAGE, targetPackage)
+                }
+            }
+            worker.send(startMessage)
 
             val checkpointDeadline = SystemClock.elapsedRealtime() + PROCESS_TIMEOUT_MS
             while (!preferences.getBoolean(MigrationProcessDeathService.KEY_CHECKPOINT_REACHED, false) &&
@@ -276,7 +311,7 @@ class PlaintextDatabaseMigratorTest {
             )
             assertTrue("The staging file should exist before the worker is killed.", testStaging.exists())
 
-            testContext.startService(Intent(service).setAction(MigrationProcessDeathService.ACTION_KILL))
+            worker.send(Message.obtain(null, MigrationProcessDeathService.MESSAGE_KILL))
 
             val processDeadline = SystemClock.elapsedRealtime() + PROCESS_TIMEOUT_MS
             var workerStillRunning = true
@@ -302,7 +337,9 @@ class PlaintextDatabaseMigratorTest {
                 )
             }
         } finally {
-            testContext.stopService(service)
+            if (serviceBound) {
+                testContext.unbindService(connection)
+            }
             deleteDatabaseFiles(testSource)
             deleteDatabaseFiles(testStaging)
             preferences.edit().clear().commit()

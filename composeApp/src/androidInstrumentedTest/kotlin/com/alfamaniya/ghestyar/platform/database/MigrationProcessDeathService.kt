@@ -3,7 +3,11 @@ package com.alfamaniya.ghestyar.platform.database
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
 import android.os.Process
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -11,50 +15,65 @@ import java.util.concurrent.TimeUnit
 /**
  * Test APK service isolated in a dedicated process so instrumentation can terminate it
  * while the SQLCipher staging database is open. Never included in the production APK.
+ *
+ * The instrumentation test binds to this service and communicates through Messenger.
+ * It does not call startService(), which Android 14 rejects for a background test APK.
  */
 class MigrationProcessDeathService : Service() {
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START -> {
-                val key = intent.getByteArrayExtra(EXTRA_KEY) ?: return START_NOT_STICKY
-                Thread {
-                    try {
-                        PlaintextDatabaseMigrator.prepareEncryptedCopyForTest(
-                            createPackageContext(
-                                intent.getStringExtra(EXTRA_TARGET_PACKAGE) ?: packageName,
-                                Context.CONTEXT_IGNORE_SECURITY
-                            ),
-                            key
-                        ) { checkpoint ->
-                            if (checkpoint ==
-                                PlaintextDatabaseMigrator.MigrationCheckpoint.EXPORT_STARTED
-                            ) {
-                                getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
-                                    .edit()
-                                    .putBoolean(KEY_CHECKPOINT_REACHED, true)
-                                    .commit()
-                                CountDownLatch(1).await(60, TimeUnit.SECONDS)
-                            }
-                        }
-                    } catch (_: Throwable) {
-                        // Process-death test observes source and staging files from the parent.
-                    }
-                }.start()
-            }
+    private val messenger = Messenger(IncomingHandler())
 
-            ACTION_KILL -> Process.killProcess(Process.myPid())
+    override fun onBind(intent: Intent?): IBinder = messenger.binder
+
+    private inner class IncomingHandler : Handler(Looper.getMainLooper()) {
+        override fun handleMessage(message: Message) {
+            when (message.what) {
+                MESSAGE_START -> {
+                    val key = message.data.getByteArray(EXTRA_KEY) ?: return
+                    val targetPackage = message.data.getString(EXTRA_TARGET_PACKAGE) ?: return
+                    startMigration(key.copyOf(), targetPackage)
+                }
+
+                MESSAGE_KILL -> {
+                    // Return the IPC response before terminating this dedicated process.
+                    postDelayed({ Process.killProcess(Process.myPid()) }, PROCESS_KILL_DELAY_MS)
+                }
+
+                else -> super.handleMessage(message)
+            }
         }
-        return START_NOT_STICKY
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    private fun startMigration(key: ByteArray, targetPackage: String) {
+        Thread {
+            try {
+                PlaintextDatabaseMigrator.prepareEncryptedCopyForTest(
+                    createPackageContext(
+                        targetPackage,
+                        Context.CONTEXT_IGNORE_SECURITY
+                    ),
+                    key
+                ) { checkpoint ->
+                    if (checkpoint == PlaintextDatabaseMigrator.MigrationCheckpoint.EXPORT_STARTED) {
+                        getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+                            .edit()
+                            .putBoolean(KEY_CHECKPOINT_REACHED, true)
+                            .commit()
+                        CountDownLatch(1).await(60, TimeUnit.SECONDS)
+                    }
+                }
+            } catch (_: Throwable) {
+                // Process-death test observes source and staging files from the parent.
+            }
+        }.start()
+    }
 
     companion object {
-        const val ACTION_START = "com.alfamaniya.ghestyar.test.MIGRATION_START"
-        const val ACTION_KILL = "com.alfamaniya.ghestyar.test.MIGRATION_KILL"
+        const val MESSAGE_START = 1
+        const val MESSAGE_KILL = 2
         const val EXTRA_KEY = "database_key"
         const val EXTRA_TARGET_PACKAGE = "target_package"
         const val PREFERENCES_NAME = "migration_process_test"
         const val KEY_CHECKPOINT_REACHED = "checkpoint_reached"
+        private const val PROCESS_KILL_DELAY_MS = 100L
     }
 }
