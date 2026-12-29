@@ -5,10 +5,22 @@ on:
     branches:
       - main
       - develop
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.mdx'
+      - 'docs/**'
+      - 'project-memory/**'
+      - '.agents/**'
   pull_request:
     branches:
       - main
       - develop
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.mdx'
+      - 'docs/**'
+      - 'project-memory/**'
+      - '.agents/**'
 
 permissions:
   contents: read
