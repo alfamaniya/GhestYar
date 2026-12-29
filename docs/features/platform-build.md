@@ -386,3 +386,9 @@
 - تنها taskهای موجود و متناسب با ساختار فعلی اجرا می‌شوند: `:shared:testDebugUnitTest` و `:composeApp:assembleDebug`. این Workflow ساخت Release یا artifact انتشار را انجام نمی‌دهد.
 - Workflow هیچ Secret، keystore یا مجوز نوشتن دریافت نمی‌کند؛ سطح دسترسی در `contents: read` محدود شده است. اجرای هم‌زمان برای هر ref با لغو اجرای قدیمی‌تر کنترل می‌شود.
 - **اعتبارسنجی:** فایل Workflow و این سند در GitHub ثبت و پس از ثبت دوباره خوانده می‌شوند. در این مرحله اجرای واقعی Build، تست Gradle یا CI انجام نشده است؛ موفقیت آن‌ها هنوز تأیید نشده است.
+
+
+## ۲۰۲۶-۱۲-۲۹ — نتیجه اجرای واقعی CI خودکار
+- اجرای Push-triggered CI شماره ۳ با شناسه `52470603288` روی commit `a12b8c86761e09ea354e90c69a0a39ffe938efb5` با نتیجه `success` خاتمه یافت.
+- تمام مراحل job موفق بودند؛ از جمله `:shared:testDebugUnitTest` و `:composeApp:assembleDebug`.
+- این نتیجه فقط تست‌های مشترک و ساخت Debug را پوشش می‌دهد؛ Build نوع Release، امضای انتشار، آزمون روی دستگاه و آزمون Google Drive از این اجرا نتیجه‌گیری نمی‌شوند.
