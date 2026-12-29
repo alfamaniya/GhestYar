@@ -15,6 +15,15 @@
 - CI #103، ID 52566163090، پیش از Checkout به علت resolve نشدن actions/setup-java شکست خورد و هیچ task Gradle اجرا نکرد.
 - به دستور مدیر پروژه در ۲۰۲۶-۱۲-۲۹، اجرای Android Instrumentation از CI حذف شد. بنابراین این تست دیگر در CI کامپایل یا اجرا نمی‌شود.
 
+### ۳. SHA نامعتبر actions/setup-java در CI — اصلاح شد؛ اجرای مجدد در حال بررسی
+- پس از انتقال develop به main، CI #108، ID 52581742900، با خطای Unable to resolve action actions/setup-java شکست خورد.
+- خطا به SHA اشتباه اکشن در .github/workflows/ci.yml مربوط بود؛ Job فقط در مرحله آماده‌سازی متوقف شد و هیچ task Gradle اجرا نشد.
+- SHA به مقدار رسمی تگ v6.3.0 اصلاح شد: d1374f8ac74474200d16ef8ecee22c7ae7a51880.
+- commit اصلاح: 6349ad2bac213fc3904f369099e848f00206cbdf.
+- CI #109، ID 52581885182، روی همین commit ایجاد شد. در آخرین بررسی، آماده‌سازی Job، Checkout و Setup Java موفق بودند و Setup Gradle در حال اجرا بود؛ نتیجه نهایی هنوز ثبت نشده است.
+- شواهد CI #108: https://github.com/alfamaniya/GhestYar/actions/runs/52581742900
+- شواهد CI #109: https://github.com/alfamaniya/GhestYar/actions/runs/52581885182
+
 ## وضعیت فعلی تست‌ها
 - CI خودکار: Shared Unit Test و assembleStagingDebug و assembleProductionDebug.
 - Android Instrumentation: Workflow مستقل و مرحله compile در CI حذف شده‌اند.
