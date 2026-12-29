@@ -1,0 +1,55 @@
+# باگ‌ها، آزمون‌ها و شواهد فنی
+
+> این فایل دفتر شواهد است، نه فهرست حدس‌ها. هر نتیجه باید به workflow، commit، تست یا گزارش قابل بررسی متصل باشد. آخرین snapshot: ۲۰۲۶-۱۲-۲۹.
+
+## موارد باز و شکست‌های شناخته‌شده
+
+### ۱. نام flavor آزمایشی نامعتبر
+- شاخه: `develop`
+- CI: run #97، ID `52538225580`
+- commit: `a51db3f46d5371a34118295897be17625162c216`
+- وضعیت: شکست قطعی در مرحله پیکربندی Gradle.
+- خطا: `ProductFlavor names cannot start with 'test'`.
+- اثر: Unit Test و assemble در این اجرا اجرا نشدند؛ هیچ APK از این run تأیید نشده است.
+- اقدام لازم: تغییر نام flavor به نام مجاز (مثلاً `testing`) و هماهنگ‌سازی همه Gradle taskها، مسیر خروجی APK، workflowها و مستندات؛ سپس یک اجرای CI کنترل‌شده.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52538225580
+
+### ۲. شکست Android Instrumentation
+- شاخه: `main`
+- run: #2، ID `52533626140`
+- وضعیت: ناموفق؛ از ۱۲ تست، یک تست شکست خورده است.
+- تست: `killingDedicatedWorkerProcessDuringMigrationLeavesSourceUntouched`.
+- خطا: `SecurityException: Not allowed to stop service`.
+- نکته: این اجرا پیش از تغییر Manifest تست با `android:exported="true"` بوده است؛ پس از آن هنوز اجرای موفق instrumentation برای تأیید اصلاح ثبت نشده است.
+- اقدام لازم: پس از تثبیت flavor و مسیر CI، اجرای مجدد instrumentation روی نسخه/شاخه مناسب و بررسی نتیجه واقعی.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52533626140
+
+### ۳. لغو اجراهای پیاپی CI
+- در بررسی قبلی، اجراهای CI شماره ۸۹ تا ۹۶ روی `develop` همگی `cancelled` بودند.
+- علت عملیاتی ثبت‌شده: commitهای جدید پیش از پایان اجراهای قبلی trigger شده‌اند.
+- اقدام پیشگیرانه: تغییرات مرتبط را پیش از push در یک commit جمع کن؛ تا پایان اجرای فعال، commit یا workflow جدیدی که همان گروه اجرا را لغو کند ایجاد نکن.
+
+## مواردی که هنوز تأیید نشده‌اند
+- Google OAuth در flavor آزمایشی: package ID و SHA-1 گواهی امضای همان flavor باید در تنظیمات Google Cloud ثبت و login واقعی آزمایش شود.
+- Release signing: Keystore انتشار و چهار GitHub Actions Secret هنوز ایجاد/ثبت نشده‌اند.
+- Instrumentation پس از اصلاح Manifest: نتیجه موفق هنوز موجود نیست.
+- Build و تست پس از اصلاح نام flavor: هنوز اجرا نشده‌اند.
+- آزمون روی گوشی برای تغییرات اخیر flavor و CI: شواهدی ثبت نشده است.
+
+## سوابق موفقیت/محدودیت مهم
+- CI قدیمی run #88 روی `main` موفق بوده، اما جایگزین آزمون‌های instrumentation نیست و وضعیت فعلی `develop` را اثبات نمی‌کند.
+- موفقیت‌های تاریخی Build یا اجرای دستگاه فقط برای commitهای مشخص معتبرند و به commitهای بعدی تعمیم داده نمی‌شوند.
+- وضعیت دیتابیس Android در کد جاریِ snapshot: SQLite عادی؛ SQLCipher به production متصل نشده است.
+
+## قالب ثبت آزمون جدید
+برای هر اجرای جدید این موارد را ثبت کن:
+- تاریخ و ساعت اجرا
+- شاخه و SHA دقیق commit
+- نام workflow و شماره/شناسه run
+- task یا تست‌های اجراشده
+- وضعیت نهایی هرکدام (success/failure/cancelled/skipped)
+- پیام خطا یا خلاصه نتیجه واقعی
+- لینک مستقیم شواهد
+- اقدام اصلاحی و وضعیت تأیید پس از اصلاح
+
+هیچ آزمون یا Build اجرا نشده‌ای را به‌عنوان موفق ثبت نکن.
