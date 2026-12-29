@@ -111,6 +111,96 @@ class PlaintextDatabaseMigratorTest {
     }
 
     @Test
+    fun checkpointsPendingWalAndMigratesLatestCommittedRows() {
+        createLegacyDatabase()
+        val walDatabase = SQLiteDatabase.openDatabase(
+            source.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE
+        )
+        try {
+            assertTrue("WAL mode must be enabled for this scenario.", walDatabase.enableWriteAheadLogging())
+            walDatabase.execSQL("PRAGMA wal_autocheckpoint = 0")
+            walDatabase.execSQL(
+                "UPDATE InstallmentPlan SET title = 'WAL committed title' WHERE id = 'plan-1'"
+            )
+
+            val walFile = File(source.parentFile, source.name + "-wal")
+            assertTrue("The fixture must contain pending WAL data.", walFile.exists())
+            assertTrue("The fixture must contain non-empty WAL data.", walFile.length() > 0L)
+
+            val key = validKey()
+            val encryptedCopy = PlaintextDatabaseMigrator.prepareEncryptedCopy(context, key)
+
+            assertNotNull(encryptedCopy)
+            assertTrue("The original database must remain present.", source.exists())
+            assertEquals(
+                "WAL committed title",
+                frameworkText(walDatabase, "SELECT title FROM InstallmentPlan WHERE id = 'plan-1'")
+            )
+            CipherSQLiteDatabase.openDatabase(
+                staging.absolutePath,
+                key.copyOf(),
+                null,
+                CipherSQLiteDatabase.OPEN_READONLY,
+                null
+            ).use { encrypted ->
+                assertEquals(
+                    "WAL committed title",
+                    text(encrypted, "SELECT title FROM InstallmentPlan WHERE id = 'plan-1'")
+                )
+                assertEquals(1L, scalar(encrypted, "PRAGMA cipher_status"))
+            }
+        } finally {
+            walDatabase.close()
+        }
+    }
+
+    @Test
+    fun failedForeignKeyVerificationRollsBackStagingAndPreservesSource() {
+        createLegacyDatabase()
+        SQLiteDatabase.openDatabase(
+            source.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE
+        ).use { legacy ->
+            // Foreign-key enforcement is connection-local and defaults to OFF here.
+            legacy.execSQL(
+                "INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor) " +
+                    "VALUES ('orphan-installment', 'missing-plan', 3, '1405/03/01', 500)"
+            )
+        }
+        val originalHeader = readHeader(source)
+
+        try {
+            PlaintextDatabaseMigrator.prepareEncryptedCopy(context, validKey())
+            fail("A source containing foreign-key violations must not be accepted.")
+        } catch (_: IllegalStateException) {
+            // Expected: staging validation detects the orphan row.
+        }
+
+        assertTrue("The original database must remain present.", source.exists())
+        assertTrue(readHeader(source).contentEquals(originalHeader))
+        assertFalse("Failed staging output must be removed.", staging.exists())
+        assertFalse(File(staging.parentFile, staging.name + "-wal").exists())
+        assertFalse(File(staging.parentFile, staging.name + "-shm").exists())
+        SQLiteDatabase.openDatabase(
+            source.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        ).use { legacy ->
+            assertEquals(
+                1L,
+                frameworkScalar(
+                    legacy,
+                    "SELECT COUNT(*) FROM Installment WHERE id = 'orphan-installment'"
+                )
+            )
+            assertEquals(2L, frameworkScalar(legacy, "SELECT COUNT(*) FROM Installment"))
+        }
+    }
+
+    @Test
     fun sqlDelightDriverFactoryCreatesAnEncryptedDatabase() {
         val databaseName = "sqlcipher-factory-instrumentation.db"
         context.deleteDatabase(databaseName)
