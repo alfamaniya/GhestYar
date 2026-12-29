@@ -64,13 +64,14 @@ android {
         signingStoreFile.isFile
 
     val requestedTasks = gradle.startParameter.taskNames
-    val requestsApkOrBundle = requestedTasks.any {
-        it.contains("assemble", ignoreCase = true) ||
-            it.contains("bundle", ignoreCase = true)
+    val requestsReleaseArtifact = requestedTasks.any {
+        it.contains("release", ignoreCase = true) &&
+            (it.contains("assemble", ignoreCase = true) ||
+                it.contains("bundle", ignoreCase = true))
     }
-    if (!hasProjectSigning && requestsApkOrBundle) {
+    if (requestsReleaseArtifact && !hasProjectSigning) {
         error(
-            "Project signing is required to build an APK/AAB. Configure " +
+            "Project signing is required to build a release APK/AAB. Configure " +
                 "GHESYAR_RELEASE_STORE_PASSWORD, GHESYAR_RELEASE_KEY_ALIAS, " +
                 "GHESYAR_RELEASE_KEY_PASSWORD and provide " +
                 "composeApp/ghestyar-release.keystore."
@@ -90,9 +91,7 @@ android {
 
     buildTypes {
         getByName("debug") {
-            if (hasProjectSigning) {
-                signingConfig = signingConfigs.getByName("ghestyar")
-            }
+            // Debug uses Android's standard debug keystore; release secrets are not needed.
         }
         getByName("release") {
             if (hasProjectSigning) {
