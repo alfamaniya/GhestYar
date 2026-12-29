@@ -378,3 +378,11 @@
 - نام‌گذاری APK و AAB اکنون از خروجی اعتبارسنجی‌شده `steps.version.outputs.tag` استفاده می‌کند؛ بنابراین نام فایل‌های ساخته‌شده با نام فایل‌های ارسالی به `gh release create` یکسان خواهد بود.
 - Commit اصلاح: `2f58dc05abfa081c3a56abc1ce56f87aacd5b55b`.
 - اجرای مجدد روی commit اصلاح‌شده برای تأیید ایجاد Draft Release و بارگذاری Artifactها لازم است؛ هنوز Release نهایی ایجاد نشده است.
+
+
+## ۲۰۲۶-۱۲-۲۹ — افزودن CI خودکار برای Push و Pull Request
+- فایل `.github/workflows/ci.yml` اضافه شد؛ Workflow روی push به شاخه `main` و Pull Request با مقصد `main` اجرا می‌شود.
+- محیط اجرا Ubuntu، نسخه Java برابر ۱۷ و Gradle برابر ۸.۱۴.۳ است؛ هر سه Action خارجی با SHA کامل و ثابت pin شده‌اند.
+- تنها taskهای موجود و متناسب با ساختار فعلی اجرا می‌شوند: `:shared:testDebugUnitTest` و `:composeApp:assembleDebug`. این Workflow ساخت Release یا artifact انتشار را انجام نمی‌دهد.
+- Workflow هیچ Secret، keystore یا مجوز نوشتن دریافت نمی‌کند؛ سطح دسترسی در `contents: read` محدود شده است. اجرای هم‌زمان برای هر ref با لغو اجرای قدیمی‌تر کنترل می‌شود.
+- **اعتبارسنجی:** فایل Workflow و این سند در GitHub ثبت و پس از ثبت دوباره خوانده می‌شوند. در این مرحله اجرای واقعی Build، تست Gradle یا CI انجام نشده است؛ موفقیت آن‌ها هنوز تأیید نشده است.
