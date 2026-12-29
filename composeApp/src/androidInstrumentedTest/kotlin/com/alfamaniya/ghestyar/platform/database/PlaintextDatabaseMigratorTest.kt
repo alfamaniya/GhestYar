@@ -244,7 +244,7 @@ class PlaintextDatabaseMigratorTest {
         val testStaging = File(testSource.parentFile, testSource.name + STAGING_SUFFIX)
         deleteDatabaseFiles(testSource)
         deleteDatabaseFiles(testStaging)
-        createLegacyDatabase(testContext, testSource)
+        createLegacyDatabase(testSource)
 
         val preferences = testContext.getSharedPreferences(
             MigrationProcessDeathService.PREFERENCES_NAME,
@@ -409,7 +409,7 @@ class PlaintextDatabaseMigratorTest {
         assertFalse(staging.exists())
     }
 
-    private fun createLegacyDatabase(targetContext: Context = context, targetFile: File = source) {
+    private fun createLegacyDatabase(targetFile: File = source) {
         targetFile.parentFile?.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(targetFile.absolutePath, null).use { database ->
             database.execSQL("PRAGMA foreign_keys = ON")
@@ -526,5 +526,6 @@ class PlaintextDatabaseMigratorTest {
         const val KEY_SIZE = 32
         val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
         val STAGING_SENTINEL = "do-not-overwrite".toByteArray()
+        const val PROCESS_TIMEOUT_MS = 15_000L
     }
 }
