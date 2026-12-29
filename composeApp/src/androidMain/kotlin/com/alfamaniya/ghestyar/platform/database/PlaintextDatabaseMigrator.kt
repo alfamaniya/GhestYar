@@ -42,6 +42,9 @@ object PlaintextDatabaseMigrator {
             checkpointSource(source)
             exportToEncryptedStaging(source, staging, databaseKey)
             verifyEncryptedStaging(source, staging, databaseKey)
+            check(!isPlaintextSQLite(staging)) {
+                "Encrypted staging database still has a plaintext SQLite header."
+            }
             return staging
         } catch (failure: Exception) {
             CipherSQLiteDatabase.deleteDatabase(staging)
@@ -64,8 +67,12 @@ object PlaintextDatabaseMigrator {
             FrameworkSQLiteDatabase.OPEN_READWRITE
         ).use { database ->
             database.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
-                check(cursor.moveToFirst() && cursor.getInt(0) == 0) {
-                    "Could not checkpoint the existing database safely."
+                check(
+                    cursor.moveToFirst() &&
+                        cursor.getInt(0) == 0 &&
+                        cursor.getInt(1) == cursor.getInt(2)
+                ) {
+                    "Could not fully checkpoint the existing database safely."
                 }
             }
             database.rawQuery("PRAGMA integrity_check", null).use { cursor ->
@@ -81,13 +88,20 @@ object PlaintextDatabaseMigrator {
         staging: File,
         databaseKey: ByteArray
     ) {
-        CipherSQLiteDatabase.openOrCreateDatabase(
-            staging,
-            databaseKey.copyOf(),
-            null,
-            null,
-            null
-        ).use { encrypted ->
+        val stagingKey = databaseKey.copyOf()
+        val encryptedDatabase = try {
+            CipherSQLiteDatabase.openOrCreateDatabase(
+                staging,
+                stagingKey,
+                null,
+                null,
+                null
+            )
+        } finally {
+            stagingKey.fill(0)
+        }
+
+        encryptedDatabase.use { encrypted ->
             encrypted.execSQL(
                 "ATTACH DATABASE ? AS $PLAINTEXT_ALIAS KEY ''",
                 arrayOf<Any>(source.absolutePath)
@@ -118,13 +132,20 @@ object PlaintextDatabaseMigrator {
         staging: File,
         databaseKey: ByteArray
     ) {
-        CipherSQLiteDatabase.openDatabase(
-            staging.absolutePath,
-            databaseKey.copyOf(),
-            null,
-            CipherSQLiteDatabase.OPEN_READONLY,
-            null
-        ).use { encrypted ->
+        val verificationKey = databaseKey.copyOf()
+        val encryptedDatabase = try {
+            CipherSQLiteDatabase.openDatabase(
+                staging.absolutePath,
+                verificationKey,
+                null,
+                CipherSQLiteDatabase.OPEN_READONLY,
+                null
+            )
+        } finally {
+            verificationKey.fill(0)
+        }
+
+        encryptedDatabase.use { encrypted ->
             verifyIntegrity(encrypted, "main")
             verifyForeignKeys(encrypted, "main")
             encrypted.execSQL(
@@ -150,6 +171,18 @@ object PlaintextDatabaseMigrator {
                 "Encrypted database failed its integrity check."
             }
         }
+        if (schema == "main") {
+            database.rawQuery("PRAGMA main.cipher_status", null).use { cursor ->
+                check(cursor.moveToFirst() && cursor.getInt(0) == 1) {
+                    "Database connection is not confirmed as SQLCipher-encrypted."
+                }
+            }
+            database.rawQuery("PRAGMA main.cipher_integrity_check", null).use { cursor ->
+                check(!cursor.moveToFirst()) {
+                    "Encrypted database page authentication failed."
+                }
+            }
+        }
     }
 
     private fun verifyForeignKeys(database: CipherSQLiteDatabase, schema: String) {
@@ -169,17 +202,52 @@ object PlaintextDatabaseMigrator {
 
         sourceTables.forEach { table ->
             val safeTable = table.replace("\"", "\"\"")
-            val sourceCount = readLong(
-                database,
-                "SELECT COUNT(*) FROM $PLAINTEXT_ALIAS.\"$safeTable\""
-            )
-            val encryptedCount = readLong(
-                database,
-                "SELECT COUNT(*) FROM main.\"$safeTable\""
-            )
+            val sourceTable = "$PLAINTEXT_ALIAS.\"$safeTable\""
+            val encryptedTable = "main.\"$safeTable\""
+            val sourceCount = readLong(database, "SELECT COUNT(*) FROM $sourceTable")
+            val encryptedCount = readLong(database, "SELECT COUNT(*) FROM $encryptedTable")
             check(sourceCount == encryptedCount) {
                 "Database row counts differ after encryption export."
             }
+            check(
+                readLong(
+                    database,
+                    "SELECT EXISTS(SELECT * FROM $sourceTable EXCEPT SELECT * FROM $encryptedTable)"
+                ) == 0L &&
+                    readLong(
+                        database,
+                        "SELECT EXISTS(SELECT * FROM $encryptedTable EXCEPT SELECT * FROM $sourceTable)"
+                    ) == 0L
+            ) {
+                "Database row contents differ after encryption export."
+            }
+        }
+
+        val sourceSchema = "$PLAINTEXT_ALIAS.sqlite_master"
+        val encryptedSchema = "main.sqlite_master"
+        check(
+            readLong(
+                database,
+                "SELECT EXISTS(" +
+                    "SELECT type, name, tbl_name, sql FROM $sourceSchema " +
+                    "WHERE name NOT LIKE 'sqlite_%' " +
+                    "EXCEPT " +
+                    "SELECT type, name, tbl_name, sql FROM $encryptedSchema " +
+                    "WHERE name NOT LIKE 'sqlite_%'" +
+                    ")"
+            ) == 0L &&
+                readLong(
+                    database,
+                    "SELECT EXISTS(" +
+                        "SELECT type, name, tbl_name, sql FROM $encryptedSchema " +
+                        "WHERE name NOT LIKE 'sqlite_%' " +
+                        "EXCEPT " +
+                        "SELECT type, name, tbl_name, sql FROM $sourceSchema " +
+                        "WHERE name NOT LIKE 'sqlite_%'" +
+                        ")"
+                ) == 0L
+        ) {
+            "Database schema objects differ after encryption export."
         }
     }
 
