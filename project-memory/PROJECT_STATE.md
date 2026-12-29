@@ -6,7 +6,7 @@
 - مخزن: `alfamaniya/GhestYar`
 - شاخه توسعه: `develop`
 - شاخه تولید: `main`
-- HEAD پیش از اصلاح فیلتر CI: `9ef642ca4224c561e9fc09a880fb9da3288bd561`
+- HEAD شاخه develop پس از اصلاح فیلتر CI: `e65426e65c3f38b6d3ebacd31ef083497fc5a355`
 - این سند باید پیش از تصمیم یا تغییر جدید با HEAD واقعی و شواهد تازه GitHub تطبیق داده شود.
 
 ## خلاصه محصول و فناوری
@@ -63,4 +63,10 @@
 - تغییراتی که فقط شامل فایل‌های Markdown/MDX یا مسیرهای `docs/**`، `project-memory/**` و `.agents/**` باشند، از اجرای این CI مستثنا هستند.
 - اگر commit تغییر غیرمستنداتی هم داشته باشد، CI اجرا می‌شود. تغییر خود فایل Workflow نیز CI را trigger می‌کند.
 - اصلاح روی `develop` انجام می‌شود؛ `main` و Workflowهای دستی APK/Instrumentation دست‌نخورده‌اند.
-- اجرای قبلی CI #100 با ID `52541699590` مربوط به commit پاک‌سازی مستندات بود و در آخرین snapshot ثبت‌شده `in_progress` بود؛ نتیجه نهایی آن باید از GitHub بررسی شود.
+- CI #100 با ID `52541699590` روی commit پاک‌سازی مستندات با نتیجه `failure` پایان یافت. CI #101 با ID `52545846720` روی HEAD فعلی `e65426e65c3f38b6d3ebacd31ef083497fc5a355` نیز `failure` شد؛ Gradle به‌دلیل نام flavor شروع‌شونده با `test` در `composeApp/build.gradle.kts:106` متوقف شد و Unit Test/assemble اجرا نشدند. این خطای flavor مستقل از فیلتر مسیر CI است.
+
+
+## نتیجه CI پس از اصلاح فیلتر — ۲۰۲۶-۱۲-۲۹
+- پیکربندی `paths-ignore` در `.github/workflows/ci.yml` روی هر دو رویداد `push` و `pull_request` در GitHub بازخوانی و تأیید محتوایی شد.
+- اجرای #101، ID `52545846720` روی commit `e65426e65c3f38b6d3ebacd31ef083497fc5a355` به‌علت خطای نام flavor شکست خورد؛ هیچ Unit Test یا assemble اجرا نشد.
+- برای اثبات مستقل skip شدن تغییرات صرفاً مستنداتی، یک Push کنترل‌شده شامل فایل‌های Markdown انجام می‌شود؛ نتیجه از فهرست Workflow runs بررسی و ثبت خواهد شد.

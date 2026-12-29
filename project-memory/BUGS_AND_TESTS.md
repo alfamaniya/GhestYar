@@ -62,3 +62,14 @@
 - Workflowهای دستی APK و Instrumentation در این اصلاح تغییر نکرده‌اند.
 - **اعتبارسنجی:** پیکربندی پس از ثبت باید از GitHub بازخوانی شود. اجرای CI مربوط به commit اصلاحی فقط سلامت job روی آن commit را می‌سنجد؛ اثبات skip شدن تغییر docs-only نیازمند رویداد/commit مستنداتی جداگانه است.
 - این اصلاح هیچ نتیجه تازه‌ای درباره موفقیت Build، Unit Test یا Instrumentation برنامه ایجاد نمی‌کند.
+
+
+### ۵. CI شماره ۱۰۱ پس از اصلاح فیلتر Workflow
+- شاخه: `develop`
+- commit: `e65426e65c3f38b6d3ebacd31ef083497fc5a355`
+- run: #101، ID `52545846720`
+- وضعیت: `failure`.
+- علت ثبت‌شده در log: پیکربندی Gradle در `composeApp/build.gradle.kts:106` با پیام `ProductFlavor names cannot start with 'test'` متوقف شد.
+- اثر: taskهای Unit Test و assemble به مرحله اجرا نرسیدند؛ Build و تست این commit موفق نیستند.
+- این شکست مربوط به نام flavor است و درباره عملکرد `paths-ignore` نتیجه‌ای نمی‌دهد؛ اصلاح نام flavor همچنان باز است.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52545846720

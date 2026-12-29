@@ -531,3 +531,12 @@
 - اگر همان تغییر علاوه بر مستندات شامل فایل کد، تنظیمات ساخت یا فایل دیگری خارج از الگوهای مستثنا باشد، CI همچنان اجرا می‌شود. تغییر خود فایل Workflow نیز مستثنا نیست و اجرای کنترل‌شده‌ای برای commit اصلاح انتظار می‌رود.
 - Workflowهای دستی APK و Instrumentation تغییری نکرده‌اند.
 - **وضعیت:** پیکربندی در شاخه `develop` ثبت می‌شود؛ نتیجه اجرای CI روی commit اصلاحی و آزمون رفتاری فیلتر مسیرها باید جداگانه بررسی شود. این تغییر به‌تنهایی Build یا Unit Test برنامه را تأیید نمی‌کند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — نتیجه CI شماره ۱۰۱ پس از اصلاح فیلتر مسیر
+
+- CI شماره ۱۰۱ (Run ID: `52545846720`، شاخه `develop`، commit `e65426e65c3f38b6d3ebacd31ef083497fc5a355`) با نتیجه `failure` پایان یافت.
+- علت: Gradle هنگام پیکربندی `composeApp/build.gradle.kts:106` خطای `ProductFlavor names cannot start with 'test'` داد.
+- taskهای `:shared:testDebugUnitTest` و assembleها اجرا نشدند؛ در نتیجه این اجرا هیچ تأیید موفقی برای Unit Test یا Build فراهم نمی‌کند.
+- شکست از مشکل نام flavor است و آزمون عملکرد `paths-ignore` محسوب نمی‌شود. اصلاح نام flavor و هماهنگ‌سازی variantها همچنان باز است.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52545846720
