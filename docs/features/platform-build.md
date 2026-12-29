@@ -469,3 +469,12 @@
 - **اقدام محدود:** تنظیم `cores` در `.github/workflows/ci.yml` از ۲ به ۴ افزایش یافت؛ RAM و heap بدون تغییر ماندند، زیرا شواهد این اجرا کمبود حافظه را تأیید نمی‌کنند. هدف، کاهش رقابت CPU در زمان راه‌اندازی instrumentation است.
 - **اعتبارسنجی:** تغییر Workflow در commit ثبت‌شده و از GitHub بازخوانی شده است. اجرای بعدی CI برای بررسی اثر تغییر لازم است؛ هنوز هیچ تست Instrumentation اجرا یا تأیید نشده است. پیام `Failed to start Emulator console for 5554` علت مستقیم ANR تلقی نمی‌شود.
 - **وضعیت:** تست‌های مشترک و Debug build در CI #66 موفق؛ Instrumentation ناموفق با صفر تست اجراشده؛ SQLCipher همچنان در مسیر production فعال نشده و دیتابیس اصلی تغییر نکرده است.
+
+
+### ۲۰۲۶-۱۲-۲۹ — بررسی Artifact تشخیصی CI شماره ۶۹ پس از افزایش هسته‌های امولاتور
+- CI شماره ۶۹ (Run ID: `52512066496`، commit: `9f1466fd23ed1ffbdad5e1a56e2021ca8a08f8fe`) با تنظیم چهار هسته اجرا شد؛ تست‌های مشترک، ساخت Debug APK و کامپایل/نصب APK آزمون موفق بودند، اما Instrumentation پیش از اجرای تست‌ها با `Process crashed` و `0 tests` شکست خورد.
+- Artifact تشخیصی شماره `18141546901` رکورد ANR برنامه را در DropBox ثبت کرده است: `com.alfamaniya.ghestyar` با علت `failed to complete startup`. Thread اصلی در `MonitoringInstrumentation.registerUncaughtExceptionHandler`، فراخوانی‌شده از `AndroidJUnitRunner.newApplication` و `ActivityThread.handleBindApplication` قرار داشته است؛ در نتیجه شکست همچنان در مرحله راه‌اندازی Instrumentation است و به assertion یا منطق مهاجرت نرسیده است.
+- در بازه ANR، CPU pressure برابر `avg10=63.77` بود؛ گزارش CPU همان بازه `95%` مصرف کل، با سهم حدود `75%` برای `system_server` و `16%` برای `app_process` را نشان می‌دهد. هم‌زمان چند سرویس سیستمی Android نیز startup ANR داشتند و فرایند Bluetooth یک native crash ثبت کرده است. این شواهد به ناپایداری/فشار پردازشی محیط امولاتور اشاره دارند، اما علت ریشه‌ای دقیق ANR برنامه را قطعی نمی‌کنند.
+- فشار حافظه در همین snapshot به‌اندازه‌ای نیست که کمبود RAM را علت اصلی اعلام کنیم؛ بنابراین تغییر RAM/heap یا دست‌کاری کد مهاجرت بر اساس این شواهد توجیه ندارد.
+- **نتیجه آزمایش تنظیم چهار هسته:** این تغییر CPU pressure ثبت‌شده را نسبت به اجرای قبلی CI #66 کاهش داد، اما مشکل startup ANR را برطرف نکرد. تنظیم چهار هسته فعلاً حفظ می‌شود؛ از افزایش تصادفی منابع یا تغییر منطق برنامه بدون شواهد کافی خودداری می‌شود.
+- **وضعیت:** Build و نصب موفق؛ Instrumentation با صفر تست اجراشده ناموفق؛ علت ریشه‌ای نهایی همچنان باز است. SQLCipher در production فعال نشده و دیتابیس اصلی تغییر نکرده است.
