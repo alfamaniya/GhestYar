@@ -411,3 +411,9 @@
 - مقدار `compileSdk` برای سازگاری با SQLCipher Android 4.22.0 به 36 ارتقا یافت؛ `targetSdk` روی 35 باقی ماند.
 
 - Action شبیه‌ساز `reactivecircus/android-emulator-runner` روی commit ثابت `e89f39f1abbbd05b1113a29cf4db69e7540cae5a` (نسخه 2.37.0) pin شده است.
+
+
+## ۲۰۲۶-۱۲-۲۹ — اصلاح fallback پردازنده نرم‌افزاری Android Emulator در CI
+- در CI شماره ۴۵، تست‌های مشترک و ساخت Debug APK موفق شدند، اما Android Emulator پیش از اجرای instrumentation بالا نیامد.
+- لاگ runner نشان داد KVM در دسترس نیست و emulator با `-accel off` شروع شده؛ نسخه `37.3.10.0` این حالت را رد کرد و راهکار اعلام‌شده‌اش فعال‌سازی TCG با `ANDROID_I_WANT_MY_TCG=yes` بود.
+- این متغیر به محیط مرحله `reactivecircus/android-emulator-runner` در `.github/workflows/ci.yml` افزوده شد. نتیجه اجرای مجدد برای تأیید بوت و اجرای `:composeApp:connectedDebugAndroidTest` هنوز ثبت نشده است.
