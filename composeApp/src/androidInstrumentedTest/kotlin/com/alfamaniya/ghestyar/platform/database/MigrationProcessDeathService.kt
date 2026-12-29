@@ -19,7 +19,10 @@ class MigrationProcessDeathService : Service() {
                 Thread {
                     try {
                         PlaintextDatabaseMigrator.prepareEncryptedCopyForTest(
-                            applicationContext,
+                            createPackageContext(
+                                intent.getStringExtra(EXTRA_TARGET_PACKAGE) ?: packageName,
+                                Context.CONTEXT_IGNORE_SECURITY
+                            ),
                             key
                         ) { checkpoint ->
                             if (checkpoint ==
@@ -49,6 +52,7 @@ class MigrationProcessDeathService : Service() {
         const val ACTION_START = "com.alfamaniya.ghestyar.test.MIGRATION_START"
         const val ACTION_KILL = "com.alfamaniya.ghestyar.test.MIGRATION_KILL"
         const val EXTRA_KEY = "database_key"
+        const val EXTRA_TARGET_PACKAGE = "target_package"
         const val PREFERENCES_NAME = "migration_process_test"
         const val KEY_CHECKPOINT_REACHED = "checkpoint_reached"
     }
