@@ -417,3 +417,9 @@
 - در CI شماره ۴۵، تست‌های مشترک و ساخت Debug APK موفق شدند، اما Android Emulator پیش از اجرای instrumentation بالا نیامد.
 - لاگ runner نشان داد KVM در دسترس نیست و emulator با `-accel off` شروع شده؛ نسخه `37.3.10.0` این حالت را رد کرد و راهکار اعلام‌شده‌اش فعال‌سازی TCG با `ANDROID_I_WANT_MY_TCG=yes` بود.
 - این متغیر به محیط مرحله `reactivecircus/android-emulator-runner` در `.github/workflows/ci.yml` افزوده شد. نتیجه اجرای مجدد برای تأیید بوت و اجرای `:composeApp:connectedDebugAndroidTest` هنوز ثبت نشده است.
+
+
+## ۲۰۲۶-۱۲-۲۹ — کاهش بار Android Emulator در CI
+- در اجرای CI شماره ۴۸، امولاتور با TCG بوت شد، اما بلافاصله پس از بوت، ADB در ارتباط با سرویس‌های `settings` و `input` خطای `Broken pipe` داد و Action با exit code `224` متوقف شد؛ آزمون instrumentation شروع نشد.
+- برای اجرای سبک‌تر تست‌های دستگاهی، image به `aosp_atd` تغییر کرد و AVD با ۲ هسته، RAM برابر ۲۰۴۸MB و heap برابر ۵۱۲MB ساخته می‌شود. API 35، معماری x86_64 و fallback نرم‌افزاری TCG حفظ شده‌اند.
+- این تغییر هنوز نیازمند اجرای CI و مشاهده نتیجه واقعی تست‌های `:composeApp:connectedDebugAndroidTest` است.
