@@ -518,7 +518,7 @@
   - `test`: شناسه برنامه `com.alfamaniya.ghestyar.test` و نام نمایشی «قسط‌یار (آزمایشی)».
   - `production`: شناسه برنامه بدون پسوند و برابر `com.alfamaniya.ghestyar` و نام نمایشی «قسط‌یار».
 - به‌دلیل شناسه‌های بسته متفاوت، دو flavor می‌توانند هم‌زمان روی یک دستگاه نصب شوند و فضای داده، SharedPreferences و پایگاه داده Android مستقلی داشته باشند. این جداسازی به معنی جداسازی خودکار حساب‌های Google Drive یا سرویس‌های ابری نیست؛ آن موارد باید جداگانه آزموده شوند.
-- CI روی هر دو شاخه `main` و `develop` آزمون‌های مشترک و Build هر دو flavor را اجرا می‌کند. Workflow دستی Instrumentation روی flavor آزمایشی (`testDebug`) اجرا می‌شود.
+- CI روی هر دو شاخه `main` و `develop` آزمون‌های مشترک و Build هر دو flavor را اجرا می‌کند. Workflow دستی ساخت APK، فایل flavor آزمایشی (`testDebug`) را با نام Artifact برابر `GhestYar-Test` تولید می‌کند و Workflow دستی Instrumentation نیز روی همین flavor اجرا می‌شود.
 - گردش انتشار: تغییرات ابتدا در `develop` توسعه داده می‌شوند؛ پس از موفقیت آزمون‌های لازم و تأیید مدیر پروژه، کد تأییدشده به `main` منتقل می‌شود. ساخت Release تولید فقط از کد تأییدشده `main` انجام خواهد شد.
 - در این مرحله هیچ تغییری در اتصال SQLCipher به دیتابیس production انجام نشده است و هیچ Release یا ادغام `develop` به `main` صورت نگرفته است.
 - **وضعیت اعتبارسنجی:** تعریف flavorها، تغییر Workflowها و مستندسازی در شاخه `develop` ثبت شده‌اند؛ Build واقعی Gradle، نصب هم‌زمان دو APK و اجرای مجدد Instrumentation هنوز باید از طریق GitHub Actions/دستگاه انجام و نتیجه آن ثبت شود.
