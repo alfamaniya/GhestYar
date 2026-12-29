@@ -29,7 +29,7 @@ class InstallmentReminderReceiver : BroadcastReceiver() {
                     Intent.ACTION_TIMEZONE_CHANGED,
                     Intent.ACTION_MY_PACKAGE_REPLACED -> scheduler.rescheduleAll()
                 }
-            } catch (error: Exception) {
+            } catch (_: Exception) {
                 android.util.Log.e("GhestYarReminders", "Failed to process reminder broadcast")
             } finally {
                 pendingResult.finish()
