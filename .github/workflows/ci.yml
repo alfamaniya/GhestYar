@@ -66,7 +66,7 @@ jobs:
           api-level: 35
           target: aosp_atd
           arch: x86_64
-          cores: 2
+          cores: 4
           ram-size: 2048M
           heap-size: 512M
           disable-animations: true
