@@ -481,3 +481,13 @@
 - **محدودیت اجرا:** اجرای CI شامل emulator در صف/در حال اجراست و نتیجه runtime هنوز مشخص نیست. تا مشاهده نتیجه نهایی، هیچ سناریوی مهاجرت تأییدشده محسوب نمی‌شود و production همچنان از دیتابیس plaintext استفاده می‌کند.
 - **فایل‌های تغییرکرده:** `composeApp/build.gradle.kts`، `composeApp/src/androidInstrumentedTest/kotlin/com/alfamaniya/ghestyar/platform/database/PlaintextDatabaseMigratorTest.kt`، `PlaintextDatabaseMigrator.kt`، `SqlCipherDriverFactory.kt` و `.github/workflows/ci.yml`.
 - **موارد باز:** اجرای واقعی تست‌ها روی emulator/دستگاه، تست WAL با تراکنش‌های واقعی، قطع فرایند/کمبود فضا و rollback، آزمون lifecycle پاک‌سازی passphrase و تست اتصال SQLDelight به SQLCipher.
+
+### ۲۰۲۶-۱۲-۲۹ — آزمون WAL و rollback مهاجرت SQLCipher
+- دو سناریوی instrumentation به PlaintextDatabaseMigratorTest اضافه شد:
+  - **WAL واقعی:** دیتابیس آزمایشی در حالت WAL قرار می‌گیرد، auto-checkpoint غیرفعال می‌شود و یک تغییر commit‌شده در WAL باقی می‌ماند. مهاجرت باید checkpoint کامل را انجام دهد و همان آخرین مقدار commit‌شده را در staging رمزنگاری‌شده حفظ کند؛ دیتابیس اصلی نیز باز و قابل خواندن باقی می‌ماند.
+  - **rollback اعتبارسنجی:** یک رکورد orphan با foreign key نامعتبر در fixture ایجاد می‌شود تا بررسی نهایی مهاجرت شکست بخورد. آزمون باید حذف staging و sidecarهای آن، باقی‌ماندن فایل اصلی و حفظ رکوردهای منبع را تأیید کند.
+- بازگشایی فایل staging با SQLCipher پس از بسته‌شدن اتصال‌های مهاجرت، در آزمون اصلی مهاجرت نیز انجام می‌شود؛ این فقط پایداری نسخه کامل‌شده را بررسی می‌کند و شبیه‌سازی قطع ناگهانی process در میانه export نیست.
+- **محدودیت صریح:** پرشدن واقعی حافظه و kill شدن process در میانه نوشتن، در instrumentation فعلی شبیه‌سازی نشده‌اند. ایجاد کمبود فضای واقعی روی emulator آزمون ایمن و قابل اتکایی نیست؛ آزمون قطع process نیز به harness چندپردازه/فرایند جداگانه نیاز دارد. بنابراین این دو مورد همچنان باز هستند و نباید به‌عنوان پوشش‌داده‌شده گزارش شوند.
+- فایل اصلی در تمام این تست‌ها به‌صورت production فعال نمی‌شود؛ مسیر AndroidDatabase هنوز از driver استاندارد SQLite استفاده می‌کند.
+- **فایل تغییرکرده:** `composeApp/src/androidInstrumentedTest/kotlin/com/alfamaniya/ghestyar/platform/database/PlaintextDatabaseMigratorTest.kt`.
+- **CI:** اجرای جدید پس از commit آزمون‌ها در حال صف/اجراست؛ نتیجه runtime پس از پایان Workflow ثبت خواهد شد.
