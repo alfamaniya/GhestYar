@@ -459,3 +459,13 @@
 - در Workflow مرحله جمع‌آوری تشخیصی افزوده شد: logcat همه bufferها، وضعیت ANR و processهای ActivityManager، وضعیت پنجره‌ها، DropBox سیستم، اطلاعات package برنامه، فهرست processها، system properties و bugreport کامل Emulator. خروجی‌ها هنگام شکست به‌صورت Artifact با نگهداری سه‌روزه بارگذاری می‌شوند.
 - Action بارگذاری Artifact با SHA کامل `cf430e030ddbb5b0abf93d22962f4752f3646cd9` (نسخه 7.0.2) pin شده است؛ مجوز Workflow همچنان فقط `contents: read` است.
 - **اعتبارسنجی:** Workflow و این سند در GitHub ثبت و بازخوانی شدند. اجرای بعدی برای تأیید تولید/بارگذاری Artifact و بررسی شواهد کامل لازم است؛ هنوز هیچ تست Instrumentation اجرا یا تأیید نشده و SQLCipher در production فعال نیست.
+
+
+### ۲۰۲۶-۱۲-۲۹ — بررسی Artifact تشخیصی CI شماره ۶۶ و افزایش ظرفیت CPU امولاتور
+- اجرای CI شماره ۶۶ (Run ID: `52507590831`، commit مبنای شکست: `0ac7bf58fe0775646c627724b855bda24b95e1dc`) تست‌های مشترک، ساخت Debug APK و کامپایل/نصب APK آزمون را با موفقیت گذراند؛ اما `:composeApp:connectedDebugAndroidTest` پیش از شروع تست‌ها با `0 tests` و `Instrumentation run failed due to Process crashed` متوقف شد.
+- Artifact تشخیصی بارگذاری‌شده (Artifact ID: `18139851507`) شامل DropBox و logcat بود. رکورد `data_app_anr` صریحاً ANR فرایند `com.alfamaniya.ghestyar` را با علت `failed to complete startup` ثبت می‌کند.
+- در stack trace مربوط به Thread اصلی، مسیر اجرا در `ActivityThread.handleBindApplication` و `initInstrumentation` قرار دارد و در لحظه نمونه‌برداری ART در حال بازکردن/استخراج DEX از ZIP بوده است؛ بنابراین ANR پیش از ورود به تست‌ها و پیش از اثبات اجرای منطق برنامه رخ داده است.
+- در همان بازه CPU pressure برابر `avg10=86.11` و مصرف کل CPU گزارش‌شده `99%` بوده است؛ درحالی‌که memory pressure پایین‌تر بوده (`avg10=0.56` و `full avg10=0.01`). چند فرایند سیستمی Android نیز در همان بوت با startup ANR مواجه شده‌اند. این شواهد فشار پردازشی محیط را محتمل‌ترین عامل نزدیک می‌سازند، اما به‌تنهایی علت ریشه‌ای قطعی را اثبات نمی‌کنند.
+- **اقدام محدود:** تنظیم `cores` در `.github/workflows/ci.yml` از ۲ به ۴ افزایش یافت؛ RAM و heap بدون تغییر ماندند، زیرا شواهد این اجرا کمبود حافظه را تأیید نمی‌کنند. هدف، کاهش رقابت CPU در زمان راه‌اندازی instrumentation است.
+- **اعتبارسنجی:** تغییر Workflow در commit ثبت‌شده و از GitHub بازخوانی شده است. اجرای بعدی CI برای بررسی اثر تغییر لازم است؛ هنوز هیچ تست Instrumentation اجرا یا تأیید نشده است. پیام `Failed to start Emulator console for 5554` علت مستقیم ANR تلقی نمی‌شود.
+- **وضعیت:** تست‌های مشترک و Debug build در CI #66 موفق؛ Instrumentation ناموفق با صفر تست اجراشده؛ SQLCipher همچنان در مسیر production فعال نشده و دیتابیس اصلی تغییر نکرده است.
