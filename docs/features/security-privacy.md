@@ -374,3 +374,11 @@
 - این اصلاح ریسک نمایش نام مجموعه، شماره قسط، مبلغ، ارز و تاریخ سررسید روی صفحه قفل را کاهش می‌دهد؛ رفتار کامل در نسخه‌های مختلف Android/OEM هنوز به آزمون دستگاه نیاز دارد.
 - فایل اجرایی اصلاح‌شده: `composeApp/src/androidMain/kotlin/com/alfamaniya/ghestyar/platform/AndroidReminderScheduler.kt`.
 - Build و تست اجرا نشده‌اند؛ پذیرش این مورد تا آزمون واقعی صفحه قفل و Build معتبر باز می‌ماند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — محدودسازی پیام خطا و ثبت رخدادهای فنی
+- پاسخ خام HTTP سرویس Drive دیگر داخل `DriveHttpException` نگهداری نمی‌شود؛ فقط کد وضعیت برای تصمیم داخلی باقی می‌ماند.
+- `describeDriveError` پیام‌های قابل‌نمایش و محدودشده فارسی را بر اساس نوع خطا/کد وضعیت تولید می‌کند و متن خام exception، پاسخ سرور، stack trace یا جزئیات فنی را به UI نمی‌فرستد.
+- کد عددی نتیجه Activity از پیام خطای قابل‌نمایش حذف شد. ثبت خطای Receiver نیز دیگر Throwable و stack trace را به Logcat ارسال نمی‌کند.
+- فایل‌های اصلاح‌شده: `DriveErrors.kt`، `DriveApi.kt`، `DriveBackupController.kt` و `InstallmentReminderReceiver.kt`.
+- **Build و تست اجرا نشده‌اند**؛ جست‌وجوی کامل تمام مسیرهای log در کل برنامه و آزمون runtime/logcat نیز هنوز لازم است. این اصلاح، پذیرش کامل یافته را اعلام نمی‌کند.
