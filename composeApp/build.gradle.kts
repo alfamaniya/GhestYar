@@ -38,7 +38,7 @@ android {
     }
 
     namespace = "com.alfamaniya.ghestyar"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.alfamaniya.ghestyar"
         minSdk = 24
