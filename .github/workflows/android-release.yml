@@ -139,3 +139,9 @@ jobs:
             ARGS+=(--prerelease)
           fi
           gh "${ARGS[@]}"
+
+      - name: Remove temporary release keystore
+        if: always()
+        shell: bash
+        run: |
+          rm -f composeApp/ghestyar-release.keystore
