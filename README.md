@@ -36,14 +36,14 @@ GhestYar/
 │       │   │   │   └── DriveErrors.kt      # تعریف و تبدیل خطاهای Google Drive
 │       │   │   └── platform/
 │       │   │       ├── AndroidAppDependencies.kt # ساخت وابستگی‌های مخصوص پلتفرم Android
-│       │   │       ├── AndroidDatabase.kt  # راه‌اندازی درایور و اتصال پایگاه داده در Android
+│       │   │       ├── AndroidDatabase.kt  # راه‌اندازی اتصال پایگاه داده Android با درایور استاندارد SQLite
 │       │   │       ├── AndroidReminderScheduler.kt # زمان‌بندی و لغو یادآورهای اقساط در Android
 │       │   │       ├── InstallmentReminderReceiver.kt # دریافت رویدادهای سیستم مربوط به یادآورها
 │       │   │       ├── database/
-│       │   │       │   ├── PlaintextDatabaseMigrator.kt # مهاجرت امن ساختار/فایل پایگاه داده متنی موجود
-│       │   │       │   └── SqlCipherDriverFactory.kt # ساخت درایور SQLCipher در صورت استفاده از این مسیر
+│       │   │       │   ├── PlaintextDatabaseMigrator.kt # مهاجرت فایل پایگاه داده متنی موجود
+│       │   │       │   └── SqlCipherDriverFactory.kt # کارخانه ساخت درایور SQLCipher؛ در اتصال فعلی پایگاه داده استفاده نمی‌شود
 │       │   │       └── security/
-│       │   │           └── DatabaseKeyManager.kt # مدیریت کلید پایگاه داده در Android
+│       │   │           └── DatabaseKeyManager.kt # مدیریت کلید موردنیاز مسیر SQLCipher
 │       │   └── res/xml/
 │       │       └── network_security_config.xml # سیاست امنیتی اتصال شبکه Android
 │       └── commonMain/kotlin/com/alfamaniya/ghestyar/
@@ -96,28 +96,27 @@ GhestYar/
 │               │   └── InstallmentManagementPages.kt # صفحه‌ها و اجزای مدیریت اقساط
 │               └── state/InstallmentManagementState.kt # وضعیت و رویدادهای مدیریت اقساط
 ├── shared/
-│   ├── build.gradle.kts                    # تنظیمات ماژول منطق و داده مشترک
+│   ├── build.gradle.kts                    # تنظیمات ماژول مشترک منطق و داده؛ هدف Android و SQLDelight
 │   └── src/
 │       ├── commonMain/kotlin/com/alfamaniya/ghestyar/
 │       │   ├── data/
 │       │   │   ├── InstallmentRepository.kt # قرارداد/لایه دسترسی داده اقساط
 │       │   │   ├── local/InstallmentLocalDataSource.kt # منبع داده محلی مبتنی بر SQLDelight
 │       │   │   └── repository/SqlDelightInstallmentRepository.kt # پیاده‌سازی Repository با SQLDelight
-│       │   ├── domain/
-│       │   │   ├── date/JalaliDate.kt       # مدل و عملیات تاریخ شمسی
-│       │   │   ├── model/
-│       │   │   │   ├── InstallmentItem.kt  # مدل یک قسط
-│       │   │   │   └── PlanItem.kt         # مدل یک برنامه اقساط
-│       │   │   ├── repository/InstallmentRepository.kt # قرارداد مخزن در لایه دامنه
-│       │   │   └── usecase/
-│       │   │       ├── AddPlan.kt          # افزودن برنامه اقساط
-│       │   │       ├── ArchivePlan.kt      # بایگانی برنامه
-│       │   │       ├── DeleteInstallment.kt # حذف قسط
-│       │   │       ├── DeletePlan.kt       # حذف برنامه
-│       │   │       ├── GetInstallments.kt  # دریافت اقساط
-│       │   │       ├── GetPlans.kt         # دریافت برنامه‌ها
-│       │   │       └── UpdateInstallment.kt # به‌روزرسانی قسط
-│       │   └── [سایر فایل‌های مشترک در این شاخه در درخت بالا درج شده‌اند]
+│       │   └── domain/
+│       │       ├── date/JalaliDate.kt       # مدل و عملیات تاریخ شمسی
+│       │       ├── model/
+│       │       │   ├── InstallmentItem.kt  # مدل یک قسط
+│       │       │   └── PlanItem.kt         # مدل یک برنامه اقساط
+│       │       ├── repository/InstallmentRepository.kt # قرارداد مخزن در لایه دامنه
+│       │       └── usecase/
+│       │           ├── AddPlan.kt          # افزودن برنامه اقساط
+│       │           ├── ArchivePlan.kt      # بایگانی برنامه
+│       │           ├── DeleteInstallment.kt # حذف قسط
+│       │           ├── DeletePlan.kt       # حذف برنامه
+│       │           ├── GetInstallments.kt  # دریافت اقساط
+│       │           ├── GetPlans.kt         # دریافت برنامه‌ها
+│       │           └── UpdateInstallment.kt # به‌روزرسانی قسط
 │       ├── commonMain/sqldelight/com/alfamaniya/ghestyar/database/
 │       │   ├── Plan.sq                    # تعریف جداول، کوئری‌ها و عملیات SQLDelight
 │       │   └── migrations/
@@ -136,28 +135,30 @@ GhestYar/
 ## ماژول‌ها و جریان کلی کد
 
 - **composeApp**: رابط کاربری Compose و کدهای وابسته به Android را در بر می‌گیرد. کدهای `commonMain` بین پلتفرم‌ها مشترک‌اند و `androidMain` امکانات اختصاصی Android مانند اعلان و Google Drive را پیاده‌سازی می‌کند.
-- **shared**: مدل‌های دامنه، موارد کاربرد، قراردادهای مخزن داده، پیاده‌سازی SQLDelight و آزمون‌های واحد منطق مشترک را نگه می‌دارد.
-- **پایگاه داده**: طرح و کوئری‌ها در `Plan.sq` و تغییرات نسخه‌ای در پوشه `migrations` تعریف شده‌اند.
+- **shared**: مدل‌های دامنه، موارد کاربرد، قراردادهای مخزن داده، پیاده‌سازی SQLDelight و آزمون‌های واحد منطق مشترک را نگه می‌دارد. در پیکربندی فعلی این ماژول، هدف Android تعریف شده است.
+- **پایگاه داده**: طرح و کوئری‌ها در `Plan.sq` و تغییرات نسخه‌ای در پوشه `migrations` تعریف شده‌اند. اتصال فعلی برنامه در `AndroidDatabase.kt` از درایور استاندارد SQLite استفاده می‌کند؛ وجود کارخانه SQLCipher و مدیریت کلید به معنی فعال بودن رمزنگاری پایگاه داده در مسیر فعلی اجرا نیست.
 - **CI و بسته‌بندی**: گردش‌کارهای `.github/workflows` تست و ساخت را خودکار می‌کنند؛ فایل Release برای ساخت خروجی امضاشده به Secrets مربوط به امضای انتشار وابسته است.
 
 ## دستورات متداول
 
+مخزن در حال حاضر فایل Gradle Wrapper (`gradlew`) ندارد؛ بنابراین دستورات زیر به نصب و در دسترس بودن Gradle در محیط اجرا نیاز دارند.
+
 اجرای آزمون‌های واحد ماژول مشترک:
 
 ```bash
-./gradlew :shared:testDebugUnitTest
+gradle :shared:testDebugUnitTest
 ```
 
 ساخت APK آزمایشی:
 
 ```bash
-./gradlew :composeApp:assembleStagingDebug
+gradle :composeApp:assembleStagingDebug
 ```
 
 ساخت APK نسخه تولیدی در حالت Debug:
 
 ```bash
-./gradlew :composeApp:assembleProductionDebug
+gradle :composeApp:assembleProductionDebug
 ```
 
 > این README صرفاً ساختار و مسئولیت فایل‌های موجود در شاخه `main` را توصیف می‌کند. اگر فایل جدیدی اضافه، حذف یا جابه‌جا شود، درخت و توضیحات باید با کد واقعی به‌روزرسانی شوند.
