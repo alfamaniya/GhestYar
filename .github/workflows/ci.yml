@@ -52,13 +52,4 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            adb logcat -c
-            if gradle :composeApp:connectedDebugAndroidTest; then
-              exit 0
-            else
-              test_exit_code=$?
-              echo "::group::Android logcat after instrumentation failure"
-              adb logcat -d -v threadtime | tail -n 500 || true
-              echo "::endgroup::"
-              exit "$test_exit_code"
-            fi
+            adb logcat -c && if gradle :composeApp:connectedDebugAndroidTest; then exit 0; else test_exit_code=$?; echo "::group::Android logcat after instrumentation failure"; adb logcat -d -v threadtime | tail -n 500 || true; echo "::endgroup::"; exit "$test_exit_code"; fi
