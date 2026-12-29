@@ -501,3 +501,11 @@
 - **اصلاح:** منطق انتظار برای بوت و Package Manager، تنظیم انیمیشن‌ها، اجرای تست و جمع‌آوری diagnostics به فایل مستقل run-android-instrumentation.sh منتقل شد. این فایل در runner با Bash اجرا می‌شود؛ ورودی Action اکنون فقط یک فرمان تک‌خطی bash "$RUNNER_TEMP/run-android-instrumentation.sh" است تا ساختارهای کنترلی در یک shell واحد باقی بمانند.
 - تنظیمات API 34، چهار هسته، RAM/heap فعلی و TCG بدون تغییر ماندند؛ هیچ کد production یا دیتابیس کاربر تغییر نکرد.
 - **وضعیت اعتبارسنجی:** اصلاح Workflow در شاخه main ثبت و از GitHub بازخوانی شده است؛ اجرای مجدد پس از این اصلاح هنوز لازم است و موفقیت Emulator یا تست‌ها تأیید نشده است.
+
+### ۲۰۲۶-۱۲-۲۹ — بررسی اجرای مستقل Instrumentation و اصلاح دسترسی سرویس worker
+- اجرای مستقل Workflow شماره ۲ (Run ID: `52533626140`، commit مبنا: `13ef577c963949854405eebaf3d431d73d7fd96b`) امولاتور API 34 را با موفقیت بوت کرد؛ اسکریپت آمادگی Emulator و اجرای Gradle بدون خطای نحوی انجام شدند.
+- هر ۱۲ تست Instrumentation اجرا شدند؛ ۱۱ تست موفق و تست `killingDedicatedWorkerProcessDuringMigrationLeavesSourceUntouched` ناموفق شد.
+- **علت قطعی شکست:** فراخوانی `testContext.stopService(service)` در بخش پاک‌سازی تست با `SecurityException: Not allowed to stop service` مواجه شد. شکست در مرحله توقف سرویس تست رخ داده است، نه در بوت امولاتور یا اجرای SQLCipher migration.
+- **اصلاح محدود:** در Manifest مخصوص `androidInstrumentedTest` مقدار `android:exported` سرویس `MigrationProcessDeathService` از `false` به `true` تغییر کرد تا فرایند instrumentation بتواند سرویس متعلق به APK آزمون را متوقف کند. این Manifest فقط برای APK آزمون است و سرویس وارد APK تولیدی نمی‌شود.
+- تغییر Manifest در commit `d5ee770d2218420c93af8113f3ee883147089f42` ثبت شد. اجرای مجدد Instrumentation برای تأیید این اصلاح و نتیجه نهایی ۱۲ تست هنوز انجام نشده است.
+- **وضعیت:** امولاتور بوت شده و تمام ۱۲ تست اجرا شده‌اند؛ نتیجه قبلی ۱۱ موفق/۱ ناموفق است. اصلاح دسترسی ثبت شده اما هنوز آزموده نشده؛ SQLCipher در production فعال نشده و دیتابیس اصلی تغییری نکرده است.
