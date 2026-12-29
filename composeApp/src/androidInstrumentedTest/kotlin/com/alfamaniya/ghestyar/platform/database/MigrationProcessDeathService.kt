@@ -1,0 +1,55 @@
+package com.alfamaniya.ghestyar.platform.database
+
+import android.app.Service
+import android.content.Intent
+import android.os.IBinder
+import android.os.Process
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * Test APK service isolated in a dedicated process so instrumentation can terminate it
+ * while the SQLCipher staging database is open. Never included in the production APK.
+ */
+class MigrationProcessDeathService : Service() {
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START -> {
+                val key = intent.getByteArrayExtra(EXTRA_KEY) ?: return START_NOT_STICKY
+                Thread {
+                    try {
+                        PlaintextDatabaseMigrator.prepareEncryptedCopyForTest(
+                            applicationContext,
+                            key
+                        ) { checkpoint ->
+                            if (checkpoint ==
+                                PlaintextDatabaseMigrator.MigrationCheckpoint.STAGING_DATABASE_OPENED
+                            ) {
+                                getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
+                                    .edit()
+                                    .putBoolean(KEY_CHECKPOINT_REACHED, true)
+                                    .commit()
+                                CountDownLatch(1).await(60, TimeUnit.SECONDS)
+                            }
+                        }
+                    } catch (_: Throwable) {
+                        // Process-death test observes source and staging files from the parent.
+                    }
+                }.start()
+            }
+
+            ACTION_KILL -> Process.killProcess(Process.myPid())
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        const val ACTION_START = "com.alfamaniya.ghestyar.test.MIGRATION_START"
+        const val ACTION_KILL = "com.alfamaniya.ghestyar.test.MIGRATION_KILL"
+        const val EXTRA_KEY = "database_key"
+        const val PREFERENCES_NAME = "migration_process_test"
+        const val KEY_CHECKPOINT_REACHED = "checkpoint_reached"
+    }
+}
