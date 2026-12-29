@@ -55,7 +55,12 @@ object PlaintextDatabaseMigrator {
     private fun isPlaintextSQLite(file: File): Boolean {
         val header = ByteArray(SQLITE_HEADER.size)
         FileInputStream(file).use { input ->
-            if (input.read(header) != header.size) return false
+            var offset = 0
+            while (offset < header.size) {
+                val count = input.read(header, offset, header.size - offset)
+                if (count < 0) return false
+                offset += count
+            }
         }
         return header.contentEquals(SQLITE_HEADER)
     }
