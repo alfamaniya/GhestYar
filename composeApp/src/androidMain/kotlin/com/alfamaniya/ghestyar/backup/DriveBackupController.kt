@@ -73,7 +73,7 @@ class DriveBackupController(
             val data = result.data
             if (data == null) {
                 resumeBackupAfterCancelledDisconnect(action)
-                fail("اتصال Google Drive تکمیل نشد. (resultCode=${result.resultCode})")
+                fail("اتصال Google Drive تکمیل نشد. لطفاً دوباره تلاش کنید.")
             } else {
                 val authorization = client.getAuthorizationResultFromIntent(data)
                 if (result.resultCode == Activity.RESULT_OK) run(action, authorization, selectedAccountName ?: status.googleAccountName)
