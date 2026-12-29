@@ -1,6 +1,8 @@
 package com.alfamaniya.ghestyar.platform.database
 
 import android.content.Context
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.cash.sqldelight.db.SqlDriver
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
@@ -9,8 +11,9 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 /**
  * Creates the SQLDelight Android driver backed by SQLCipher.
  *
- * The production database is not switched to this driver until the staged migration has
- * instrumentation coverage and a verified activation/rollback path.
+ * The in-memory passphrase copy is cleared as soon as the helper opens its first connection,
+ * and again when the helper closes. The production database is not switched to this driver
+ * until the staged migration has instrumentation coverage and a verified rollback path.
  */
 object SqlCipherDriverFactory {
     @Synchronized
@@ -26,12 +29,43 @@ object SqlCipherDriverFactory {
 
         val passphrase = databaseKey.copyOf()
         return try {
-            val openHelperFactory = SupportOpenHelperFactory(passphrase)
+            val cipherFactory = SupportOpenHelperFactory(passphrase)
+            val wipingFactory = object : SupportSQLiteOpenHelper.Factory {
+                override fun create(
+                    configuration: SupportSQLiteOpenHelper.Configuration
+                ): SupportSQLiteOpenHelper {
+                    val delegate = cipherFactory.create(configuration)
+                    return object : SupportSQLiteOpenHelper by delegate {
+                        override fun getWritableDatabase(): SupportSQLiteDatabase =
+                            try {
+                                delegate.writableDatabase
+                            } finally {
+                                passphrase.fill(0)
+                            }
+
+                        override fun getReadableDatabase(): SupportSQLiteDatabase =
+                            try {
+                                delegate.readableDatabase
+                            } finally {
+                                passphrase.fill(0)
+                            }
+
+                        override fun close() {
+                            try {
+                                delegate.close()
+                            } finally {
+                                passphrase.fill(0)
+                            }
+                        }
+                    }
+                }
+            }
+
             AndroidSqliteDriver(
                 schema = GhestYarDatabase.Schema,
                 context = context.applicationContext,
                 name = databaseName,
-                factory = openHelperFactory
+                factory = wipingFactory
             )
         } catch (failure: Exception) {
             passphrase.fill(0)
