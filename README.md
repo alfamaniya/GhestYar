@@ -1,0 +1,163 @@
+# قسط‌یار (GhestYar)
+
+قسط‌یار یک برنامه چندسکویی مبتنی بر Kotlin Multiplatform و Compose Multiplatform برای مدیریت برنامه‌ها و اقساط است. توضیحات و درخت زیر از فایل‌ها و کدهای موجود در همین شاخه `main` استخراج شده‌اند؛ این README مرجع وضعیت فعلی مخزن است و ادعایی درباره قابلیت‌های حذف‌شده یا برنامه‌های آینده ندارد.
+
+## ساختار مخزن
+
+```text
+GhestYar/
+├── .github/
+│   └── workflows/
+│       ├── android-apk.yml                 # اجرای دستی تست‌ها و ساخت APK آزمایشی Android
+│       ├── android-release.yml             # اعتبارسنجی نسخه، امضای APK/AAB و ساخت Draft Release
+│       └── ci.yml                          # تست واحد و Build نسخه‌های staging و production در CI
+├── composeApp/
+│   ├── build.gradle.kts                    # تنظیمات Compose Multiplatform، پیکربندی Android و امضای خروجی‌ها
+│   └── src/
+│       ├── androidInstrumentedTest/
+│       │   ├── AndroidManifest.xml         # مانیفست مخصوص تست‌های ابزاری Android
+│       │   └── kotlin/com/alfamaniya/ghestyar/platform/database/
+│       │       ├── MigrationProcessDeathService.kt # سرویس کمکی برای آزمون قطع فرایند هنگام مهاجرت پایگاه داده
+│       │       └── PlaintextDatabaseMigratorTest.kt # آزمون‌های ابزاری مهاجرت پایگاه داده موجود
+│       ├── androidMain/
+│       │   ├── AndroidManifest.xml         # مانیفست برنامه Android و اجزای ثبت‌شده آن
+│       │   ├── kotlin/com/alfamaniya/ghestyar/
+│       │   │   ├── MainActivity.kt         # نقطه ورود Android؛ تزریق وابستگی‌ها، مجوز اعلان و اتصال UI
+│       │   │   ├── AndroidReminderPreferences.kt # پیاده‌سازی Android برای ذخیره تنظیمات یادآورها
+│       │   │   ├── AndroidThemePreferences.kt    # ذخیره ترجیح پوسته/رنگ در Android
+│       │   │   ├── AndroidWelcomePreferences.kt  # ذخیره وضعیت نمایش خوشامدگویی
+│       │   │   ├── backup/
+│       │   │   │   ├── BackupData.kt       # مدل و تبدیل داده‌های پشتیبان
+│       │   │   │   ├── BackupStatus.kt     # وضعیت‌های عملیات پشتیبان‌گیری و بازیابی
+│       │   │   │   ├── DriveApi.kt         # ارتباط با API گوگل درایو
+│       │   │   │   ├── DriveBackupController.kt # کنترل اتصال، پشتیبان‌گیری، بازیابی و وضعیت Drive
+│       │   │   │   ├── DriveBackupService.kt # سرویس اجرای عملیات پشتیبان‌گیری
+│       │   │   │   ├── DriveBackupWorker.kt # کار پس‌زمینه پشتیبان‌گیری زمان‌بندی‌شده
+│       │   │   │   └── DriveErrors.kt      # تعریف و تبدیل خطاهای Google Drive
+│       │   │   └── platform/
+│       │   │       ├── AndroidAppDependencies.kt # ساخت وابستگی‌های مخصوص پلتفرم Android
+│       │   │       ├── AndroidDatabase.kt  # راه‌اندازی درایور و اتصال پایگاه داده در Android
+│       │   │       ├── AndroidReminderScheduler.kt # زمان‌بندی و لغو یادآورهای اقساط در Android
+│       │   │       ├── InstallmentReminderReceiver.kt # دریافت رویدادهای سیستم مربوط به یادآورها
+│       │   │       ├── database/
+│       │   │       │   ├── PlaintextDatabaseMigrator.kt # مهاجرت امن ساختار/فایل پایگاه داده متنی موجود
+│       │   │       │   └── SqlCipherDriverFactory.kt # ساخت درایور SQLCipher در صورت استفاده از این مسیر
+│       │   │       └── security/
+│       │   │           └── DatabaseKeyManager.kt # مدیریت کلید پایگاه داده در Android
+│       │   └── res/xml/
+│       │       └── network_security_config.xml # سیاست امنیتی اتصال شبکه Android
+│       └── commonMain/kotlin/com/alfamaniya/ghestyar/
+│           ├── core/
+│           │   ├── format/NumberFormatting.kt # قالب‌بندی اعداد و مقادیر قابل نمایش
+│           │   ├── theme/
+│           │   │   ├── AppColors.kt        # رنگ‌های معنایی رابط کاربری
+│           │   │   ├── AppTheme.kt         # ترکیب و اعمال تم برنامه
+│           │   │   └── ColorPalette.kt     # تعریف پالت‌های رنگی
+│           │   └── ui/
+│           │       ├── GhestYarBottomBar.kt # نوار پیمایش پایین برنامه
+│           │       ├── GhestYarNavigationDrawer.kt # منوی کناری و گزینه‌های پیمایش
+│           │       └── LiquidGlassComponents.kt # اجزای بصری با سبک Liquid Glass
+│           ├── feature/
+│           │   ├── backup/
+│           │   │   ├── BackupScreen.kt     # صفحه پشتیبان‌گیری و بازیابی
+│           │   │   └── DriveBackupUiState.kt # وضعیت رابط کاربری پشتیبان‌گیری Drive
+│           │   ├── calendar/CalendarScreen.kt # صفحه تقویم اقساط
+│           │   ├── home/HomeScreen.kt      # صفحه اصلی و نمای خلاصه
+│           │   ├── installments/
+│           │   │   ├── AllInstallmentsScreen.kt # فهرست همه اقساط
+│           │   │   └── InstallmentManagementScreen.kt # رابط مدیریت برنامه‌ها/اقساط
+│           │   ├── onboarding/
+│           │   │   ├── WelcomeScreen.kt    # صفحه خوشامدگویی اولیه
+│           │   │   └── data/WelcomePreferences.kt # قرارداد ذخیره ترجیح خوشامدگویی
+│           │   ├── reminders/
+│           │   │   ├── ReminderSettingsScreen.kt # صفحه تنظیم یادآورها
+│           │   │   └── data/ReminderPreferences.kt # قرارداد تنظیمات یادآور
+│           │   └── settings/
+│           │       ├── SettingsCategory.kt # مدل دسته‌بندی تنظیمات
+│           │       ├── SettingsCategoryCard.kt # کارت نمایش دسته تنظیمات
+│           │       ├── SettingsScreen.kt   # صفحه اصلی تنظیمات
+│           │       ├── color/ColorSettingsScreen.kt # تنظیم رنگ و ظاهر برنامه
+│           │       └── data/ThemePreferences.kt # قرارداد ذخیره ترجیح تم
+│           └── ui/
+│               ├── MainScreen.kt           # پوسته اصلی رابط کاربری و اتصال صفحه‌ها
+│               ├── feature/
+│               │   ├── about/
+│               │   │   ├── AboutBrandCard.kt # کارت معرفی برند
+│               │   │   ├── AboutInfoItem.kt # ردیف اطلاعات صفحه درباره برنامه
+│               │   │   └── AboutScreen.kt  # صفحه درباره برنامه
+│               │   ├── add/AddInstallmentsScreen.kt # فرم افزودن برنامه/اقساط
+│               │   └── contact/ContactDeveloperScreen.kt # صفحه تماس با توسعه‌دهنده
+│               ├── navigation/
+│               │   ├── AppNavigationState.kt # وضعیت انتخاب و پیمایش صفحه‌ها
+│               │   ├── AppScreen.kt        # شناسه‌ها/تعریف صفحه‌های برنامه
+│               │   └── AppScreenContent.kt # نگاشت صفحه انتخاب‌شده به محتوای UI
+│               ├── screen/
+│               │   ├── ArchivedInstallmentsScreen.kt # نمایش اقساط بایگانی‌شده
+│               │   └── InstallmentManagementPages.kt # صفحه‌ها و اجزای مدیریت اقساط
+│               └── state/InstallmentManagementState.kt # وضعیت و رویدادهای مدیریت اقساط
+├── shared/
+│   ├── build.gradle.kts                    # تنظیمات ماژول منطق و داده مشترک
+│   └── src/
+│       ├── commonMain/kotlin/com/alfamaniya/ghestyar/
+│       │   ├── data/
+│       │   │   ├── InstallmentRepository.kt # قرارداد/لایه دسترسی داده اقساط
+│       │   │   ├── local/InstallmentLocalDataSource.kt # منبع داده محلی مبتنی بر SQLDelight
+│       │   │   └── repository/SqlDelightInstallmentRepository.kt # پیاده‌سازی Repository با SQLDelight
+│       │   ├── domain/
+│       │   │   ├── date/JalaliDate.kt       # مدل و عملیات تاریخ شمسی
+│       │   │   ├── model/
+│       │   │   │   ├── InstallmentItem.kt  # مدل یک قسط
+│       │   │   │   └── PlanItem.kt         # مدل یک برنامه اقساط
+│       │   │   ├── repository/InstallmentRepository.kt # قرارداد مخزن در لایه دامنه
+│       │   │   └── usecase/
+│       │   │       ├── AddPlan.kt          # افزودن برنامه اقساط
+│       │   │       ├── ArchivePlan.kt      # بایگانی برنامه
+│       │   │       ├── DeleteInstallment.kt # حذف قسط
+│       │   │       ├── DeletePlan.kt       # حذف برنامه
+│       │   │       ├── GetInstallments.kt  # دریافت اقساط
+│       │   │       ├── GetPlans.kt         # دریافت برنامه‌ها
+│       │   │       └── UpdateInstallment.kt # به‌روزرسانی قسط
+│       │   └── [سایر فایل‌های مشترک در این شاخه در درخت بالا درج شده‌اند]
+│       ├── commonMain/sqldelight/com/alfamaniya/ghestyar/database/
+│       │   ├── Plan.sq                    # تعریف جداول، کوئری‌ها و عملیات SQLDelight
+│       │   └── migrations/
+│       │       ├── 1.sqm                  # مهاجرت نسخه اول پایگاه داده
+│       │       ├── 2.sqm                  # مهاجرت نسخه دوم پایگاه داده
+│       │       └── 3.sqm                  # مهاجرت نسخه سوم پایگاه داده
+│       └── commonTest/kotlin/com/alfamaniya/ghestyar/
+│           ├── domain/date/JalaliDateTest.kt # آزمون محاسبات و تبدیل‌های تاریخ شمسی
+│           └── domain/usecase/InstallmentUseCasesTest.kt # آزمون موارد کاربرد اقساط
+├── .gitignore                              # الگوهای فایل‌ها و پوشه‌های نادیده‌گرفته‌شده توسط Git
+├── build.gradle.kts                        # تنظیمات Gradle در سطح ریشه
+├── gradle.properties                       # ویژگی‌ها و گزینه‌های سراسری Gradle
+└── settings.gradle.kts                     # نام پروژه و فهرست ماژول‌های Gradle
+```
+
+## ماژول‌ها و جریان کلی کد
+
+- **composeApp**: رابط کاربری Compose و کدهای وابسته به Android را در بر می‌گیرد. کدهای `commonMain` بین پلتفرم‌ها مشترک‌اند و `androidMain` امکانات اختصاصی Android مانند اعلان و Google Drive را پیاده‌سازی می‌کند.
+- **shared**: مدل‌های دامنه، موارد کاربرد، قراردادهای مخزن داده، پیاده‌سازی SQLDelight و آزمون‌های واحد منطق مشترک را نگه می‌دارد.
+- **پایگاه داده**: طرح و کوئری‌ها در `Plan.sq` و تغییرات نسخه‌ای در پوشه `migrations` تعریف شده‌اند.
+- **CI و بسته‌بندی**: گردش‌کارهای `.github/workflows` تست و ساخت را خودکار می‌کنند؛ فایل Release برای ساخت خروجی امضاشده به Secrets مربوط به امضای انتشار وابسته است.
+
+## دستورات متداول
+
+اجرای آزمون‌های واحد ماژول مشترک:
+
+```bash
+./gradlew :shared:testDebugUnitTest
+```
+
+ساخت APK آزمایشی:
+
+```bash
+./gradlew :composeApp:assembleStagingDebug
+```
+
+ساخت APK نسخه تولیدی در حالت Debug:
+
+```bash
+./gradlew :composeApp:assembleProductionDebug
+```
+
+> این README صرفاً ساختار و مسئولیت فایل‌های موجود در شاخه `main` را توصیف می‌کند. اگر فایل جدیدی اضافه، حذف یا جابه‌جا شود، درخت و توضیحات باید با کد واقعی به‌روزرسانی شوند.
