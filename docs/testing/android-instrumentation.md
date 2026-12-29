@@ -12,7 +12,7 @@
 - محیط فعلی: Android Emulator API 34
 - این Workflow باید فقط روی شاخه `develop` اجرا شود؛ اجرای `main` نسخه قدیمی و variant متفاوتی را آزمایش می‌کند.
 
-## رخداد ۲۰۲۶-۱۲-۲۹
+## رخداد ۲۰۲۶-۱۲-۲۹: سرویس پس‌زمینه Android 14
 
 اجرای شماره ۳ با شناسه `52550162666` روی شاخه `main` و commit برابر `aa9b5ee801b7654e140620699b6999847cd2b665` انجام شد؛ بنابراین این اجرا اعتبارسنجی variant جدید staging نیست.
 
@@ -31,9 +31,20 @@
 - Workflow پیش از ساخت Emulator شاخه `develop` را کنترل می‌کند تا اجرای اشتباه روی `main` زودتر متوقف شود.
 - CI خودکار علاوه بر Unit Test و assemble، کامپایل سورس Android Instrumentation برای variant آزمایشی را نیز بررسی می‌کند؛ این مرحله جای اجرای واقعی روی Emulator را نمی‌گیرد.
 
-## وضعیت اعتبارسنجی
+## نتیجه CI شماره ۱۰۳ پس از ثبت اصلاح
 
-اصلاح سورس و Workflow به‌تنهایی موفقیت تست را اثبات نمی‌کند. پس از ثبت تغییر باید CI بررسی شود و سپس Workflow دستی از صفحه [Android Instrumentation در GitHub Actions](https://github.com/alfamaniya/GhestYar/actions/workflows/android-instrumentation.yml) با انتخاب شاخه `develop` اجرا شود.
+- شاخه: `develop`
+- commit: `a855070a4d77169b0ecbf3242c91a1ebc0aa3e55`
+- run: #103، ID `52566163090`
+- هر دو تلاش اجرا در مرحله آماده‌سازی job و پیش از Checkout شکست خوردند.
+- خطای ثبت‌شده: `Unable to resolve action actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880`.
+- شناسه commit یادشده با API مخزن رسمی `actions/setup-java` تطبیق داده شد و وجود دارد؛ اجرای مجدد نیز همان خطای resolve را تکرار کرد.
+- بنابراین این run به کامپایل تست‌های instrumentation، Unit Test، Gradle یا assemble نرسید و هیچ نتیجه‌ای درباره صحت کد اصلاح‌شده نمی‌دهد.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52566163090
+
+## وضعیت اعتبارسنجی و معیار پذیرش
+
+اصلاح سورس و Workflow به‌تنهایی موفقیت تست را اثبات نمی‌کند. CI باید از مرحله آماده‌سازی Action عبور کند و سورس تست‌ها را کامپایل کند؛ سپس Workflow دستی از صفحه [Android Instrumentation در GitHub Actions](https://github.com/alfamaniya/GhestYar/actions/workflows/android-instrumentation.yml) با انتخاب شاخه `develop` اجرا شود.
 
 معیار پذیرش: هر ۱۲ تست در `stagingDebug` موفق شوند و گزارش HTML/XML اجرای Emulator بررسی شود. تا ثبت چنین نتیجه‌ای، Instrumentation موفق اعلام نمی‌شود.
 

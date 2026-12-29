@@ -3,19 +3,18 @@
 > فهرست اجرایی اولویت‌دار. هر مورد پس از انجام و بررسی شواهد به‌روزرسانی شود. آخرین بازبینی: ۲۰۲۶-۱۲-۲۹.
 
 ## اولویت ۱ — رفع خطای شناخته‌شده Gradle flavor
-- [x] HEAD شاخه `develop` و فایل‌های Gradle/Workflow مرتبط بررسی شدند.
 - [x] نام Product Flavor آزمایشی از `test` به `staging` تغییر کرد؛ شناسه بسته `.test` حفظ شد.
-- [x] taskهای Gradle، مسیر Artifactها، نام APK، Workflowهای CI/APK/Instrumentation و سند قابلیت هماهنگ شدند.
-- [x] CI شماره ۱۰۲ با نتیجه موفق پایان یافت؛ Unit Test مشترک و Build هر دو flavor تأیید شدند.
+- [x] taskهای Gradle، مسیر Artifactها، نام APK و Workflowهای وابسته هماهنگ شدند.
+- [x] CI شماره ۱۰۲ موفق شد؛ Unit Test مشترک و Build هر دو flavor تأیید شدند.
 
 ## اولویت ۲ — Instrumentation
 - [x] task و Workflow Instrumentation با variant جدید `stagingDebug` هماهنگ شدند.
-- [x] اجرای #3 روی `main` بررسی شد: run ID `52550162666`، commit `aa9b5ee801b7654e140620699b6999847cd2b665`، task قدیمی `:composeApp:connectedDebugAndroidTest` و نتیجه ۱۱ موفق از ۱۲ تست.
+- [x] اجرای #3 روی `main` بررسی شد: run ID `52550162666`، task قدیمی `:composeApp:connectedDebugAndroidTest` و نتیجه ۱۱ موفق از ۱۲ تست.
 - [x] علت Android 14 مشخص شد: شروع سرویس پس‌زمینه از APK آزمون با `BackgroundServiceStartNotAllowedException` رد می‌شود.
-- [x] کد تست به `bindService()` و IPC مبتنی بر `Messenger` منتقل شد؛ Manifest سرویس آزمون به `exported=false` برگشت.
+- [x] کد تست به `bindService()` و IPC مبتنی بر `Messenger` منتقل شد؛ Manifest سرویس آزمون `exported=false` است.
 - [x] Workflow فقط اجرای شاخه `develop` را می‌پذیرد.
-- [x] CI برای کامپایل `compileStagingDebugAndroidTestKotlinAndroid` اضافه شد تا سورس Instrumentation نیز بررسی شود.
-- [ ] نتیجه CI روی commit اصلاح بررسی و ثبت شود.
+- [x] CI برای کامپایل `compileStagingDebugAndroidTestKotlinAndroid` اضافه شد.
+- [ ] CI روی commit `a855070a4d77169b0ecbf3242c91a1ebc0aa3e55` پس از رفع مشکل resolve Action اجرا شود؛ run #103، ID `52566163090` دو بار پیش از Checkout شکست خورده و هیچ taskی اجرا نکرده است.
 - [ ] Workflow دستی از شاخه `develop` اجرا شود؛ هر ۱۲ تست `stagingDebug` باید موفق شوند.
 - [ ] گزارش HTML/XML و diagnostics اجرای Emulator بررسی و نتیجه نهایی ثبت شود.
 
