@@ -257,7 +257,7 @@ class PlaintextDatabaseMigratorTest {
         val service = Intent(testContext, MigrationProcessDeathService::class.java)
 
         try {
-            testContext.startService(
+            testContext.startForegroundService(
                 Intent(service)
                     .setAction(MigrationProcessDeathService.ACTION_START)
                     .putExtra(MigrationProcessDeathService.EXTRA_KEY, key)
