@@ -20,6 +20,8 @@ kotlin {
             implementation("androidx.activity:activity-compose:1.10.1")
             implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
             implementation("app.cash.sqldelight:android-driver:2.0.2")
+            implementation("net.zetetic:sqlcipher-android:4.22.0@aar")
+            implementation("androidx.sqlite:sqlite:2.7.0")
             implementation("com.google.android.gms:play-services-auth:22.0.0")
             implementation("androidx.work:work-runtime-ktx:2.10.1")
             implementation("com.squareup.okhttp3:okhttp:4.12.0")
