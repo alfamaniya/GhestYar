@@ -428,3 +428,11 @@
 - CI شماره ۵۱ امولاتور `aosp_atd` را با موفقیت بوت کرد و مرحله تست‌های مشترک و ساخت Debug نیز موفق بود؛ instrumentation پیش از اجرا در کامپایل Kotlin متوقف شد.
 - خطای `Unresolved reference 'installmentPlanQueries'` به دلیل نام فایل schema یعنی `Plan.sq` بود. accessor صحیح generated برابر `planQueries` است و ارجاع آزمون در `PlaintextDatabaseMigratorTest.kt` اصلاح شد.
 - اجرای CI پس از این اصلاح برای تأیید نهایی کامپایل و اجرای آزمون‌های دستگاهی لازم است؛ تا آن زمان تست‌های instrumentation موفق گزارش نمی‌شوند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — بررسی اجرای CI شماره ۵۴ و ثبت لاگ تشخیصی instrumentation
+- اجرای CI شماره ۵۴ (Run ID: `52487359138`، commit: `eacb9aad00a4ad993e43fe50481e7b61a778045a`) تست‌های مشترک و ساخت Debug APK را با موفقیت گذراند.
+- امولاتور با تأخیر زیاد (حدود ۴۱۳ ثانیه) بوت شد؛ خطاهای اولیه `device offline` گذرا بودند و در ادامه `Emulator booted.` ثبت شد. بنابراین شکست نهایی این اجرا را نمی‌توان به بوت‌نشدن امولاتور نسبت داد.
+- task مربوط به instrumentation تا ساخت و نصب APK آزمون پیش رفت، اما گزارش Gradle اعلام کرد اجرای instrumentation به‌علت crash شدن process کامل نشده است؛ دستگاه `0 tests` گزارش کرد. در نتیجه هیچ‌یک از سناریوهای SQLCipher اجرا یا تأیید نشدند. پیام `Failed to start Emulator console for 5554` نیز در لاگ دیده شد، اما علت crash را به‌تنهایی مشخص نمی‌کند.
+- **اقدام تشخیصی:** مرحله CI اکنون پیش از اجرای instrumentation، logcat را پاک می‌کند و در صورت شکست، ۵۰۰ خط پایانی logcat را در خروجی job چاپ می‌کند تا stack trace یا علت crash اجرای بعدی قابل بررسی باشد. این تغییر تشخیصی است و ادعای رفع crash یا موفقیت تست‌ها نیست.
+- **وضعیت:** Build مشترک و Debug موفق؛ instrumentation ناموفق/بدون اجرای تست؛ فعال‌سازی SQLCipher در production همچنان انجام نشده است.
