@@ -6,8 +6,9 @@
 - [x] بنا به دستور صریح مدیر پروژه، تغییرات develop به main منتقل و PR شماره ۴ با Merge commit دووالدی ادغام شد.
 - [x] دو commit اختصاصی main حفظ شدند و تعارض سه فایل تست Instrumentation با نسخه‌های develop حل شد.
 - [x] خطای SHA نامعتبر actions/setup-java در .github/workflows/ci.yml شناسایی و اصلاح شد.
-- [ ] نتیجه نهایی CI #109، ID 52581885182، روی commit 6349ad2bac213fc3904f369099e848f00206cbdf بررسی و در حافظه ثبت شود.
-- [ ] Shared Unit Test و ساخت stagingDebug و productionDebug باید موفق شوند؛ تا پیش از نتیجه موفق، Build و Unit Test تأییدشده محسوب نمی‌شوند.
+- [x] CI #109، ID 52581885182، روی commit 6349ad2bac213fc3904f369099e848f00206cbdf موفق شد.
+- [x] Shared Unit Test و ساخت stagingDebug و productionDebug در CI #109 موفق شدند.
+- [ ] هر تغییر کد بعدی باید با CI همان commit اعتبارسنجی شود.
 
 ## اولویت ۲ — Android Instrumentation
 - [x] به دستور مدیر پروژه، Workflow مستقل Android Instrumentation از develop حذف شد.
@@ -30,7 +31,7 @@
 - [ ] Release یا Draft Release بدون دستور صریح کاربر ساخته یا تغییر نکند.
 
 ## اولویت ۵ — ادامه معماری و ممیزی
-- [ ] پس از تأیید CI فعلی، مرحله‌های باز معماری طبق MODULARIZATION_GUIDE.md ادامه یابند.
+- [ ] مرحله‌های باز معماری طبق MODULARIZATION_GUIDE.md ادامه یابند.
 - [ ] هر ممیزی امنیتی جداگانه اجرا و شواهد آن در سند امنیت ثبت شود.
 - [ ] SQLCipher به production وصل نشود و دیتابیس تولیدی بدون اجازه صریح تغییر نکند.
 
@@ -38,6 +39,7 @@
 - [x] فهرست اسناد با حذف راهنمای Android Instrumentation هماهنگ شد.
 - [x] تصمیم و وضعیت حذف Instrumentation از CI در حافظه پروژه ثبت شد.
 - [x] انتقال develop به main و اصلاح SHA مربوط به CI در اسناد حافظه ثبت شد.
+- [x] نتیجه موفق CI #109 در PROJECT_STATE.md و BUGS_AND_TESTS.md و این فایل ثبت شد.
 
 ## قواعد اجرا
 - هر بار فقط یک اقدام؛ نتیجه ابزار دریافت و بررسی شود، سپس اقدام بعدی.
