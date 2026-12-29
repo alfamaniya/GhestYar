@@ -38,6 +38,26 @@ jobs:
       - name: Run shared unit tests and build Android debug APK
         run: gradle :shared:testDebugUnitTest :composeApp:assembleDebug
 
+      - name: Prepare Android diagnostics collector
+        run: |
+          cat > "$RUNNER_TEMP/collect-android-diagnostics.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set +e
+          output_dir="$RUNNER_TEMP/android-instrumentation-diagnostics"
+          mkdir -p "$output_dir"
+          adb logcat -b all -d -v threadtime > "$output_dir/logcat-all.txt" 2>&1
+          adb shell dumpsys activity lastanr > "$output_dir/last-anr.txt" 2>&1
+          adb shell dumpsys activity processes > "$output_dir/activity-processes.txt" 2>&1
+          adb shell dumpsys window windows > "$output_dir/window-state.txt" 2>&1
+          adb shell dumpsys dropbox --print > "$output_dir/dropbox.txt" 2>&1
+          adb shell dumpsys package com.alfamaniya.ghestyar > "$output_dir/app-package.txt" 2>&1
+          adb shell ps -A > "$output_dir/process-list.txt" 2>&1
+          adb shell getprop > "$output_dir/system-properties.txt" 2>&1
+          timeout 180 adb bugreport "$output_dir/bugreport.zip" > "$output_dir/bugreport-command.txt" 2>&1
+          if [ ! -s "$output_dir/bugreport.zip" ]; then rm -f "$output_dir/bugreport.zip"; fi
+          EOF
+          chmod +x "$RUNNER_TEMP/collect-android-diagnostics.sh"
+
       - name: Run SQLCipher migration instrumentation tests on Android emulator
         uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
         env:
@@ -52,4 +72,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            adb logcat -c && if gradle :composeApp:connectedDebugAndroidTest; then exit 0; else test_exit_code=$?; echo "::group::Android logcat after instrumentation failure"; adb logcat -d -v threadtime | tail -n 500 || true; echo "::endgroup::"; echo "::group::Android last ANR details"; adb shell dumpsys activity lastanr || true; echo "::endgroup::"; exit "$test_exit_code"; fi
+            adb logcat -c && if gradle :composeApp:connectedDebugAndroidTest; then exit 0; else test_exit_code=$?; echo "::group::Android logcat after instrumentation failure"; adb logcat -b all -d -v threadtime | tail -n 500 || true; echo "::endgroup::"; bash "$RUNNER_TEMP/collect-android-diagnostics.sh" || true; exit "$test_exit_code"; fi
+
+      - name: Upload Android instrumentation diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-instrumentation-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/android-instrumentation-diagnostics/
+          if-no-files-found: warn
+          retention-days: 3
