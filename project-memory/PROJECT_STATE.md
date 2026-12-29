@@ -6,7 +6,7 @@
 - مخزن: `alfamaniya/GhestYar`
 - شاخه توسعه: `develop`
 - شاخه تولید: `main`
-- HEAD مبنای آزمون Push صرفاً مستنداتی: `36a99e0e5bee57949f687c1b1f845169079960df`
+- HEAD مبنای اصلاح flavor: `4ad557268b91821cb083e967c641f94a00511bed`
 - این سند باید پیش از تصمیم یا تغییر جدید با HEAD واقعی و شواهد تازه GitHub تطبیق داده شود.
 
 ## خلاصه محصول و فناوری
@@ -27,7 +27,7 @@
 - دو ماژول Gradle اصلی `composeApp` و `shared` هستند.
 - مدل‌ها، قرارداد Repository، Use Caseها و لایه داده مشترک در `shared` قرار دارند؛ UI و اتصال‌های Android در `composeApp`.
 - معماری هنوز در حال تکمیل است؛ جزئیات مرحله‌ای در `MODULARIZATION_GUIDE.md` ثبت می‌شود.
-- CI #101 نشان داد flavor آزمایشی با نام شروع‌شونده با `test` همچنان باعث شکست پیکربندی Gradle در `composeApp/build.gradle.kts:106` می‌شود؛ تغییر نام و هماهنگ‌سازی taskها، مسیر artifact و workflowها همچنان در فهرست کارهای بعدی است.
+- نام Product Flavor آزمایشی در سورس از `test` به `staging` تغییر داده شده است تا خطای Gradle رفع شود. شناسه بسته `com.alfamaniya.ghestyar.test` و suffixهای `.test` و `-test` عمداً حفظ شده‌اند؛ taskها، مسیر Artifactها و Workflowهای وابسته با variant جدید هماهنگ شده‌اند. تأیید Build و Unit Test روی commit این اصلاح در انتظار نتیجه CI است.
 
 ## شواهد CI و آزمون شناخته‌شده
 - CI ثبت‌شده روی `develop`: run شماره ۹۷، ID `52538225580`، commit `a51db3f46d5371a34118295897be17625162c216`، وضعیت نهایی failure.
@@ -75,3 +75,12 @@
 - commit اصلاح فیلتر Workflow: `e65426e65c3f38b6d3ebacd31ef083497fc5a355`.
 - commit آزمون صرفاً مستنداتی: `36a99e0e5bee57949f687c1b1f845169079960df` (چهار فایل Markdown، بدون تغییر کد یا Workflow).
 - نتیجه بررسی Actions برای SHA آزمون: هیچ Push workflow run ثبت نشده است (`total_count: 0`).
+
+
+## اصلاح flavor آزمایشی — ۲۰۲۶-۱۲-۲۹
+- نام Gradle Product Flavor از `test` به `staging` تغییر یافته است؛ `test` نام رزروشده/نامعتبر برای ProductFlavor بود.
+- شناسه بسته آزمایشی `com.alfamaniya.ghestyar.test` برای حفظ سازگاری نصب و OAuth بدون تغییر مانده است.
+- taskهای variant: `:composeApp:assembleStagingDebug` و `:composeApp:connectedStagingDebugAndroidTest`.
+- نام Artifact APK دستی: `GhestYar-Staging`.
+- فایل‌های تغییر: `composeApp/build.gradle.kts`، `.github/workflows/ci.yml`، `.github/workflows/android-apk.yml`، `.github/workflows/android-instrumentation.yml` و سند قابلیت پلتفرم.
+- وضعیت: تغییر سورس/Workflow در این کار ثبت می‌شود؛ نتیجه CI، Build و Unit Test تا دریافت اجرای واقعی تأیید نشده است.

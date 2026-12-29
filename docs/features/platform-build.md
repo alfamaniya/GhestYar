@@ -1,7 +1,7 @@
 # سند قابلیت: پلتفرم، معماری پایه و ساخت نسخه‌ها
 
 > **سند مرجع این بخش** — تصمیم‌های فناوری، ماژول‌ها، ساخت APK، امضا، CI و مسیر پلتفرم‌های آینده در همین فایل ثبت می‌شوند.
-> آخرین بازبینی: ۲۰۲۶-۱۲-۲۸
+> آخرین بازبینی: ۲۰۲۶-۱۲-۲۹
 
 ## فناوری و معماری پایه
 - Kotlin Multiplatform و Compose Multiplatform.
@@ -515,10 +515,10 @@
 
 - شاخه `main` مرجع نسخه تولید و شاخه `develop` محل توسعه و آزمون تغییرات است. شاخه `develop` از HEAD شاخه `main` ایجاد شده است؛ در زمان ایجاد، شاخه‌ای با این نام وجود نداشت.
 - در ماژول `:composeApp` دو product flavor با dimension برابر `environment` تعریف شده‌اند:
-  - `test`: شناسه برنامه `com.alfamaniya.ghestyar.test` و نام نمایشی «قسط‌یار (آزمایشی)».
+  - `staging`: شناسه برنامه `com.alfamaniya.ghestyar.test` و نام نمایشی «قسط‌یار (آزمایشی)». نام variant در Gradle برابر `staging` است؛ پسوند شناسه بسته `.test` عمداً برای حفظ شناسه نصب و پیکربندی OAuth باقی مانده است.
   - `production`: شناسه برنامه بدون پسوند و برابر `com.alfamaniya.ghestyar` و نام نمایشی «قسط‌یار».
 - به‌دلیل شناسه‌های بسته متفاوت، دو flavor می‌توانند هم‌زمان روی یک دستگاه نصب شوند و فضای داده، SharedPreferences و پایگاه داده Android مستقلی داشته باشند. این جداسازی به معنی جداسازی خودکار حساب‌های Google Drive یا سرویس‌های ابری نیست؛ آن موارد باید جداگانه آزموده شوند. برای ورود Google در flavor آزمایشی، پیکربندی OAuth Android باید package name آزمایشی و SHA-1 گواهی امضای همان build را نیز مجاز کند؛ تا آن زمان موفقیت اتصال Drive در نسخه آزمایشی تأییدشده نیست.
-- CI روی هر دو شاخه `main` و `develop` آزمون‌های مشترک و Build هر دو flavor را اجرا می‌کند. Workflow دستی ساخت APK، فایل flavor آزمایشی (`testDebug`) را با نام Artifact برابر `GhestYar-Test` تولید می‌کند و Workflow دستی Instrumentation نیز روی همین flavor اجرا می‌شود.
+- CI روی هر دو شاخه `main` و `develop` آزمون‌های مشترک و Build variantهای `stagingDebug` و `productionDebug` را اجرا می‌کند. Workflow دستی ساخت APK، variant آزمایشی `stagingDebug` را با نام Artifact برابر `GhestYar-Staging` تولید می‌کند و Workflow دستی Instrumentation نیز با task برابر `connectedStagingDebugAndroidTest` روی همین variant اجرا می‌شود.
 - گردش انتشار: تغییرات ابتدا در `develop` توسعه داده می‌شوند؛ پس از موفقیت آزمون‌های لازم و تأیید مدیر پروژه، کد تأییدشده به `main` منتقل می‌شود. ساخت Release تولید فقط از کد تأییدشده `main` انجام خواهد شد.
 - در این مرحله هیچ تغییری در اتصال SQLCipher به دیتابیس production انجام نشده است و هیچ Release یا ادغام `develop` به `main` صورت نگرفته است.
 - **وضعیت اعتبارسنجی:** تعریف flavorها، تغییر Workflowها و مستندسازی در شاخه `develop` ثبت شده‌اند؛ Build واقعی Gradle، نصب هم‌زمان دو APK و اجرای مجدد Instrumentation هنوز باید از طریق GitHub Actions/دستگاه انجام و نتیجه آن ثبت شود.
@@ -549,3 +549,14 @@
 - فهرست GitHub Actions runs با محدودیت همان SHA و رویداد `push` بررسی شد و `total_count: 0` بازگشت؛ برای این commit هیچ Workflow اجرا نشد.
 - **نتیجه:** فیلتر `paths-ignore` در مسیر Push با تغییرات مستنداتی مستقل، به‌صورت عملی تأیید شد. رفتار Pull Request در این آزمون جداگانه آزمایش نشده است.
 - این تأیید فقط درباره trigger شدن CI است؛ هیچ نتیجه‌ای درباره Build یا Unit Test برنامه ایجاد نمی‌کند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — اصلاح نام flavor آزمایشی Gradle
+
+- نام Product Flavor از `test` به `staging` تغییر داده شد؛ نام قبلی با قاعده Android Gradle Plugin تداخل داشت و پیکربندی Gradle را با خطای `ProductFlavor names cannot start with 'test'` متوقف می‌کرد.
+- شناسه بسته آزمایشی عمداً بدون تغییر نگه داشته شد: `com.alfamaniya.ghestyar.test`؛ در نتیجه `applicationIdSuffix = ".test"` و `versionNameSuffix = "-test"` حفظ شدند. نام نمایشی برنامه نیز همچنان «قسط‌یار (آزمایشی)» است.
+- taskها و مسیرهای خروجی هماهنگ شدند:
+  - CI: `:composeApp:assembleStagingDebug` به‌جای `:composeApp:assembleTestDebug`.
+  - APK دستی: `:composeApp:assembleStagingDebug` و خروجی `composeApp/build/outputs/apk/staging/debug/GhestYar-Staging.apk`.
+  - Instrumentation: `:composeApp:connectedStagingDebugAndroidTest` و مسیرهای گزارش `stagingDebug`.
+- Build و آزمون روی commit اصلاح هنوز باید از نتیجه CI کنترل‌شده تأیید شوند؛ تغییر نام در سورس به‌تنهایی موفقیت Build را اثبات نمی‌کند.

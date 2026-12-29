@@ -17,13 +17,13 @@ jobs:
           gradle-version: "8.14.3"
       - name: Run shared unit tests
         run: gradle :shared:testDebugUnitTest
-      - name: Build test-flavor debug APK
-        run: gradle :composeApp:assembleTestDebug
+      - name: Build staging-flavor debug APK
+        run: gradle :composeApp:assembleStagingDebug
       - name: Rename APK
-        run: mv composeApp/build/outputs/apk/test/debug/composeApp-test-debug.apk composeApp/build/outputs/apk/test/debug/GhestYar-Test.apk
+        run: mv composeApp/build/outputs/apk/staging/debug/composeApp-staging-debug.apk composeApp/build/outputs/apk/staging/debug/GhestYar-Staging.apk
       - name: Verify APK
         run: |
-          APK=composeApp/build/outputs/apk/test/debug/GhestYar-Test.apk
+          APK=composeApp/build/outputs/apk/staging/debug/GhestYar-Staging.apk
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           echo "== Signature"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
@@ -37,7 +37,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: GhestYar-Test
-          path: composeApp/build/outputs/apk/test/debug/GhestYar-Test.apk
+          name: GhestYar-Staging
+          path: composeApp/build/outputs/apk/staging/debug/GhestYar-Staging.apk
           if-no-files-found: error
           retention-days: 14

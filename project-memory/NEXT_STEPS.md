@@ -3,12 +3,12 @@
 > فهرست اجرایی اولویت‌دار. هر مورد پس از انجام و بررسی شواهد به‌روزرسانی شود. آخرین بازبینی: ۲۰۲۶-۱۲-۲۹.
 
 ## اولویت ۱ — رفع خطای شناخته‌شده Gradle flavor
-- [ ] HEAD شاخه `develop` و فایل‌های Gradle/workflow مرتبط دوباره بررسی شوند.
-- [ ] نام flavor آزمایشیِ شروع‌شونده با `test` به نام مجاز مانند `testing` تغییر کند.
-- [ ] taskهای Gradle، مسیر artifactها، نام APK، workflowهای CI/APK/Instrumentation و مستندات هماهنگ شوند.
-- [ ] تغییرات مرتبط در یک commit جمع شوند.
-- [ ] فقط یک اجرای CI کنترل‌شده انجام و تا نتیجه نهایی بررسی شود.
-- [ ] Build و Unit Test فقط با خروجی واقعی موفق علامت بخورند.
+- [x] HEAD شاخه `develop` و فایل‌های Gradle/Workflow مرتبط بررسی شدند.
+- [x] نام Product Flavor آزمایشی از `test` به `staging` تغییر کرد؛ شناسه بسته `.test` حفظ شد.
+- [x] taskهای Gradle، مسیر Artifactها، نام APK، Workflowهای CI/APK/Instrumentation و سند قابلیت هماهنگ شدند.
+- [x] تغییرات کد، Workflow و مستندات در یک commit تجمیع می‌شوند.
+- [ ] یک اجرای CI کنترل‌شده روی commit اصلاح انجام و تا نتیجه نهایی بررسی شود.
+- [ ] نتیجه Build و Unit Test فقط با خروجی واقعی CI تأیید و ثبت شود.
 
 ## اولویت ۲ — Instrumentation
 - [ ] پس از تثبیت نام flavor، task و workflow instrumentation با variant جدید تطبیق داده شوند.

@@ -61,7 +61,7 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           adb logcat -c
 
-          if gradle :composeApp:connectedTestDebugAndroidTest; then
+          if gradle :composeApp:connectedStagingDebugAndroidTest; then
             exit 0
           else
             test_exit_code=$?
@@ -97,8 +97,8 @@ jobs:
         with:
           name: android-instrumentation-${{ github.run_id }}
           path: |
-            composeApp/build/reports/androidTests/connected/testDebug/
-            composeApp/build/outputs/androidTest-results/connected/testDebug/
+            composeApp/build/reports/androidTests/connected/stagingDebug/
+            composeApp/build/outputs/androidTest-results/connected/stagingDebug/
             ${{ runner.temp }}/android-instrumentation-diagnostics/
           if-no-files-found: ignore
           retention-days: 3

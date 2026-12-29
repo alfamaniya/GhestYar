@@ -103,8 +103,9 @@ android {
         create("production") {
             dimension = "environment"
         }
-        create("test") {
+        create("staging") {
             dimension = "environment"
+            // Preserve the existing test application ID for installed builds and OAuth configuration.
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
             manifestPlaceholders["appLabel"] = "قسط‌یار (آزمایشی)"

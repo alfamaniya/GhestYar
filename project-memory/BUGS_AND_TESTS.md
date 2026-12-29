@@ -8,10 +8,11 @@
 - شاخه: `develop`
 - CI: run #97، ID `52538225580`
 - commit: `a51db3f46d5371a34118295897be17625162c216`
-- وضعیت: شکست قطعی در مرحله پیکربندی Gradle.
+- وضعیت پیش از اصلاح: شکست قطعی در مرحله پیکربندی Gradle؛ نام flavor در سورس در این تغییر به `staging` اصلاح شده است، اما Build پس از اصلاح هنوز در انتظار CI است.
 - خطا: `ProductFlavor names cannot start with 'test'`.
 - اثر: Unit Test و assemble در این اجرا اجرا نشدند؛ هیچ APK از این run تأیید نشده است.
-- اقدام لازم: تغییر نام flavor به نام مجاز (مثلاً `testing`) و هماهنگ‌سازی همه Gradle taskها، مسیر خروجی APK، workflowها و مستندات؛ سپس یک اجرای CI کنترل‌شده.
+- اقدام انجام‌شده: تغییر نام Product Flavor به `staging` و هماهنگ‌سازی taskها، مسیر خروجی APK، Workflowهای CI/APK/Instrumentation و سند قابلیت. شناسه بسته با suffix `.test` حفظ شده است.
+- اقدام باقی‌مانده: بررسی نتیجه CI کنترل‌شده روی commit اصلاح و در صورت خطا، تشخیص بر اساس لاگ واقعی.
 - شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52538225580
 
 ### ۲. شکست Android Instrumentation
@@ -82,3 +83,12 @@
 - بررسی GitHub Actions با فیلتر همان SHA و رویداد `push`: پاسخ `total_count: 0`؛ هیچ workflow run برای این commit ایجاد نشد.
 - **نتیجه:** `paths-ignore` برای Push صرفاً مستنداتی در عمل تأیید شد.
 - این آزمون درباره Build/Test کد برنامه نتیجه‌ای نمی‌دهد. CI #101 همچنان به علت نام نامعتبر flavor شکست خورده است.
+
+
+## ۷. اصلاح نام Product Flavor آزمایشی
+- شاخه: `develop`
+- مبنای تغییر: `4ad557268b91821cb083e967c641f94a00511bed`
+- نام flavor در `composeApp/build.gradle.kts` از `test` به `staging` تغییر داده شد تا خطای Gradle `ProductFlavor names cannot start with 'test'` رفع شود.
+- شناسه برنامه آزمایشی `com.alfamaniya.ghestyar.test`، `applicationIdSuffix = ".test"` و `versionNameSuffix = "-test"` حفظ شدند.
+- CI با `:composeApp:assembleStagingDebug`، Workflow دستی APK با همین task و Artifact `GhestYar-Staging`، و Instrumentation با `:composeApp:connectedStagingDebugAndroidTest` هماهنگ شدند. مسیر گزارش‌های Instrumentation نیز از `testDebug` به `stagingDebug` تغییر کرد.
+- **وضعیت اعتبارسنجی:** کد و Workflowها ثبت می‌شوند؛ Build و Unit Test پس از اصلاح هنوز باید از اجرای CI تأیید شوند. اجرای Instrumentation نیز جداگانه و دستی است و هنوز در این تغییر اجرا نشده است.
