@@ -1,7 +1,7 @@
 # سند قابلیت: پلتفرم، معماری پایه و ساخت نسخه‌ها
 
 > **سند مرجع این بخش** — تصمیم‌های فناوری، ماژول‌ها، ساخت APK، امضا، CI و مسیر پلتفرم‌های آینده در همین فایل ثبت می‌شوند.
-> آخرین بازبینی: ۲۰۲۶-۱۲-۲۸
+> آخرین بازبینی: ۲۰۲۶-۱۲-۲۹
 
 ## فناوری و معماری پایه
 - Kotlin Multiplatform و Compose Multiplatform.
@@ -509,3 +509,64 @@
 - **اصلاح محدود:** در Manifest مخصوص `androidInstrumentedTest` مقدار `android:exported` سرویس `MigrationProcessDeathService` از `false` به `true` تغییر کرد تا فرایند instrumentation بتواند سرویس متعلق به APK آزمون را متوقف کند. این Manifest فقط برای APK آزمون است و سرویس وارد APK تولیدی نمی‌شود.
 - تغییر Manifest در commit `d5ee770d2218420c93af8113f3ee883147089f42` ثبت شد. اجرای مجدد Instrumentation برای تأیید این اصلاح و نتیجه نهایی ۱۲ تست هنوز انجام نشده است.
 - **وضعیت:** امولاتور بوت شده و تمام ۱۲ تست اجرا شده‌اند؛ نتیجه قبلی ۱۱ موفق/۱ ناموفق است. اصلاح دسترسی ثبت شده اما هنوز آزموده نشده؛ SQLCipher در production فعال نشده و دیتابیس اصلی تغییری نکرده است.
+
+
+## ۲۸. تفکیک محیط آزمایش و نسخه تولید — ۲۰۲۶-۱۲-۲۹
+
+- شاخه `main` مرجع نسخه تولید و شاخه `develop` محل توسعه و آزمون تغییرات است. شاخه `develop` از HEAD شاخه `main` ایجاد شده است؛ در زمان ایجاد، شاخه‌ای با این نام وجود نداشت.
+- در ماژول `:composeApp` دو product flavor با dimension برابر `environment` تعریف شده‌اند:
+  - `staging`: شناسه برنامه `com.alfamaniya.ghestyar.test` و نام نمایشی «قسط‌یار (آزمایشی)». نام variant در Gradle برابر `staging` است؛ پسوند شناسه بسته `.test` عمداً برای حفظ شناسه نصب و پیکربندی OAuth باقی مانده است.
+  - `production`: شناسه برنامه بدون پسوند و برابر `com.alfamaniya.ghestyar` و نام نمایشی «قسط‌یار».
+- به‌دلیل شناسه‌های بسته متفاوت، دو flavor می‌توانند هم‌زمان روی یک دستگاه نصب شوند و فضای داده، SharedPreferences و پایگاه داده Android مستقلی داشته باشند. این جداسازی به معنی جداسازی خودکار حساب‌های Google Drive یا سرویس‌های ابری نیست؛ آن موارد باید جداگانه آزموده شوند. برای ورود Google در flavor آزمایشی، پیکربندی OAuth Android باید package name آزمایشی و SHA-1 گواهی امضای همان build را نیز مجاز کند؛ تا آن زمان موفقیت اتصال Drive در نسخه آزمایشی تأییدشده نیست.
+- CI روی هر دو شاخه `main` و `develop` آزمون‌های مشترک و Build variantهای `stagingDebug` و `productionDebug` را اجرا می‌کند. Workflow دستی ساخت APK، variant آزمایشی `stagingDebug` را با نام Artifact برابر `GhestYar-Staging` تولید می‌کند و Workflow دستی Instrumentation نیز با task برابر `connectedStagingDebugAndroidTest` روی همین variant اجرا می‌شود.
+- گردش انتشار: تغییرات ابتدا در `develop` توسعه داده می‌شوند؛ پس از موفقیت آزمون‌های لازم و تأیید مدیر پروژه، کد تأییدشده به `main` منتقل می‌شود. ساخت Release تولید فقط از کد تأییدشده `main` انجام خواهد شد.
+- در این مرحله هیچ تغییری در اتصال SQLCipher به دیتابیس production انجام نشده است و هیچ Release یا ادغام `develop` به `main` صورت نگرفته است.
+- **وضعیت اعتبارسنجی:** تعریف flavorها، تغییر Workflowها و مستندسازی در شاخه `develop` ثبت شده‌اند؛ Build واقعی Gradle، نصب هم‌زمان دو APK و اجرای مجدد Instrumentation هنوز باید از طریق GitHub Actions/دستگاه انجام و نتیجه آن ثبت شود.
+
+
+### ۲۰۲۶-۱۲-۲۹ — محدودکردن CI خودکار به تغییرات صرفاً مستنداتی
+
+- پیش از این اصلاح، Workflow فایل `.github/workflows/ci.yml` با هر Push یا Pull Request به `main` و `develop` اجرا می‌شد؛ چون فیلتر مسیر نداشت، تغییرات صرفاً مستنداتی نیز تست‌های مشترک و Build هر دو flavor را فعال می‌کردند.
+- برای هر دو رویداد `push` و `pull_request`، فیلتر `paths-ignore` افزوده شد تا تغییرات صرفاً شامل فایل‌های Markdown/MDX، پوشه `docs/`، `project-memory/` یا `.agents/` از اجرای این CI مستثنا شوند.
+- اگر همان تغییر علاوه بر مستندات شامل فایل کد، تنظیمات ساخت یا فایل دیگری خارج از الگوهای مستثنا باشد، CI همچنان اجرا می‌شود. تغییر خود فایل Workflow نیز مستثنا نیست و اجرای کنترل‌شده‌ای برای commit اصلاح انتظار می‌رود.
+- Workflowهای دستی APK و Instrumentation تغییری نکرده‌اند.
+- **وضعیت:** پیکربندی در شاخه `develop` ثبت می‌شود؛ نتیجه اجرای CI روی commit اصلاحی و آزمون رفتاری فیلتر مسیرها باید جداگانه بررسی شود. این تغییر به‌تنهایی Build یا Unit Test برنامه را تأیید نمی‌کند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — نتیجه CI شماره ۱۰۱ پس از اصلاح فیلتر مسیر
+
+- CI شماره ۱۰۱ (Run ID: `52545846720`، شاخه `develop`، commit `e65426e65c3f38b6d3ebacd31ef083497fc5a355`) با نتیجه `failure` پایان یافت.
+- علت: Gradle هنگام پیکربندی `composeApp/build.gradle.kts:106` خطای `ProductFlavor names cannot start with 'test'` داد.
+- taskهای `:shared:testDebugUnitTest` و assembleها اجرا نشدند؛ در نتیجه این اجرا هیچ تأیید موفقی برای Unit Test یا Build فراهم نمی‌کند.
+- شکست از مشکل نام flavor است و آزمون عملکرد `paths-ignore` محسوب نمی‌شود. اصلاح نام flavor و هماهنگ‌سازی variantها همچنان باز است.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52545846720
+
+
+### ۲۰۲۶-۱۲-۲۹ — تأیید عملی فیلتر مسیر برای Push صرفاً مستنداتی
+
+- یک commit آزمایشی صرفاً مستنداتی روی شاخه `develop` ثبت شد: `36a99e0e5bee57949f687c1b1f845169079960df`.
+- محتوای commit فقط چهار فایل Markdown در `docs/features/` و `project-memory/` بود؛ هیچ کد، تنظیمات Gradle یا Workflow تغییر نکرد.
+- فهرست GitHub Actions runs با محدودیت همان SHA و رویداد `push` بررسی شد و `total_count: 0` بازگشت؛ برای این commit هیچ Workflow اجرا نشد.
+- **نتیجه:** فیلتر `paths-ignore` در مسیر Push با تغییرات مستنداتی مستقل، به‌صورت عملی تأیید شد. رفتار Pull Request در این آزمون جداگانه آزمایش نشده است.
+- این تأیید فقط درباره trigger شدن CI است؛ هیچ نتیجه‌ای درباره Build یا Unit Test برنامه ایجاد نمی‌کند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — اصلاح نام flavor آزمایشی Gradle
+
+- نام Product Flavor از `test` به `staging` تغییر داده شد؛ نام قبلی با قاعده Android Gradle Plugin تداخل داشت و پیکربندی Gradle را با خطای `ProductFlavor names cannot start with 'test'` متوقف می‌کرد.
+- شناسه بسته آزمایشی عمداً بدون تغییر نگه داشته شد: `com.alfamaniya.ghestyar.test`؛ در نتیجه `applicationIdSuffix = ".test"` و `versionNameSuffix = "-test"` حفظ شدند. نام نمایشی برنامه نیز همچنان «قسط‌یار (آزمایشی)» است.
+- taskها و مسیرهای خروجی هماهنگ شدند:
+  - CI: `:composeApp:assembleStagingDebug` به‌جای `:composeApp:assembleTestDebug`.
+  - APK دستی: `:composeApp:assembleStagingDebug` و خروجی `composeApp/build/outputs/apk/staging/debug/GhestYar-Staging.apk`.
+  - Instrumentation: `:composeApp:connectedStagingDebugAndroidTest` و مسیرهای گزارش `stagingDebug`.
+- Build و آزمون روی commit اصلاح هنوز باید از نتیجه CI کنترل‌شده تأیید شوند؛ تغییر نام در سورس به‌تنهایی موفقیت Build را اثبات نمی‌کند.
+
+
+### ۲۰۲۶-۱۲-۲۹ — تأیید CI پس از اصلاح نام flavor
+
+- اجرای CI شماره ۱۰۲ (Run ID: `52547456589`) روی شاخه `develop` و commit `5ea00627f89d93424a23d0898ad8d4eee0051e7f` با نتیجه `success` پایان یافت.
+- taskهای اجراشده در Workflow: `:shared:testDebugUnitTest`، `:composeApp:assembleStagingDebug` و `:composeApp:assembleProductionDebug`.
+- لاگ Gradle عبارت `BUILD SUCCESSFUL` و خروجی job وضعیت `success` را ثبت کرده است؛ بنابراین Unit Testهای مشترک و هر دو Debug APK در همین commit تأیید شدند.
+- شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52547456589
+- **محدودیت اعتبارسنجی:** این اجرا شامل Instrumentation، نصب روی دستگاه فیزیکی یا آزمون ورود Google Drive نیست.
+- Workflow مستقل Instrumentation برای variant جدید با task `:composeApp:connectedStagingDebugAndroidTest` و مسیر گزارش `stagingDebug` هماهنگ و در GitHub فعال است؛ اجرای دستی آن هنوز انجام نشده و نتیجه‌ای برای این commit وجود ندارد.

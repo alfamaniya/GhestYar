@@ -59,6 +59,7 @@ android {
         require(appVersionCode > 0) { "ghestyar.versionCode must be a positive integer." }
         versionCode = appVersionCode
         versionName = appVersionName
+        manifestPlaceholders["appLabel"] = "قسط‌یار"
     }
 
     // The same project-owned keystore signs both debug and release APKs/AABs.
@@ -94,6 +95,20 @@ android {
                 keyAlias = signingKeyAlias
                 keyPassword = signingKeyPassword
             }
+        }
+    }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("production") {
+            dimension = "environment"
+        }
+        create("staging") {
+            dimension = "environment"
+            // Preserve the existing test application ID for installed builds and OAuth configuration.
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            manifestPlaceholders["appLabel"] = "قسط‌یار (آزمایشی)"
         }
     }
 
