@@ -19,7 +19,7 @@ jobs:
   verify:
     name: Shared tests and Android debug build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,4 +36,14 @@ jobs:
           gradle-version: "8.14.3"
 
       - name: Run shared unit tests and build Android debug APK
-        run: gradle :shared:testDebugUnitTest :composeApp:assembleDebug :composeApp:assembleDebugAndroidTest
+        run: gradle :shared:testDebugUnitTest :composeApp:assembleDebug
+
+      - name: Run SQLCipher migration instrumentation tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@e89f39f1abbbd05b1113a29cf4db69e7540cae5a # v2.37.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: gradle :composeApp:connectedDebugAndroidTest
