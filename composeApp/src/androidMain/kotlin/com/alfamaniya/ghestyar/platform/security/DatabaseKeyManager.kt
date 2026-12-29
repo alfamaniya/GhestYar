@@ -23,8 +23,11 @@ class DatabaseKeyManager(context: Context) {
         Context.MODE_PRIVATE
     )
 
-    @Synchronized
-    fun getOrCreateDatabaseKey(): ByteArray {
+    fun getOrCreateDatabaseKey(): ByteArray = synchronized(KEY_LOCK) {
+        getOrCreateDatabaseKeyLocked()
+    }
+
+    private fun getOrCreateDatabaseKeyLocked(): ByteArray {
         val encodedIv = preferences.getString(KEY_IV, null)
         val encodedCiphertext = preferences.getString(KEY_CIPHERTEXT, null)
 
@@ -117,6 +120,7 @@ class DatabaseKeyManager(context: Context) {
     }
 
     private companion object {
+        val KEY_LOCK = Any()
         const val PREFERENCES_NAME = "database_key_v1"
         const val KEY_IV = "wrapped_key_iv"
         const val KEY_CIPHERTEXT = "wrapped_key_ciphertext"
