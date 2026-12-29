@@ -4,6 +4,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import net.zetetic.database.sqlcipher.SQLiteDatabase as CipherSQLiteDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -95,6 +97,35 @@ class PlaintextDatabaseMigratorTest {
                 assertFalse("Migrated foreign keys must be valid.", cursor.moveToFirst())
             }
         }
+    }
+
+    @Test
+    fun sqlDelightDriverFactoryCreatesAnEncryptedDatabase() {
+        val databaseName = "sqlcipher-factory-instrumentation.db"
+        context.deleteDatabase(databaseName)
+        val key = validKey()
+        val driver = SqlCipherDriverFactory.create(context, databaseName, key)
+        try {
+            val database = GhestYarDatabase(driver)
+            assertTrue(database.installmentPlanQueries.selectPlans().executeAsList().isEmpty())
+        } finally {
+            driver.close()
+        }
+
+        val databaseFile = context.getDatabasePath(databaseName)
+        assertTrue(databaseFile.exists())
+        assertFalse(readHeader(databaseFile).contentEquals(SQLITE_HEADER))
+        CipherSQLiteDatabase.openDatabase(
+            databaseFile.absolutePath,
+            key.copyOf(),
+            null,
+            CipherSQLiteDatabase.OPEN_READONLY,
+            null
+        ).use { encrypted ->
+            assertEquals(0L, scalar(encrypted, "SELECT COUNT(*) FROM InstallmentPlan"))
+            assertEquals(1L, scalar(encrypted, "PRAGMA cipher_status"))
+        }
+        context.deleteDatabase(databaseName)
     }
 
     @Test
