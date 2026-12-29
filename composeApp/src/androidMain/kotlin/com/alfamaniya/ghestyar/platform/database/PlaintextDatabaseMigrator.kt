@@ -19,7 +19,22 @@ object PlaintextDatabaseMigrator {
     private const val PLAINTEXT_ALIAS = "plaintext"
 
     @Synchronized
-    fun prepareEncryptedCopy(context: Context, databaseKey: ByteArray): File? {
+    fun prepareEncryptedCopy(context: Context, databaseKey: ByteArray): File? =
+        prepareEncryptedCopyInternal(context, databaseKey, null)
+
+    /** Internal fault-injection seam used only by instrumentation tests. */
+    @Synchronized
+    internal fun prepareEncryptedCopyForTest(
+        context: Context,
+        databaseKey: ByteArray,
+        checkpoint: (MigrationCheckpoint) -> Unit
+    ): File? = prepareEncryptedCopyInternal(context, databaseKey, checkpoint)
+
+    private fun prepareEncryptedCopyInternal(
+        context: Context,
+        databaseKey: ByteArray,
+        checkpoint: ((MigrationCheckpoint) -> Unit)?
+    ): File? {
         require(databaseKey.size == DATABASE_KEY_SIZE_BYTES) {
             "Invalid database encryption key."
         }
@@ -40,7 +55,7 @@ object PlaintextDatabaseMigrator {
 
         try {
             checkpointSource(source)
-            exportToEncryptedStaging(source, staging, databaseKey)
+            exportToEncryptedStaging(source, staging, databaseKey, checkpoint)
             verifyEncryptedStaging(source, staging, databaseKey)
             check(!isPlaintextSQLite(staging)) {
                 "Encrypted staging database still has a plaintext SQLite header."
@@ -91,7 +106,8 @@ object PlaintextDatabaseMigrator {
     private fun exportToEncryptedStaging(
         source: File,
         staging: File,
-        databaseKey: ByteArray
+        databaseKey: ByteArray,
+        checkpoint: ((MigrationCheckpoint) -> Unit)?
     ) {
         val stagingKey = databaseKey.copyOf()
         val encryptedDatabase = try {
@@ -107,11 +123,13 @@ object PlaintextDatabaseMigrator {
         }
 
         encryptedDatabase.use { encrypted ->
+            checkpoint?.invoke(MigrationCheckpoint.STAGING_DATABASE_OPENED)
             encrypted.execSQL(
                 "ATTACH DATABASE ? AS $PLAINTEXT_ALIAS KEY ''",
                 arrayOf<Any>(source.absolutePath)
             )
             try {
+                checkpoint?.invoke(MigrationCheckpoint.EXPORT_STARTED)
                 encrypted.rawQuery(
                     "SELECT sqlcipher_export('main', '$PLAINTEXT_ALIAS')",
                     null
@@ -276,6 +294,11 @@ object PlaintextDatabaseMigrator {
             check(cursor.moveToFirst()) { "Database verification query returned no result." }
             return cursor.getLong(0)
         }
+    }
+
+    internal enum class MigrationCheckpoint {
+        STAGING_DATABASE_OPENED,
+        EXPORT_STARTED
     }
 
     private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
