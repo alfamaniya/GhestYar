@@ -6,7 +6,7 @@
 - مخزن: `alfamaniya/GhestYar`
 - شاخه توسعه: `develop`
 - شاخه تولید: `main`
-- HEAD شاخه develop پس از اصلاح فیلتر CI: `e65426e65c3f38b6d3ebacd31ef083497fc5a355`
+- HEAD مبنای آزمون Push صرفاً مستنداتی: `36a99e0e5bee57949f687c1b1f845169079960df`
 - این سند باید پیش از تصمیم یا تغییر جدید با HEAD واقعی و شواهد تازه GitHub تطبیق داده شود.
 
 ## خلاصه محصول و فناوری
@@ -27,7 +27,7 @@
 - دو ماژول Gradle اصلی `composeApp` و `shared` هستند.
 - مدل‌ها، قرارداد Repository، Use Caseها و لایه داده مشترک در `shared` قرار دارند؛ UI و اتصال‌های Android در `composeApp`.
 - معماری هنوز در حال تکمیل است؛ جزئیات مرحله‌ای در `MODULARIZATION_GUIDE.md` ثبت می‌شود.
-- در آخرین شواهد ثبت‌شده، flavor آزمایشی با نام شروع‌شونده با `test` باعث شکست پیکربندی Gradle شده است؛ تغییر نام و هماهنگ‌سازی taskها، مسیر artifact و workflowها در فهرست کارهای بعدی قرار دارد. این خطا مربوط به run ثبت‌شده قبلی است و وضعیت Build روی HEAD فعلی را اثبات نمی‌کند.
+- CI #101 نشان داد flavor آزمایشی با نام شروع‌شونده با `test` همچنان باعث شکست پیکربندی Gradle در `composeApp/build.gradle.kts:106` می‌شود؛ تغییر نام و هماهنگ‌سازی taskها، مسیر artifact و workflowها همچنان در فهرست کارهای بعدی است.
 
 ## شواهد CI و آزمون شناخته‌شده
 - CI ثبت‌شده روی `develop`: run شماره ۹۷، ID `52538225580`، commit `a51db3f46d5371a34118295897be17625162c216`، وضعیت نهایی failure.
@@ -69,4 +69,9 @@
 ## نتیجه CI پس از اصلاح فیلتر — ۲۰۲۶-۱۲-۲۹
 - پیکربندی `paths-ignore` در `.github/workflows/ci.yml` روی هر دو رویداد `push` و `pull_request` در GitHub بازخوانی و تأیید محتوایی شد.
 - اجرای #101، ID `52545846720` روی commit `e65426e65c3f38b6d3ebacd31ef083497fc5a355` به‌علت خطای نام flavor شکست خورد؛ هیچ Unit Test یا assemble اجرا نشد.
-- برای اثبات مستقل skip شدن تغییرات صرفاً مستنداتی، یک Push کنترل‌شده شامل فایل‌های Markdown انجام می‌شود؛ نتیجه از فهرست Workflow runs بررسی و ثبت خواهد شد.
+- آزمون عملی: commit صرفاً مستنداتی `36a99e0e5bee57949f687c1b1f845169079960df` شامل چهار فایل Markdown بود. GitHub API برای همین SHA و رویداد `push` مقدار `total_count: 0` برگرداند؛ هیچ Workflow روی این commit اجرا نشد. فیلتر مسیر با این آزمون عملی تأیید شد.
+
+
+- commit اصلاح فیلتر Workflow: `e65426e65c3f38b6d3ebacd31ef083497fc5a355`.
+- commit آزمون صرفاً مستنداتی: `36a99e0e5bee57949f687c1b1f845169079960df` (چهار فایل Markdown، بدون تغییر کد یا Workflow).
+- نتیجه بررسی Actions برای SHA آزمون: هیچ Push workflow run ثبت نشده است (`total_count: 0`).

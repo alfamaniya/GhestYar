@@ -540,3 +540,12 @@
 - taskهای `:shared:testDebugUnitTest` و assembleها اجرا نشدند؛ در نتیجه این اجرا هیچ تأیید موفقی برای Unit Test یا Build فراهم نمی‌کند.
 - شکست از مشکل نام flavor است و آزمون عملکرد `paths-ignore` محسوب نمی‌شود. اصلاح نام flavor و هماهنگ‌سازی variantها همچنان باز است.
 - شواهد: https://github.com/alfamaniya/GhestYar/actions/runs/52545846720
+
+
+### ۲۰۲۶-۱۲-۲۹ — تأیید عملی فیلتر مسیر برای Push صرفاً مستنداتی
+
+- یک commit آزمایشی صرفاً مستنداتی روی شاخه `develop` ثبت شد: `36a99e0e5bee57949f687c1b1f845169079960df`.
+- محتوای commit فقط چهار فایل Markdown در `docs/features/` و `project-memory/` بود؛ هیچ کد، تنظیمات Gradle یا Workflow تغییر نکرد.
+- فهرست GitHub Actions runs با محدودیت همان SHA و رویداد `push` بررسی شد و `total_count: 0` بازگشت؛ برای این commit هیچ Workflow اجرا نشد.
+- **نتیجه:** فیلتر `paths-ignore` در مسیر Push با تغییرات مستنداتی مستقل، به‌صورت عملی تأیید شد. رفتار Pull Request در این آزمون جداگانه آزمایش نشده است.
+- این تأیید فقط درباره trigger شدن CI است؛ هیچ نتیجه‌ای درباره Build یا Unit Test برنامه ایجاد نمی‌کند.
