@@ -1,6 +1,7 @@
 package com.alfamaniya.ghestyar.platform.database
 
 import android.content.Context
+import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase as FrameworkSQLiteDatabase
 import net.zetetic.database.sqlcipher.SQLiteDatabase as CipherSQLiteDatabase
 import java.io.File
@@ -84,7 +85,10 @@ object PlaintextDatabaseMigrator {
         FrameworkSQLiteDatabase.openDatabase(
             source.absolutePath,
             null,
-            FrameworkSQLiteDatabase.OPEN_READWRITE
+            FrameworkSQLiteDatabase.OPEN_READWRITE,
+            DatabaseErrorHandler {
+                // Never let SQLite's default corruption handler delete the user's source file.
+            }
         ).use { database ->
             database.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
                 check(
