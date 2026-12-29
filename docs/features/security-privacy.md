@@ -491,3 +491,9 @@
 - فایل اصلی در تمام این تست‌ها به‌صورت production فعال نمی‌شود؛ مسیر AndroidDatabase هنوز از driver استاندارد SQLite استفاده می‌کند.
 - **فایل تغییرکرده:** `composeApp/src/androidInstrumentedTest/kotlin/com/alfamaniya/ghestyar/platform/database/PlaintextDatabaseMigratorTest.kt`.
 - **CI:** اجرای جدید پس از commit آزمون‌ها در حال صف/اجراست؛ نتیجه runtime پس از پایان Workflow ثبت خواهد شد.
+### ۲۰۲۶-۱۲-۲۹ — زیرساخت آزمون قطع فرایند و خطای فضای ذخیره‌سازی
+- برای مهاجرت SQLCipher یک seam داخلی و محدود به تست با دو checkpoint اضافه شد: پس از بازشدن دیتابیس staging رمزنگاری‌شده و پس از اتصال منبع plaintext، درست پیش از فراخوانی `sqlcipher_export`. مسیر عمومی production هیچ callback یا fault injector دریافت نمی‌کند.
+- سرویس `MigrationProcessDeathService` فقط در APK آزمون و در process جداگانه `:migration_worker` تعریف شده است؛ در زمان آزمون، worker تا checkpoint پیش از export متوقف می‌شود و فرایند تست آن را عمداً kill می‌کند. آزمون سپس زنده‌بودن، header و رکوردهای دیتابیس اصلی را از فرایند والد بررسی می‌کند. فایل staging باقی‌مانده ناشی از قطع ناگهانی، پس از بررسی و در cleanup خود آزمون حذف می‌شود.
+- آزمون خطای فضای ذخیره‌سازی، `SQLiteFullException` را به‌صورت کنترل‌شده در مرز شروع export تزریق می‌کند و حذف staging و حفظ منبع را بررسی می‌کند. **این آزمون ENOSPC واقعی یا شکست نوشتن native در میانه `sqlcipher_export` نیست**؛ شبیه‌سازی قابل تکرار مسیر خطا است. آزمون با پرکردن واقعی حافظه دستگاه انجام نمی‌شود.
+- **محدودیت قطع فرایند:** kill در checkpoint پس از ATTACH منبع و پیش از اجرای export انجام می‌شود؛ هنوز kill در میانه نوشتن native export یا در مرحله verification پوشش داده نشده است. نتیجه آزمون emulator پس از اجرای CI ثبت خواهد شد.
+- هیچ‌یک از این آزمون‌ها مسیر production را به SQLCipher متصل نمی‌کند و فایل اصلی برنامه را جایگزین نمی‌کند.
