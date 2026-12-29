@@ -155,7 +155,7 @@ class PlaintextDatabaseMigratorTest {
 
     private fun createLegacyDatabase() {
         source.parentFile?.mkdirs()
-        SQLiteDatabase.openOrCreateDatabase(source, null).use { database ->
+        SQLiteDatabase.openOrCreateDatabase(source.absolutePath, null).use { database ->
             database.execSQL("PRAGMA foreign_keys = ON")
             database.execSQL(
                 "CREATE TABLE InstallmentPlan (" +
