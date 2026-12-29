@@ -23,7 +23,7 @@ class MigrationProcessDeathService : Service() {
                             key
                         ) { checkpoint ->
                             if (checkpoint ==
-                                PlaintextDatabaseMigrator.MigrationCheckpoint.STAGING_DATABASE_OPENED
+                                PlaintextDatabaseMigrator.MigrationCheckpoint.EXPORT_STARTED
                             ) {
                                 getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE)
                                     .edit()
