@@ -209,6 +209,105 @@ class FinancialLedgerDatabaseTest {
     }
 
     @Test
+    fun completeSixteenInstallmentFixtureMatchesReferenceTotals() {
+        withDatabase { database ->
+            seedPlan(database, "PLAN01")
+            val dueDates = listOf(
+                "1405/01/10", "1405/02/10", "1405/03/10", "1405/04/10",
+                "1405/05/10", "1405/06/10", "1405/07/10", "1405/08/10",
+                "1405/09/10", "1405/10/10", "1405/11/10", "1405/12/10",
+                "1406/01/10", "1406/02/10", "1406/03/10", "1406/04/10"
+            )
+            dueDates.forEachIndexed { index, dueDate ->
+                val sequence = index + 1
+                seedInstallment(
+                    database = database,
+                    id = "I%02d".format(sequence),
+                    planId = "PLAN01",
+                    amount = 10_000_000L,
+                    sequence = sequence.toLong(),
+                    dueDate = dueDate
+                )
+            }
+
+            val payments = mapOf(
+                "P01" to 10_000_000L, "P02" to 4_000_000L,
+                "P03" to 6_000_000L, "P04" to 3_000_000L,
+                "P05" to 15_000_000L, "P06" to 5_000_000L,
+                "P07" to 10_000_000L, "P08" to 9_000_000L,
+                "P09" to 12_000_000L, "P10" to 10_000_000L,
+                "P11" to 10_000_000L, "P12" to 10_000_000L,
+                "P13" to 10_000_000L, "P14" to 2_000_000L,
+                "P15" to 2_000_000L
+            )
+            payments.forEach { (id, amount) -> insertPayment(database, id, amount) }
+
+            insertCharge(database, "C06", "PLAN01", "I06", "LATE_FEE", "ADD", 1_000_000L)
+            insertCharge(database, "C08", "PLAN01", "I08", "FEE", "ADD", 500_000L)
+            insertCharge(database, "C09", "PLAN01", "I09", "DISCOUNT", "REDUCE", 1_000_000L)
+            insertCharge(database, "C16", "PLAN01", "I16", "FEE", "ADD", 750_000L, "VOIDED")
+            insertCharge(database, "C_PLAN", "PLAN01", null, "FEE", "ADD", 2_000_000L)
+
+            allocate(database, "A01", "P01", "PLAN01", "I01", null, 10_000_000L)
+            allocate(database, "A02", "P02", "PLAN01", "I02", null, 4_000_000L)
+            allocate(database, "A03", "P03", "PLAN01", "I02", null, 6_000_000L)
+            allocate(database, "A04", "P04", "PLAN01", "I03", null, 3_000_000L)
+            allocate(database, "A05", "P05", "PLAN01", "I04", null, 10_000_000L)
+            allocate(database, "A06", "P05", "PLAN01", "I05", null, 5_000_000L)
+            allocate(database, "A07", "P06", "PLAN01", "I05", null, 5_000_000L)
+            allocate(database, "A08", "P07", "PLAN01", "I08", null, 10_000_000L)
+            allocate(database, "A09", "P08", "PLAN01", "I09", null, 9_000_000L)
+            allocate(database, "A10", "P09", "PLAN01", "I10", null, 10_000_000L)
+            allocate(database, "A11", "P10", "PLAN01", "I11", null, 10_000_000L)
+            allocate(database, "A12", "P11", "PLAN01", "I12", null, 10_000_000L)
+            allocate(database, "A13", "P12", "PLAN01", "I13", null, 10_000_000L)
+            allocate(database, "A14", "P13", "PLAN01", "I14", null, 10_000_000L)
+            allocate(database, "A15", "P14", "PLAN01", "I08", null, 2_000_000L)
+            allocate(database, "A16", "P14", "PLAN01", "I15", null, 2_000_000L)
+            allocate(database, "A17", "P15", "PLAN01", null, "C_PLAN", 2_000_000L)
+
+            insertRefund(database, "R01", "P10", 4_000_000L, "CONFIRMED")
+            insertRefund(database, "R02", "P11", 10_000_000L, "CONFIRMED")
+            insertRefund(database, "R03", "P12", 5_000_000L, "VOIDED")
+            insertRefund(database, "R04", "P09", 1_000_000L, "CONFIRMED")
+
+            insertReversal(database, "RV01", "P10", "A11", "R01", 4_000_000L, "REFUND")
+            insertReversal(database, "RV02", "P11", "A12", "R02", 10_000_000L, "REFUND")
+            insertReversal(database, "RV03", "P12", "A13", "R03", 5_000_000L, "REFUND")
+            insertReversal(database, "RV04", "P14", "A15", null, 2_000_000L, "CORRECTION")
+
+            database.financialLedgerQueries.updatePaymentStatus(
+                "VOIDED", "fixture: deliberately voided payment", "P13"
+            )
+
+            assertEquals(
+                70_500_000L,
+                database.financialLedgerQueries.selectPlanFinancialBalance("PLAN01").executeAsOne()
+            )
+            assertEquals(
+                1_000_000L,
+                database.financialLedgerQueries.selectPaymentUnallocatedBalance("P09").executeAsOne()
+            )
+            assertEquals(0L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I01").executeAsOne())
+            assertEquals(7_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I03").executeAsOne())
+            assertEquals(10_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I06").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I08").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I09").executeAsOne())
+            assertEquals(4_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I11").executeAsOne())
+            assertEquals(10_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I12").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I13").executeAsOne())
+            assertEquals(10_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I14").executeAsOne())
+            assertEquals(8_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I15").executeAsOne())
+            assertEquals(10_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I16").executeAsOne())
+
+            assertEquals(1_000_000L, database.financialLedgerQueries.selectChargeFinancialBalance("C06").executeAsOne())
+            assertEquals(500_000L, database.financialLedgerQueries.selectChargeFinancialBalance("C08").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries.selectChargeFinancialBalance("C_PLAN").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries.selectChargeFinancialBalance("C16").executeAsOne())
+        }
+    }
+
+    @Test
     fun rejectsVoidingPaymentWhileConfirmedRefundExists() {
         withDatabase { database ->
             seedPlan(database, "plan")
@@ -290,10 +389,12 @@ class FinancialLedgerDatabaseTest {
         database: GhestYarDatabase,
         id: String,
         planId: String,
-        amount: Long
+        amount: Long,
+        sequence: Long = 1L,
+        dueDate: String = "1405/01/10"
     ) {
         database.planQueries.insertInstallment(
-            id, planId, 1L, "1405/01/10", amount, 0L, null
+            id, planId, sequence, dueDate, amount, 0L, null
         )
     }
 
@@ -317,11 +418,12 @@ class FinancialLedgerDatabaseTest {
         installmentId: String?,
         type: String,
         effect: String,
-        amount: Long
+        amount: Long,
+        status: String = "ACTIVE"
     ) {
         database.financialLedgerQueries.insertInstallmentCharge(
             id, planId, installmentId, type, effect, type, amount,
-            "1405/01/10", "ACTIVE", null, 1_000L, 1_000L
+            "1405/01/10", status, null, 1_000L, 1_000L
         )
     }
 
