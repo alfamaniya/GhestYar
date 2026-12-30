@@ -63,7 +63,7 @@ fun ArchivedInstallmentsScreen(
                             Text("مجموع مبالغ: ${formatGroupedNumber(rows.sumOf { it.amountMinor })} ${plan.currencyCode}")
                             Text("اقساط:")
                             rows.forEach { installment ->
-                                Text("قسط ${toPersianDigits(installment.sequenceNumber.toString())} • ${formatPersianDate(installment.dueDate)} • ${formatGroupedNumber(installment.amountMinor)} ${plan.currencyCode}",
+                                Text("قسط ${toPersianDigits(installment.sequenceNumber.toString())}" + (installment.description?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: "") + " • ${formatPersianDate(installment.dueDate)} • ${formatGroupedNumber(installment.amountMinor)} ${plan.currencyCode}",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
