@@ -17,7 +17,7 @@ fun describeDriveError(title: String, error: Throwable): String {
             in 500..599 -> "سرویس Google موقتاً در دسترس نیست. بعداً دوباره تلاش کنید."
             else -> "ارتباط با Google Drive با مشکل روبه‌رو شد."
         }
-        is ApiException -> "ارتباط با سرویس Google برقرار نشد. اتصال اینترنت و دسترسی حساب را بررسی کنید."
+        is ApiException -> "ارتباط با سرویس Google برقرار نشد. اتصال اینترنت و دسترسی حساب را بررسی کنید. (کد خطا: ${error.statusCode})"
         is IOException -> "ارتباط شبکه برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید."
         else -> "عملیات کامل نشد. لطفاً دوباره تلاش کنید."
     }
