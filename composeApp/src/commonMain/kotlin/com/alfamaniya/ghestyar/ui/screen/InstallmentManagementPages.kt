@@ -317,7 +317,7 @@ private fun InstallmentTimelineRow(
 
     fun commitDescription() {
         val normalized = descriptionDraft.trim().takeIf { it.isNotEmpty() }
-        if ((normalized?.length ?: 0) > 10) {
+        if ((normalized?.let(::visibleCharacterCount) ?: 0) > 10) {
             errorText = "توضیح حداکثر ۱۰ نویسه است."
             return
         }
@@ -406,7 +406,7 @@ private fun InstallmentTimelineRow(
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (item.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
+                        if (item.isPaid) "✓ پرداخت‌شده" else "○ پرداخت‌نشده",
                         color = if (item.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.labelMedium
                     )
