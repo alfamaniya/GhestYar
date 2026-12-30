@@ -74,7 +74,7 @@ GhestYar/
 
 - **[مشخصات بازطراحی تقویم اقساط](docs/design/calendar-redesign-spec.md):** مرجع مستقل طراحی تقویم؛ هنوز پیاده‌سازی نشده است.
 - **[طراحی بازنگری‌شده ساختار دیتابیس](docs/design/database-schema-design.md):** مرجع معماری و وضعیت هسته مالی (بازنگری ۵)؛ جدول‌های Payment/Allocation/Refund/Reversal/Charge، Viewهای مانده، Migration نسخه ۵→۷، کنترل مانده مقصد، جلوگیری از مانده منفی پس از تخفیف، وضعیت terminal برای VOIDED و Repository اتمیک Refund/Reversal پیاده‌سازی شده‌اند. اتصال کامل به UseCase/UI و Backup/Sync هنوز باقی است.
-- **[سناریوهای مالی و آزمون مرجع دیتابیس](docs/testing/database-financial-scenarios.md):** Fixture مرجع ۱۶ قسطی، ۲۰ سناریوی مثبت و ۱۸ ورودی نامعتبر؛ هر ۲۴ آزمون SQLite و Migration نسخه ۵→۷ در مرحلهٔ آزمون CI شماره 52833962955 موفق شدند. در زمان ثبت این README، ساخت و بررسی APKهای Debug همان اجرا هنوز در حال انجام بود. واحد مسیر فعلی IRR ریال است.
+- **[سناریوهای مالی و آزمون مرجع دیتابیس](docs/testing/database-financial-scenarios.md):** Fixture مرجع ۱۶ قسطی، ۲۰ سناریوی مثبت و ۱۸ ورودی نامعتبر؛ هر ۲۴ آزمون SQLite، Migration نسخه ۵→۷، ساخت APKهای Staging Debug و Production Debug و بررسی شناسه/گواهی هر دو در CI شماره 52833962955 موفق شدند. این اجرا Release نساخت و Artifact دانلودی نیز بارگذاری نکرد. واحد مسیر فعلی IRR ریال است.
 - **[نقشه راه یکپارچه اقساط](docs/design/installments-roadmap.md):** مرجع اولویت‌بندی سه مرحله پیاده‌سازی اقساط و وضعیت هر مرحله.
 - **[کارت کلی اقساط](docs/design/installment-overview-card-spec.md):** جزئیات محتوای کارت خلاصه، قواعد سررسید، محاسبات پرداخت و نوار پیشرفت.
 - **[صفحه مدیریت اقساط](docs/design/installment-management-screen-spec.md):** جزئیات ساختار صفحه، حفظ ناوبری و ویرایش نام وام و بانک.
