@@ -1,9 +1,9 @@
 # بازنگری طراحی ساختار دیتابیس قسط‌یار
 
 - **وضعیت:** طرح معماری پیشنهادی؛ هنوز در SQLDelight پیاده‌سازی نشده است.
-- **نسخه سند:** بازنگری ۲
+- **نسخه سند:** بازنگری ۳
 - **مسیر:** docs/design/database-schema-design.md
-- **مبنای بررسی:** README، Plan.sq، مدل‌های دامنه، Repository، منطق تاریخ شمسی و BackupData.
+- **مبنای بررسی:** README، Plan.sq، مدل‌های دامنه، Repository، منطق تاریخ شمسی، BackupData و سند آزمون سناریوهای مالی.
 - **هدف:** مدل مالی دقیق، حداقل‌سازی جدول‌های غیرضروری، جلوگیری از دوباره‌شماری بدهی و حفظ داده‌های قدیمی.
 
 > این سند طراحی آینده است، نه توصیف قابلیت‌های فعال برنامه. جدول‌های هسته، توسعه‌های آینده و جدول موقت مهاجرت از یکدیگر جدا شده‌اند.
@@ -19,11 +19,14 @@
 3. InstallmentTransition از هسته حذف می‌شود؛ ارتباط اقساط قدیمی و جدید فقط برای ردیابی بازچینی و در مرحله آینده پیشنهاد می‌شود.
 4. PaymentRefundAllocation با PaymentAllocationReversal جایگزین می‌شود تا هم برگشت واقعی پول و هم اصلاح اشتباه تخصیص را پوشش دهد.
 5. Payment به یک طرح محدود نمی‌شود؛ یک تراکنش می‌تواند بین چند قسط یا هزینه در طرح‌های هم‌ارز تقسیم شود.
-6. پرداخت تخصیص‌نیافته به‌عنوان مانده قابل استفاده روی خود Payment باقی می‌ماند؛ جدول اعتبار مستقل فعلاً لازم نیست.
+6. مانده تخصیص‌نیافته روی خود Payment باقی می‌ماند و در نسخه اول اعتبار عمومیِ بدون مالک طرح است؛ تا زمان تخصیص صریح، از مانده هیچ طرحی کم نمی‌شود.
 7. حذف آبشاری برای داده‌های مالی ممنوع می‌شود؛ طرح دارای سابقه باید بایگانی یا بسته شود.
 8. تأیید Tombstone برای چند دستگاه باید به‌ازای هر دستگاه ثبت شود.
 9. isPaid قدیمی به Payment ساختگی تبدیل نمی‌شود؛ در جدول موقت سازگاری نگهداری و با تأیید کاربر تعیین تکلیف می‌شود.
 10. تاریخ روز در پروژه فعلی شمسی است و سند با قالب واقعی تاریخ هماهنگ شده است.
+11. فرمول مانده اصل قسط از مانده Chargeهای افزایشی مستقل شده تا هزینه دوباره‌شماری نشود.
+12. idempotencyKey فقط همراه دامنه یکتا معنا دارد و قید یکتای جزئی برای آن تعریف می‌شود.
+13. کلیدهای یکتای مرکب مورد نیاز Foreign Keyها صریحاً تعیین می‌شوند تا SQLite بتواند تعلق رکوردها را enforce کند.
 
 ## ۲. اصول قطعی مدل داده
 
@@ -184,7 +187,8 @@
 | status | TEXT | CONFIRMED یا VOIDED |
 | source | TEXT | MANUAL، IMPORTED، LEGACY_CONFIRMED |
 | voidReason | TEXT nullable | علت بی‌اعتبارکردن ثبت اشتباه |
-| idempotencyKey | TEXT nullable | جلوگیری از ورود تکراری |
+| idempotencyScope | TEXT nullable | دامنه پایدار یکتایی؛ مانند منبع/ارائه‌دهنده یا حساب واردکننده |
+| idempotencyKey | TEXT nullable | شناسه جلوگیری از ورود تکراری در همان دامنه |
 | createdAt | INTEGER | زمان ایجاد |
 
 **کلید اصلی:** id
@@ -196,6 +200,9 @@
 - Payment به یک طرح محدود نیست و می‌تواند به چند طرح تخصیص یابد، اما همه مقصدها در نسخه اول باید ارز یکسان داشته باشند.
 - مبلغ تخصیص‌نیافته روی Payment باقی می‌ماند و بعداً قابل تخصیص است.
 - transactionReference الزاماً یکتا نیست؛ ایندکس یکتا فقط در صورت تعریف دامنه دقیق و شرط غیرخالی ایجاد شود.
+- اگر idempotencyKey مقدار دارد، idempotencyScope نیز باید مقدار غیرخالی داشته باشد و برعکس؛ هر دو NULL یا هر دو غیر NULL هستند.
+- روی (idempotencyScope, idempotencyKey) یک UNIQUE partial index با شرط `idempotencyKey IS NOT NULL` ایجاد شود. Scope باید برای یک منبع منطقی پایدار بماند تا retry یا ورود مجدد همان رویداد در اجرای بعدی نیز تکراری تشخیص داده شود.
+- درج مجدد کلید در همان scope نباید Payment جدید بسازد؛ Repository باید رکورد موجود را بازیابی کند یا تکرار را با خطای مشخص رد کند.
 
 ### ۴.۴. PaymentAllocation — تخصیص پرداخت
 
@@ -211,12 +218,14 @@
 
 **کلید اصلی:** id
 
+**کلید کاندیدای یکتا برای ارجاع مرکب:** (paymentId, id)
+
 **قید الزامی:** دقیقاً یکی از installmentId و chargeId باید مقدار داشته باشد؛ هر دو خالی یا هر دو پر مجاز نیستند.
 
 قواعد:
 - یک Payment می‌تواند چند Allocation داشته باشد.
 - یک Installment یا Charge می‌تواند از چند Payment تخصیص دریافت کند.
-- Foreign Key مرکب باید تضمین کند قسط یا هزینه به همان planId تعلق دارد.
+- روی جدول مقصد، کلیدهای یکتای دقیق `(planId, id)` تعریف می‌شوند. سپس Foreign Keyهای `(planId, installmentId)` و `(planId, chargeId)` به‌ترتیب به `(planId, id)` در Installment و InstallmentCharge ارجاع می‌دهند؛ بنابراین مقصد نمی‌تواند متعلق به طرح دیگری باشد.
 - Repository باید برابری currencyCode پرداخت با ارز طرح مقصد را بررسی کند.
 - مجموع تخصیص خالص یک Payment نباید از مبلغ خالص قابل استفاده آن بیشتر شود.
 - تخصیص اشتباه با reversal و تخصیص جدید اصلاح می‌شود، نه با بازنویسی بی‌ردپای رکورد قبلی.
@@ -237,6 +246,8 @@
 | createdAt | INTEGER | زمان ایجاد |
 
 **کلید اصلی:** id
+
+**کلید کاندیدای یکتا برای ارجاع مرکب:** (paymentId, id)
 
 قواعد:
 - مجموع برگشت‌های CONFIRMED نباید از مبلغ Payment بیشتر شود.
@@ -261,7 +272,8 @@
 **کلید اصلی:** id
 
 قواعد:
-- Foreign Key مرکب باید تضمین کند paymentAllocationId و refundId، در صورت وجود، به همان paymentId تعلق دارند.
+- روی PaymentAllocation و PaymentRefund کلیدهای یکتای `(paymentId, id)` تعریف می‌شوند.
+- Foreign Key مرکب `(paymentId, paymentAllocationId)` به `(paymentId, id)` در PaymentAllocation و در صورت non-NULL بودن refundId، Foreign Key مرکب `(paymentId, refundId)` به `(paymentId, id)` در PaymentRefund ارجاع می‌دهد. به این ترتیب تخصیص و برگشت متعلق به دو Payment متفاوت قابل اتصال نیستند.
 - مجموع reversalهای مؤثر یک تخصیص نباید از مبلغ تخصیص بیشتر شود.
 - برای reasonCode برابر REFUND، refundId الزامی است؛ برای REALLOCATION یا CORRECTION، refundId خالی است.
 - اگر Refund مرتبط VOIDED شود، reversal ناشی از آن دیگر در محاسبات اثر ندارد.
@@ -288,11 +300,14 @@
 
 **کلید اصلی:** id
 
+**کلید کاندیدای یکتا برای ارجاع مرکب:** (planId, id)
+
 قواعد:
 - effect=ADD تعهد قابل پرداخت ایجاد می‌کند و می‌تواند با PaymentAllocation از طریق chargeId تسویه شود.
-- effect=REDUCE تعهد را کم می‌کند و خودش مقصد پرداخت نیست. در نسخه اول تعدیل کاهنده باید به قسط مشخص متصل باشد تا معلوم باشد کدام تعهد را کم می‌کند.
+- effect=REDUCE تعهد پایه را کم می‌کند و خودش مقصد پرداخت نیست. در نسخه اول تعدیل کاهنده باید به قسط مشخص متصل باشد تا معلوم باشد کدام تعهد را کم می‌کند.
+- مجموع REDUCEهای ACTIVE متصل به یک قسط نباید از مبلغ پایه همان قسط بیشتر شود؛ تخفیف/بخشودگی مازاد در نسخه اول رد می‌شود و به اعتبار قابل انتقال تبدیل نمی‌شود.
 - اگر installmentId مقدار دارد، آن قسط باید متعلق به planId باشد؛ Foreign Key مرکب یا اعتبارسنجی اتمیک لازم است.
-- تخصیص پرداخت به Charge از نوع REDUCE مجاز نیست.
+- تخصیص پرداخت به Charge از نوع REDUCE مجاز نیست؛ این شرط علاوه بر Repository باید با Trigger دیتابیس نیز کنترل شود.
 - لغو هزینه با VOIDED یا رویداد اصلاحی انجام می‌شود؛ رکورد حذف فیزیکی نمی‌شود.
 - تخفیف/بخشودگی نباید مانده را بی‌قاعده منفی کند؛ اعتبار مازاد نیازمند سیاست مستقل است.
 
@@ -333,7 +348,7 @@
 
 **کلید اصلی:** id
 
-قید یکتا: planId + revisionNumber. با unique partial index باید برای هر طرح حداکثر یک نسخه جاری وجود داشته باشد.
+قیدهای یکتا: `(planId, revisionNumber)` و `(planId, id)`؛ دومی برای Foreign Key مرکب Installment لازم است. با unique partial index باید برای هر طرح حداکثر یک نسخه جاری وجود داشته باشد.
 
 در صورت فعال‌شدن این قابلیت، Installment به scheduleRevisionId متصل می‌شود و اقساط قدیمی حذف یا بازنویسی نمی‌شوند. فقط نسخه جاری در مانده جاری طرح مشارکت می‌کند. در زمان تغییر نسخه، مجموع تعهد جدید باید با مانده قابل انتقال نسخه قبلی تطبیق داده شود؛ هر تفاوت با Charge/تعدیل صریح و تأییدشده ثبت می‌شود.
 
@@ -482,15 +497,35 @@ legacyAmountMinor به‌تنهایی مبلغ پرداخت‌شده را ثاب
 
 ### قیود دیتابیس و لایه Repository
 
-- Primary Key، Foreign Key، NOT NULL و UNIQUE متناسب تعریف شوند.
-- در PaymentAllocation دقیقاً یکی از installmentId و chargeId مقدار داشته باشد.
-- در Attachment دقیقاً یکی از ستون‌های مالک مقدار داشته باشد.
-- مبلغ Payment، Refund، Allocation، Reversal و Charge مثبت باشد؛ مبلغ پایه Installment منفی نباشد.
-- قید مرکب باید مانع اتصال قسط/هزینه به planId اشتباه شود.
-- Foreign Key مرکب برای PaymentAllocationReversal باید تضمین کند PaymentRefund و PaymentAllocation به همان Payment تعلق دارند.
-- برابری ارز Payment با ارز طرح مقصد در Repository و در صورت امکان با trigger بررسی شود.
-- مجموع تخصیص‌ها، برگشت‌ها و reversalها باید اتمیک کنترل شود.
-- فعال بودن Foreign Key در SQLite باید در تنظیم Driver و آزمون واقعی تأیید شود.
+قیود زیر باید در DDL واقعی SQLDelight/SQLite تعریف و در تست دیتابیس اثبات شوند؛ صرف توضیح در Repository یا نام‌گذاری Foreign Key کافی نیست.
+
+**کلیدهای کاندیدای یکتا برای Foreign Keyهای مرکب:**
+- Installment: علاوه بر PRIMARY KEY(id)، قید UNIQUE(planId, id).
+- InstallmentCharge: علاوه بر PRIMARY KEY(id)، قید UNIQUE(planId, id).
+- PaymentAllocation: علاوه بر PRIMARY KEY(id)، قید UNIQUE(paymentId, id).
+- PaymentRefund: علاوه بر PRIMARY KEY(id)، قید UNIQUE(paymentId, id).
+- ScheduleRevision: علاوه بر PRIMARY KEY(id)، قید UNIQUE(planId, id).
+
+**Foreign Keyهای مرکب الزامی:**
+- PaymentAllocation(planId, installmentId) → Installment(planId, id).
+- PaymentAllocation(planId, chargeId) → InstallmentCharge(planId, id).
+- PaymentAllocationReversal(paymentId, paymentAllocationId) → PaymentAllocation(paymentId, id).
+- PaymentAllocationReversal(paymentId, refundId) → PaymentRefund(paymentId, id)، هرگاه refundId مقدار داشته باشد.
+- Installment(planId, scheduleRevisionId) → ScheduleRevision(planId, id)، هرگاه scheduleRevisionId مقدار داشته باشد.
+
+در PaymentAllocation قید CHECK باید دقیقاً یکی از installmentId و chargeId را غیر NULL نگه دارد. NULL بودن ستون مقصد نامرتبط باعث می‌شود Foreign Key مرکب همان مقصد اعمال نشود. PaymentAllocation همچنان باید Foreign Key مستقل به Payment(id) داشته باشد.
+
+**قواعد بین‌ردیفی و Trigger/Transaction:**
+- PaymentAllocation فقط می‌تواند به Charge با effect=ADD و status=ACTIVE تخصیص یابد؛ تخصیص به REDUCE باید رد شود.
+- currencyCode در Payment باید با currencyCode طرح مقصد برابر باشد. چون PaymentAllocation چندطرحی است، این تطبیق برای هر مقصد در Repository و Trigger بررسی شود.
+- مجموع Allocation خالص هر Payment نباید از netPayment بیشتر شود.
+- مجموع Refundهای CONFIRMED نباید از مبلغ Payment بیشتر شود و Payment با وضعیت VOIDED نباید Refund تأییدشده داشته باشد.
+- مجموع Reversalهای مؤثر هر Allocation نباید از مبلغ Allocation بیشتر شود؛ مجموع Reversalهای متصل به یک Refund نیز نباید از مبلغ همان Refund بیشتر شود.
+- مجموع REDUCEهای ACTIVE یک قسط نباید از amountMinor آن بیشتر شود.
+- تغییر status در Payment یا PaymentRefund باید اثر محاسباتی تمام رکوردهای وابسته را در همان transaction معتبر نگه دارد.
+- برای جلوگیری از race و دورزدن محدودیت‌ها، اعتبارسنجی و درج/تغییر رکوردهای مرتبط باید در یک transaction اتمیک انجام شود؛ Triggerها سد نهایی یکپارچگی و Repository محل ارائه خطای قابل‌فهم به UI است.
+- Foreign Key در SQLite باید در تنظیم Driver فعال باشد و با آزمون runtime اثبات شود؛ تعریف رابطه در فایل schema به‌تنهایی کافی نیست.
+
 
 ## ۹. محاسبات مالی و وضعیت‌ها
 
@@ -523,22 +558,35 @@ unallocatedBalance =
     netPayment - SUM(netAllocationهای Payment)
 ~~~
 
-unallocatedBalance نباید منفی شود. این مقدار، پرداخت اضافه یا تخصیص‌نیافته‌ای است که می‌تواند بعداً به قسط یا هزینه دیگری اختصاص یابد.
+unallocatedBalance نباید منفی شود. این مبلغ به خود Payment تعلق دارد، نه به یک طرح خاص؛ چون Payment می‌تواند بین چند طرح تخصیص یابد و فیلد ownerPlanId ندارد. در نسخه اول، این اعتبار عمومی/بدون مالک طرح باقی می‌ماند و فقط با ثبت Allocation جدید مصرف می‌شود. تا پیش از آن، از مانده رسمی هیچ طرحی کم نمی‌شود و باید جدا از مانده بدهی طرح نمایش داده شود.
 
-### ۹.۳. مانده تعهد پایه قسط
+### ۹.۳. مانده تعهد پایه قسط و مانده Charge
+
+Chargeهای افزایشی و کاهشی نباید در یک فرمول با هم جمع شوند. فرمول نسخه اول به‌صورت زیر است:
 
 ~~~text
-installmentBalance =
+installmentBaseBalance =
     installment.amountMinor
-    + تعدیل‌های افزایشی/کاهشی فعال مختص قسط
-    - تخصیص خالص به خود قسط
+    - SUM(مبالغ Chargeهای REDUCE با status=ACTIVE متصل به همان قسط)
+    - SUM(netAllocationهای مستقیم به همان Installment)
+
+addChargeBalance =
+    charge.amountMinor
+    - SUM(netAllocationهای مستقیم با chargeId برابر همان Charge)
+    فقط برای Chargeهایی که effect=ADD و status=ACTIVE هستند
 ~~~
 
-Chargeهای افزایشی مستقل، مانده جداگانه دارند و PaymentAllocation آن‌ها با chargeId ثبت می‌شود. Chargeهای کاهنده بدهی ایجاد نمی‌کنند و مستقیماً قابل پرداخت نیستند.
+قواعد محاسبه:
+- مبلغ پایه Installment فقط تعهد پایه است و هیچ Charge از نوع ADD به آن اضافه نمی‌شود.
+- Chargeهای REDUCE فقط از تعهد پایه قسط مشخص‌شده کم می‌شوند؛ برای آن‌ها Allocation ساخته نمی‌شود.
+- Chargeهای ADD، چه در سطح یک قسط و چه در سطح کل طرح، مانده مستقل دارند و فقط با Allocation دارای chargeId تسویه می‌شوند.
+- مجموع REDUCEهای فعال نباید از مبلغ پایه قسط بیشتر شود؛ بنابراین installmentBaseBalance و addChargeBalance نباید منفی شوند. ورودی مازاد رد یا به‌صورت اصلاح صریح ثبت می‌شود، نه اینکه خودکار به اعتبار تبدیل شود.
+- Allocationهای محاسبه‌شده همان netAllocation بخش ۹.۱ هستند؛ Allocation متعلق به Payment باطل‌شده یا Reversal متصل به Refund باطل‌شده در آن‌ها اثر ندارد.
+
 
 ### ۹.۴. مانده کل طرح
 
-مانده طرح برابر مجموع مانده تعهد پایه اقساط، هزینه‌های افزایشی فعال سطح قسط و هزینه‌های افزایشی فعال سطح طرح، پس از تخصیص‌های خالص است. تخفیف و بخشودگی از تعهد متناظر کم می‌شود. مانده منفی یا اعتبار مازاد فقط با سیاست صریح اعتبار قابل انتقال مجاز است.
+مانده طرح برابر مجموع installmentBaseBalance همه اقساط جاری همان طرح، به‌علاوه addChargeBalance همه Chargeهای افزایشی ACTIVE در سطح قسط و سطح طرح است. Chargeهای REDUCE فقط در installmentBaseBalance و دقیقاً یک بار اثر دارند؛ Chargeهای ADD فقط در مانده مستقل خودشان محاسبه می‌شوند. اعتبار تخصیص‌نیافته Payment به این جمع وارد نمی‌شود. تخفیف/بخشش بیشتر از تعهد پایه در نسخه اول رد می‌شود و اعتبار مازاد تولید نمی‌کند.
 
 ### ۹.۵. وضعیت قسط
 
@@ -638,14 +686,18 @@ Plan.sq در حال حاضر چهار جدول دارد:
 
 ## ۱۴. ایندکس‌ها و آزمون‌های الزامی
 
-ایندکس‌های پیشنهادی:
-- Installment: (planId, dueDate, sequenceNumber)
-- PaymentAllocation: (paymentId)، (installmentId)، (chargeId)
-- PaymentRefund: (paymentId)
-- PaymentAllocationReversal: (paymentAllocationId)، (refundId)
-- InstallmentCharge: (planId, installmentId, effectiveDate, status)
+ایندکس‌ها و قیود یکتا:
+- Installment: UNIQUE(planId, id) و ایندکس جست‌وجو (planId, dueDate, sequenceNumber)
+- InstallmentCharge: UNIQUE(planId, id) و ایندکس (planId, installmentId, effectiveDate, status)
+- Payment: UNIQUE partial (idempotencyScope, idempotencyKey) WHERE idempotencyKey IS NOT NULL
+- PaymentAllocation: UNIQUE(paymentId, id) و ایندکس‌های (paymentId)، (installmentId)، (chargeId)
+- PaymentRefund: UNIQUE(paymentId, id) و ایندکس (paymentId)
+- PaymentAllocationReversal: ایندکس‌های (paymentAllocationId)، (refundId)
+- ScheduleRevision: UNIQUE(planId, id) و UNIQUE(planId, revisionNumber)
 - SyncOutbox: (nextAttemptAt, createdAt)
 - SyncTombstone: (acknowledgedAt)
+
+قید یکتای idempotency روی جدول Payment است؛
 
 آزمون‌های مالی:
 - چند پرداخت جزئی برای یک قسط؛
@@ -698,19 +750,24 @@ Plan.sq در حال حاضر چهار جدول دارد:
 - تأیید Tombstone به‌ازای دستگاه؛
 - تعریف و آزمون حل تعارض.
 
-## ۱۶. تصمیم‌های لازم پیش از کدنویسی
+## ۱۶. تصمیم‌های تثبیت‌شده و موارد باز پیش از کدنویسی
 
-1. در نسخه اول، تخصیص یک Payment به چند طرح با ارز یکسان فعال شود؟ این طرح آن را پشتیبانی می‌کند.
-2. وضعیت قدیمی isPaid با تأیید صریح کاربر به Payment تبدیل شود یا فقط برای نمایش نگهداری شود؟
-3. تخفیف/بخشودگی بیشتر از مانده چگونه مدیریت شود: اعتبار قابل انتقال یا رد/اصلاح ورودی؟
-4. بازچینی برنامه پس از پرداخت‌های قبلی در کدام نسخه محصول ارائه شود؟
-5. پیوست‌های مالی وارد بکاپ ابری شوند یا فقط محلی بمانند؟ تا طراحی رمزنگاری، وارد بکاپ ابری نشوند.
-6. همگام‌سازی آینده سرورمحور است یا مستقیم بین دستگاه‌ها؟ مدل تأیید Tombstone و cursorها باید با این تصمیم نهایی شود.
+### تصمیم‌های تثبیت‌شده در بازنگری ۳
+1. یک Payment می‌تواند به چند طرح تخصیص یابد، مشروط به اینکه ارز همه طرح‌های مقصد با ارز Payment یکسان باشد.
+2. مانده تخصیص‌نیافته به‌صورت اعتبار عمومی و بدون مالک طرح باقی می‌ماند؛ تا زمان تخصیص صریح، از مانده هیچ طرحی کم نمی‌شود.
+3. تخفیف/بخشودگی REDUCE بیش از مبلغ پایه قابل کاهش در نسخه اول رد می‌شود؛ اعتبار مازاد یا انتقال خودکار آن پشتیبانی نمی‌شود.
+4. یکتایی idempotency با جفت idempotencyScope + idempotencyKey و UNIQUE partial index enforce می‌شود.
+5. روابط مرکب مورد نیاز دارای کلید کاندیدای یکتای مشخص هستند و باید در SQLite واقعاً به‌صورت Foreign Key تعریف شوند.
 
+### موارد باز محصولی/معماری
+1. وضعیت قدیمی isPaid با تأیید صریح کاربر به Payment تبدیل شود یا فقط برای نمایش نگهداری شود؟ تا زمان تعیین تکلیف، داده legacy وارد محاسبات قطعی نمی‌شود.
+2. بازچینی برنامه پس از پرداخت‌های قبلی در کدام نسخه محصول ارائه شود؟ ScheduleRevision و InstallmentReplacement همچنان توسعه آینده‌اند.
+3. پیوست‌های مالی در آینده فقط محلی بمانند یا پس از طراحی رمزنگاری و انتقال امن وارد بکاپ ابری شوند؟ تا آن زمان وارد بکاپ ابری نمی‌شوند.
+4. همگام‌سازی آینده سرورمحور است یا مستقیم بین دستگاه‌ها؟ مدل cursor، تأیید Tombstone و حل تعارض باید با این تصمیم نهایی شود.
 ---
 
 ## جمع‌بندی
 
-طرح بازنگری‌شده شامل **۷ جدول هسته مالی**، **۲ جدول همگام‌سازی موجود**، **۸ جدول توسعه آینده** و **یک جدول موقت سازگاری مهاجرت** است. هسته مالی بر Payment، PaymentAllocation، PaymentRefund و PaymentAllocationReversal استوار است تا قسط، تراکنش پولی، برگشت و اصلاح تخصیص با یکدیگر اشتباه نشوند.
+طرح بازنگری‌شده در نسخه ۳ شامل **۷ جدول هسته مالی**، **۲ جدول همگام‌سازی موجود**، **۸ جدول توسعه آینده** و **یک جدول موقت سازگاری مهاجرت** است. یافته‌های آزمون مرجع درباره فرمول مانده، اعتبار تخصیص‌نیافته، idempotency و Foreign Keyهای مرکب در قواعد معماری این نسخه اعمال شده‌اند. هسته مالی بر Payment، PaymentAllocation، PaymentRefund و PaymentAllocationReversal استوار است تا قسط، تراکنش پولی، برگشت و اصلاح تخصیص با یکدیگر اشتباه نشوند.
 
-این سند محدودیت ارز، تاریخ شمسی، بکاپ فعلی، همگام‌سازی ناقص و داده قدیمی isPaid را روشن می‌کند. اجرای آن باید مرحله‌ای و همراه با migration افزایشی و آزمون‌های مالی باشد؛ بازنگری مستندات به‌تنهایی دیتابیس واقعی را تغییر نمی‌دهد.
+این سند محدودیت ارز، تاریخ شمسی، بکاپ فعلی، همگام‌سازی ناقص و داده قدیمی isPaid را روشن می‌کند. فرمول‌های مالی و کلیدهای مرکب اکنون به‌صورت صریح تعریف شده‌اند؛ بااین‌حال این موارد هنوز باید پس از پیاده‌سازی به‌وسیله تست‌های واقعی SQLite/SQLDelight اثبات شوند. اجرای آن باید مرحله‌ای و همراه با migration افزایشی و آزمون‌های مالی باشد؛ بازنگری مستندات به‌تنهایی دیتابیس واقعی را تغییر نمی‌دهد.
