@@ -13,6 +13,9 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+        androidUnitTest.dependencies {
+            implementation("app.cash.sqldelight:sqlite-driver:2.0.2")
+        }
         androidMain.dependencies {
             implementation("app.cash.sqldelight:android-driver:2.0.2")
         }
