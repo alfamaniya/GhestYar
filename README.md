@@ -35,6 +35,9 @@ GhestYar/
 ├── docs/
 │   ├── design/calendar-redesign-spec.md
 │   ├── design/installments-roadmap.md
+│   ├── design/installment-overview-card-spec.md
+│   ├── design/installment-management-screen-spec.md
+│   ├── design/installment-details-card-spec.md
 │   └── security/encryption.md
 ├── build.gradle.kts
 ├── gradle.properties
@@ -72,8 +75,13 @@ GhestYar/
 
 ## اسناد طراحی و تصمیم‌های آینده
 
-- **[مشخصات بازطراحی تقویم اقساط](docs/design/calendar-redesign-spec.md):** مرجع مستقل طراحی تقویم، شامل تفکیک روز جاری و انتخاب‌شده، کنترل‌های ماه، چرخنده ماه و سال شمسی، نشانگر اقساط، فهرست ماه و جزئیات روز. این سند هنوز پیاده‌سازی نشده است.
-- **[نقشه راه یکپارچه اقساط](docs/design/installments-roadmap.md):** تنها مرجع اولویت‌بندی سه مرحله طراحی و پیاده‌سازی اقساط: کارت کلی اقساط، اصلاح صفحه مدیریت اقساط و کارت جزئیات اقساط. این سند فقط عنوان مراحل، اولویت و وضعیت هر مرحله را نگهداری می‌کند؛ جزئیات طراحی پراکنده در اسناد مستقل نگهداری نمی‌شوند.
+- **[مشخصات بازطراحی تقویم اقساط](docs/design/calendar-redesign-spec.md):** مرجع مستقل طراحی تقویم؛ هنوز پیاده‌سازی نشده است.
+- **[نقشه راه یکپارچه اقساط](docs/design/installments-roadmap.md):** مرجع اولویت‌بندی سه مرحله پیاده‌سازی اقساط و وضعیت هر مرحله.
+- **[کارت کلی اقساط](docs/design/installment-overview-card-spec.md):** جزئیات محتوای کارت خلاصه، قواعد سررسید، محاسبات پرداخت و نوار پیشرفت.
+- **[صفحه مدیریت اقساط](docs/design/installment-management-screen-spec.md):** جزئیات ساختار صفحه، حفظ ناوبری و ویرایش نام وام و بانک.
+- **[کارت جزئیات اقساط](docs/design/installment-details-card-spec.md):** جزئیات فهرست اقساط و ویرایش توضیح، مبلغ، تاریخ و قواعد یکپارچگی داده.
+
+اسناد جزئیات، مرجع طراحی هر مرحله هستند؛ نقشه راه فقط اولویت و وضعیت را نگهداری می‌کند.
 
 ## هویت بصری، آیکون و تم
 
