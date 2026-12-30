@@ -3,10 +3,8 @@ package com.alfamaniya.ghestyar.feature.backup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -21,7 +19,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +38,7 @@ fun BackupScreen(
     state: DriveBackupUiState,
     onConnect: () -> Unit,
     onBackupNow: () -> Unit,
-    onRestore: (String) -> Unit,
+    onRestore: () -> Unit,
     onSetAutomatic: (Boolean) -> Unit,
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier
@@ -50,8 +47,6 @@ fun BackupScreen(
     var showAccountManager by remember { mutableStateOf(false) }
     var showRestoreConfirmation by remember { mutableStateOf(false) }
     var showDisconnectConfirmation by remember { mutableStateOf(false) }
-    var showRecoveryCode by remember { mutableStateOf(false) }
-    var recoveryCodeInput by remember { mutableStateOf("") }
     var showError by remember(state.error) { mutableStateOf(state.error != null) }
     val clipboard = LocalClipboardManager.current
 
@@ -162,21 +157,18 @@ fun BackupScreen(
                         ) { Text("بازیابی") }
                     }
                     if (state.busy) {
-                        Text("در حال انجام عملیات…", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            "در حال انجام عملیات…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                     if (state.error != null) {
                         TextButton(onClick = { showError = true }, modifier = Modifier.fillMaxWidth()) {
                             Text("نمایش خطا", color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    if (state.recoveryCode != null) {
-                        TextButton(
-                            onClick = { showRecoveryCode = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("مشاهده و کپی رمز بازیابی") }
-                    }
-                                    }
+                }
             }
 
             LiquidGlassCard(Modifier.fillMaxWidth().heightIn(min = 180.dp), contentPadding = 0.dp) {
@@ -289,7 +281,9 @@ fun BackupScreen(
         AlertDialog(
             onDismissRequest = { showConsent = false },
             title = { Text("فعال‌سازی پشتیبان‌گیری خودکار") },
-            text = { Text("با تأیید شما، قسط‌یار به فضای اختصاصی خودش در Google Drive دسترسی می‌گیرد و پس از هر تغییر اطلاعات، نسخه پشتیبان را خودکار به‌روزرسانی می‌کند. این دسترسی شامل فایل‌های عادی Drive شما نیست.") },
+            text = {
+                Text("با تأیید شما، قسط‌یار به فضای اختصاصی خودش در Google Drive دسترسی می‌گیرد و پس از هر تغییر اطلاعات، نسخه پشتیبان را خودکار به‌روزرسانی می‌کند. این دسترسی شامل فایل‌های عادی Drive شما نیست.")
+            },
             confirmButton = {
                 Button(onClick = { showConsent = false; onConnect() }) { Text("تأیید و اتصال") }
             },
@@ -304,27 +298,15 @@ fun BackupScreen(
             onDismissRequest = { showRestoreConfirmation = false },
             title = { Text("بازیابی اطلاعات") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("بازیابی، اطلاعات فعلی اقساط روی این دستگاه را با اطلاعات نسخه پشتیبان جایگزین می‌کند.")
-                    OutlinedTextField(
-                        value = recoveryCodeInput,
-                        onValueChange = { recoveryCodeInput = it.uppercase() },
-                        label = { Text("رمز بازیابی") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                Text("قسط‌یار از همان حساب Google متصل‌شده نسخه پشتیبان را دریافت می‌کند. اطلاعات فعلی اقساط روی این دستگاه با اطلاعات نسخه پشتیبان جایگزین می‌شود.")
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        val code = recoveryCodeInput.trim()
-                        if (code.isNotBlank()) {
-                            showRestoreConfirmation = false
-                            onRestore(code)
-                        }
+                        showRestoreConfirmation = false
+                        onRestore()
                     },
-                    enabled = recoveryCodeInput.trim().isNotBlank()
+                    enabled = !state.busy
                 ) { Text("جایگزینی و بازیابی") }
             },
             dismissButton = {
@@ -333,35 +315,13 @@ fun BackupScreen(
         )
     }
 
-    if (showRecoveryCode) {
-        val recoveryCode = state.recoveryCode
-        if (recoveryCode != null) {
-            AlertDialog(
-                onDismissRequest = { showRecoveryCode = false },
-                title = { Text("رمز بازیابی") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("این رمز را در جای امن نگه دارید. بدون آن بازیابی پشتیبان روی دستگاه جدید ممکن نیست.")
-                        SelectionContainer {
-                            Text(recoveryCode, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(onClick = { clipboard.setText(AnnotatedString(recoveryCode)) }) { Text("کپی") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showRecoveryCode = false }) { Text("بستن") }
-                }
-            )
-        }
-    }
-
     if (showDisconnectConfirmation) {
         AlertDialog(
             onDismissRequest = { showDisconnectConfirmation = false },
             title = { Text("قطع اتصال Google Drive") },
-            text = { Text("پشتیبان‌گیری خودکار متوقف و دسترسی قسط‌یار به Google Drive لغو می‌شود. اطلاعات محلی برنامه حذف نخواهد شد.") },
+            text = {
+                Text("پشتیبان‌گیری خودکار متوقف و دسترسی قسط‌یار به Google Drive لغو می‌شود. اطلاعات محلی برنامه حذف نخواهد شد.")
+            },
             confirmButton = {
                 Button(onClick = { showDisconnectConfirmation = false; onDisconnect() }) { Text("قطع اتصال") }
             },
