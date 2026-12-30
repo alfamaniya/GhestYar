@@ -33,7 +33,7 @@ fun AppScreenContent(
     driveBackupState: DriveBackupUiState,
     onConnectDrive: () -> Unit,
     onBackupNow: () -> Unit,
-    onRestoreDrive: (String) -> Unit,
+    onRestoreDrive: () -> Unit,
     onSetAutomaticBackup: (Boolean) -> Unit,
     onDisconnectDrive: () -> Unit,
     onLocalDataChanged: () -> Unit,
