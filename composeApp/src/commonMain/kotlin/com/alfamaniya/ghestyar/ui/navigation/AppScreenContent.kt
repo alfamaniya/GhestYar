@@ -13,7 +13,6 @@ import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
 import com.alfamaniya.ghestyar.feature.reminders.ReminderSettingsScreen
 import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
 import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
-import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.contact.ContactDeveloperScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
