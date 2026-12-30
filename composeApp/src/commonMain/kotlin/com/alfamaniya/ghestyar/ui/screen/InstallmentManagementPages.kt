@@ -18,6 +18,7 @@ import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.core.format.toPersianDigits
+import com.alfamaniya.ghestyar.domain.date.epochDayOfMonthStart
 import com.alfamaniya.ghestyar.domain.date.formatJalaliDate
 import com.alfamaniya.ghestyar.domain.date.jalaliMonthLength
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
@@ -442,7 +443,10 @@ private fun InstallmentTimelineRow(
                 if (editMode && editingField == "amount") {
                     OutlinedTextField(
                         value = amountDraft,
-                        onValueChange = { amountDraft = normalizeJalaliDigits(it).filter(Char::isDigit) },
+                        onValueChange = {
+                            amountDraft = normalizeJalaliDigits(it).filter(Char::isDigit)
+                            onDirtyChanged(amountDraft != item.amountMinor.toString())
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("مبلغ به ${currencyCode}") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -470,8 +474,12 @@ private fun InstallmentTimelineRow(
             onDismiss = { showDatePicker = false },
             onConfirm = { date ->
                 showDatePicker = false
-                val outOfOrder = (previousDueDate != null && date < previousDueDate) ||
-                    (nextDueDate != null && date > nextDueDate)
+                val selectedDayNumber = jalaliDateOrdinal(date)
+                val previousDayNumber = previousDueDate?.let(::jalaliDateOrdinal)
+                val nextDayNumber = nextDueDate?.let(::jalaliDateOrdinal)
+                val outOfOrder = selectedDayNumber != null &&
+                    ((previousDayNumber != null && selectedDayNumber < previousDayNumber) ||
+                        (nextDayNumber != null && selectedDayNumber > nextDayNumber))
                 if (outOfOrder) pendingDateWarning = date else saveDate(date)
             }
         )
@@ -492,6 +500,16 @@ private fun InstallmentTimelineRow(
             )
         }
     }
+}
+
+private fun jalaliDateOrdinal(value: String): Long? {
+    val normalized = normalizeJalaliDate(value)
+    if (!isValidJalaliDate(normalized)) return null
+    val parts = normalized.split("/")
+    val year = parts[0].toInt()
+    val month = parts[1].toInt()
+    val day = parts[2].toInt()
+    return epochDayOfMonthStart(year, month) + day - 1L
 }
 
 @Composable
