@@ -242,6 +242,7 @@ SELECT
         WHERE c.planId = p.id
     ), 0) AS outstandingMinor
 FROM InstallmentPlan p;
+
 insertPayment:
 INSERT INTO Payment(
     id, amountMinor, currencyCode, paymentDate, recordedAt, methodCode, methodLabel,
@@ -275,6 +276,12 @@ INSERT INTO InstallmentCharge(
     effectiveDate, status, description, createdAt, modifiedAt
 )
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertLegacyInstallmentPaymentState:
+INSERT INTO LegacyInstallmentPaymentState(
+    installmentId, legacyIsPaid, resolutionStatus, resolvedPaymentId
+)
+VALUES (?, ?, ?, ?);
 
 updatePaymentStatus:
 UPDATE Payment SET status = ?, voidReason = ? WHERE id = ?;
@@ -323,6 +330,12 @@ selectPaymentAllocationReversalCount:
 SELECT COUNT(*) AS reversalCount
 FROM PaymentAllocationReversal
 WHERE paymentId = ?;
+
+selectBackupRestoreDependencyCounts:
+SELECT
+    (SELECT COUNT(*) FROM PaymentAllocation) AS paymentAllocationCount,
+    (SELECT COUNT(*) FROM InstallmentCharge) AS installmentChargeCount,
+    (SELECT COUNT(*) FROM LegacyInstallmentPaymentState) AS legacyStateCount;
 
 selectInstallmentDueDate:
 SELECT dueDate
