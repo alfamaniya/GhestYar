@@ -13,7 +13,6 @@ import com.alfamaniya.ghestyar.ui.navigation.AppScreen
 @Composable
 fun GhestYarNavigationDrawerContent(
     currentScreen: AppScreen,
-    onBackupClick: () -> Unit,
     onReminderSettingsClick: () -> Unit,
     onArchivedInstallmentsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
@@ -31,14 +30,6 @@ fun GhestYarNavigationDrawerContent(
             fontWeight = FontWeight.Bold
         )
 
-        NavigationDrawerItem(
-            icon = { Text("☁") },
-            label = { Text("پشتیبان‌گیری و بازیابی") },
-            selected = currentScreen == AppScreen.BACKUP,
-            colors = drawerItemColors(),
-            onClick = onBackupClick,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        )
         NavigationDrawerItem(
             icon = { Text("🔔") },
             label = { Text("یادآوری‌ها و اعلان‌ها") },
