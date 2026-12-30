@@ -7,6 +7,7 @@ import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.model.visibleCharacterCount
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.domain.usecase.AddPlan
 import com.alfamaniya.ghestyar.domain.usecase.ArchivePlan
@@ -99,7 +100,7 @@ class InstallmentManagementState(private val repository: InstallmentRepository) 
 
     fun updateInstallmentDescription(installmentId: String, description: String?) {
         val normalized = description?.trim()?.takeIf { it.isNotEmpty() }
-        require((normalized?.length ?: 0) <= 10) { "توضیح قسط حداکثر ۱۰ نویسه است." }
+        require((normalized?.let(::visibleCharacterCount) ?: 0) <= 10) { "توضیح قسط حداکثر ۱۰ نویسه است." }
         repository.updateInstallmentDescription(installmentId, normalized)
         refresh()
     }
