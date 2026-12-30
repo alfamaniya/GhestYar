@@ -288,6 +288,10 @@ class FinancialLedgerDatabaseTest {
                 1_000_000L,
                 database.financialLedgerQueries.selectPaymentUnallocatedBalance("P09").executeAsOne()
             )
+            assertEquals(
+                "1405/10/10",
+                database.financialLedgerQueries.selectInstallmentDueDate("I10").executeAsOne()
+            )
             assertEquals(0L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I01").executeAsOne())
             assertEquals(7_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I03").executeAsOne())
             assertEquals(10_000_000L, database.financialLedgerQueries.selectInstallmentFinancialBalance("I06").executeAsOne())
