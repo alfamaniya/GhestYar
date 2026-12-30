@@ -15,73 +15,92 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 
-/** Contact destinations stay disabled until verified usernames, channel links and email are supplied. */
+private const val TELEGRAM_CHANNEL_URL = "https://t.me/GhestYarApp"
+private const val EITAA_CHANNEL_URL = "https://eitaa.com/GhestYarApp"
+private const val BALE_CHANNEL_URL = "https://ble.ir/GhestYarApp"
+
 @Composable
 fun ContactDeveloperScreen(modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("✉", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
-        Text("ارتباط با توسعه‌دهنده", style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("پیشنهاد، انتقاد یا مشکلی داری؟ خوشحال می‌شوم ازت بشنوم.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            "ارتباط با توسعه‌دهنده",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            "پیشنهاد، انتقاد یا مشکلی داری؟ خوشحال می‌شوم ازت بشنوم.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
 
         LiquidGlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("راه‌های ارتباطی", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                ContactActionRow("تلگرام", "واتساپ")
-                ContactActionRow("بله", "ایتا")
-                ContactAction("ایمیل")
-                Text("دکمه‌های ارتباطی پس از ثبت شناسه‌ها و نشانی ایمیل فعال می‌شوند.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("کانال‌های رسمی قسط‌یار", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(
+                    "برای دنبال‌کردن اخبار، اطلاعیه‌ها و دریافت آخرین نسخه‌های قسط‌یار، ما را در شبکه‌های اجتماعی دنبال کن.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                ChannelAction("تلگرام", onClick = { uriHandler.openUri(TELEGRAM_CHANNEL_URL) }, primary = true)
+                ChannelAction("ایتا", onClick = { uriHandler.openUri(EITAA_CHANNEL_URL) })
+                ChannelAction("بله", onClick = { uriHandler.openUri(BALE_CHANNEL_URL) })
             }
         }
 
-        LiquidGlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("دریافت آخرین نسخه قسط‌یار", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text("برای دریافت نسخه‌های جدید و اطلاع از به‌روزرسانی‌ها، کانال‌های رسمی قسط‌یار را دنبال کن.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                ContactAction("دانلود نسخه جدید از تلگرام", primary = true)
-                ContactAction("دانلود نسخه جدید از بله", primary = true)
-                Text("پیوند کانال‌ها پس از دریافت لینک رسمی فعال می‌شوند.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center)
-            }
-        }
-
-        Text("توسعه‌دهنده قسط‌یار\nعلی‌رضا ممقانیان", style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(
+            "توسعه‌دهنده قسط‌یار\nعلیرضا ممقانیان",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            "قسط‌یار؛ مدیریت آسان اقساط",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
-private fun ContactActionRow(first: String, second: String) {
+private fun ChannelActionRow(first: String, second: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ContactAction(first, modifier = Modifier.weight(1f))
-        ContactAction(second, modifier = Modifier.weight(1f))
+        ChannelAction(first, onClick = {}, modifier = Modifier.weight(1f))
+        ChannelAction(second, onClick = {}, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun ContactAction(label: String, modifier: Modifier = Modifier, primary: Boolean = false) {
+private fun ChannelAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false
+) {
     if (primary) {
-        Button(onClick = {}, enabled = false, modifier = modifier.fillMaxWidth()) {
+        Button(onClick = onClick, modifier = modifier.fillMaxWidth()) {
             Text(label, textAlign = TextAlign.Center)
         }
     } else {
-        OutlinedButton(onClick = {}, enabled = false, modifier = modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onClick, modifier = modifier.fillMaxWidth()) {
             Text(label, textAlign = TextAlign.Center)
         }
     }
