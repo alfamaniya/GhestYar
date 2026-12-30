@@ -465,6 +465,20 @@ BEGIN
     SELECT RAISE(ABORT, 'Charge details are immutable; void and create a corrected charge');
 END;
 
+CREATE TRIGGER Installment_validate_nonnegative_amount_insert
+BEFORE INSERT ON Installment
+WHEN NEW.amountMinor < 0
+BEGIN
+    SELECT RAISE(ABORT, 'Installment amount cannot be negative');
+END;
+
+CREATE TRIGGER Installment_validate_nonnegative_amount_update
+BEFORE UPDATE OF amountMinor ON Installment
+WHEN NEW.amountMinor < 0
+BEGIN
+    SELECT RAISE(ABORT, 'Installment amount cannot be negative');
+END;
+
 -- Preserve legacy paid flags for explicit reconciliation; never fabricate Payment rows.
 INSERT INTO LegacyInstallmentPaymentState(installmentId, legacyIsPaid, resolutionStatus)
 SELECT id, isPaid, 'PENDING'
