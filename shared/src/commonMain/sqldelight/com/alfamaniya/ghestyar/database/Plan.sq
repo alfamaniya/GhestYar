@@ -20,7 +20,8 @@ CREATE TABLE Installment (
     amountMinor INTEGER NOT NULL,
     isPaid INTEGER NOT NULL DEFAULT 0,
     modifiedAt INTEGER NOT NULL DEFAULT 0,
-    modifiedByDeviceId TEXT NOT NULL DEFAULT ''
+    modifiedByDeviceId TEXT NOT NULL DEFAULT '',
+    description TEXT
 );
 
 CREATE TABLE SyncOutbox (
@@ -57,22 +58,31 @@ selectPlans:
 SELECT * FROM InstallmentPlan ORDER BY firstDueDate;
 
 selectInstallmentsForPlan:
-SELECT * FROM Installment WHERE planId = ? ORDER BY dueDate, sequenceNumber;
+SELECT * FROM Installment WHERE planId = ? ORDER BY sequenceNumber;
 
 insertPlan:
 INSERT INTO InstallmentPlan(id, title, bankName, accountIdentifier, firstDueDate, createdDate, currencyCode, installmentCount, defaultAmountMinor, isArchived)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 insertInstallment:
-INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor, isPaid)
-VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor, isPaid, description)
+VALUES (?, ?, ?, ?, ?, ?, ?);
 
 -- Only the two editable display fields are changed. Financial, date, identity and sync fields remain untouched.
 updatePlanDetails:
 UPDATE InstallmentPlan SET title = ?, bankName = ? WHERE id = ?;
 
 updateInstallment:
-UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ? WHERE id = ?;
+UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ?, description = ? WHERE id = ?;
+
+updateInstallmentDescription:
+UPDATE Installment SET description = ? WHERE id = ?;
+
+updateInstallmentAmount:
+UPDATE Installment SET amountMinor = ? WHERE id = ?;
+
+updateInstallmentDueDate:
+UPDATE Installment SET dueDate = ? WHERE id = ?;
 
 archivePlan:
 UPDATE InstallmentPlan SET isArchived = 1 WHERE id = ?;
@@ -90,7 +100,7 @@ selectAllPlansForBackup:
 SELECT * FROM InstallmentPlan ORDER BY firstDueDate;
 
 selectAllInstallmentsForBackup:
-SELECT * FROM Installment ORDER BY dueDate, sequenceNumber;
+SELECT * FROM Installment ORDER BY sequenceNumber;
 
 deleteAllInstallments:
 DELETE FROM Installment;
