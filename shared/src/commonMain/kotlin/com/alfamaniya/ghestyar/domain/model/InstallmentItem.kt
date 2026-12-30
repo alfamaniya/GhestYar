@@ -9,5 +9,7 @@ data class InstallmentItem(
     val sequenceNumber: Long,
     val dueDate: String,
     val amountMinor: Long,
-    val isPaid: Boolean
+    val isPaid: Boolean,
+    /** Optional user-defined short note; does not affect installment identity or calculations. */
+    val description: String? = null
 )
