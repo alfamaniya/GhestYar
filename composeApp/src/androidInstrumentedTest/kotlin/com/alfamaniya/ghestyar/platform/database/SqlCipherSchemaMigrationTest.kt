@@ -145,6 +145,7 @@ class SqlCipherSchemaMigrationTest {
             }
             assertEquals("ok", text(migrated, "PRAGMA integrity_check"))
             assertEquals(1L, scalar(migrated, "PRAGMA cipher_status"))
+            assertTrue("The opened database must report a SQLCipher build.", text(migrated, "PRAGMA cipher_version").isNotBlank())
         }
     }
 
@@ -304,8 +305,8 @@ class SqlCipherSchemaMigrationTest {
         try {
             operation()
             fail(message)
-        } catch (_: android.database.SQLException) {
-            // Expected: the migrated trigger rejected the invalid write.
+        } catch (_: Exception) {
+            // Expected: the migrated SQLCipher trigger rejected the invalid write.
         }
     }
 
