@@ -4,7 +4,7 @@ import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Converts the local database to and from the backup file (format version 3). */
+/** Converts the local database to and from the backup file (format version 4). */
 class BackupData(private val database: GhestYarDatabase) {
     fun export(): String = database.transactionWithResult {
         val plans = JSONArray()
@@ -33,6 +33,7 @@ class BackupData(private val database: GhestYarDatabase) {
                     .put("dueDate", it.dueDate)
                     .put("amountMinor", it.amountMinor)
                     .put("isPaid", it.isPaid != 0L)
+                    .put("description", it.description ?: JSONObject.NULL)
             )
         }
         JSONObject()
@@ -78,7 +79,8 @@ class BackupData(private val database: GhestYarDatabase) {
                     it.getLong("sequenceNumber"),
                     it.getString("dueDate"),
                     it.getLong("amountMinor"),
-                    if (it.getBoolean("isPaid")) 1L else 0L
+                    if (it.getBoolean("isPaid")) 1L else 0L,
+                    it.stringOrNull("description")
                 )
             }
         }
@@ -90,6 +92,6 @@ class BackupData(private val database: GhestYarDatabase) {
 
     private companion object {
         const val FORMAT = "ghestyar-backup"
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }
