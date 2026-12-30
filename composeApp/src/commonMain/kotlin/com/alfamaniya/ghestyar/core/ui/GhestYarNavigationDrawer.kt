@@ -19,7 +19,8 @@ fun GhestYarNavigationDrawerContent(
     onAppearanceClick: () -> Unit,
     onAboutClick: () -> Unit,
     onReportsClick: () -> Unit,
-    onContactClick: () -> Unit
+    onContactClick: () -> Unit,
+    onHelpClick: () -> Unit
 ) {
     ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
         Spacer(Modifier.height(28.dp))
@@ -72,6 +73,14 @@ fun GhestYarNavigationDrawerContent(
             label = { Text("گزارش‌ها") },
             selected = false,
             onClick = onReportsClick,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            icon = { Text("❔", style = MaterialTheme.typography.titleMedium) },
+            label = { Text("راهنما") },
+            selected = currentScreen == AppScreen.HELP,
+            colors = drawerItemColors(),
+            onClick = onHelpClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
         NavigationDrawerItem(
