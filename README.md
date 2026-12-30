@@ -8,11 +8,11 @@
 GhestYar/
 ├── .github/
 │   └── workflows/
-│       ├── android-apk.yml                 # اجرای دستی تست‌ها و ساخت APK آزمایشی Android
+│       ├── android-apk.yml                 # اجرای دستی تست‌ها و ساخت APK تست با امضای مشترک
 │       ├── android-release.yml             # اعتبارسنجی نسخه، امضای APK/AAB و ساخت Draft Release
-│       └── ci.yml                          # تست واحد و Build نسخه‌های staging و production در CI
+│       └── ci.yml                          # تست واحد و ساخت APKهای امضاشده staging و production در CI
 ├── composeApp/
-│   ├── build.gradle.kts                    # تنظیمات Compose Multiplatform، پیکربندی Android و امضای خروجی‌ها
+│   ├── build.gradle.kts                    # تنظیمات Compose Multiplatform، پیکربندی Android و امضای مشترک خروجی‌ها
 │   └── src/
 │       ├── androidInstrumentedTest/
 │       │   ├── AndroidManifest.xml         # مانیفست مخصوص تست‌های ابزاری Android
@@ -137,19 +137,55 @@ GhestYar/
 - **composeApp**: رابط کاربری Compose و کدهای وابسته به Android را در بر می‌گیرد. کدهای `commonMain` بین پلتفرم‌ها مشترک‌اند و `androidMain` امکانات اختصاصی Android مانند اعلان و Google Drive را پیاده‌سازی می‌کند.
 - **shared**: مدل‌های دامنه، موارد کاربرد، قراردادهای مخزن داده، پیاده‌سازی SQLDelight و آزمون‌های واحد منطق مشترک را نگه می‌دارد. در پیکربندی فعلی این ماژول، هدف Android تعریف شده است.
 - **پایگاه داده**: طرح و کوئری‌ها در `Plan.sq` و تغییرات نسخه‌ای در پوشه `migrations` تعریف شده‌اند. اتصال تولیدی در `AndroidDatabase.kt` از SQLCipher و کلید حفاظت‌شده‌ی Android Keystore استفاده می‌کند.
-- **CI و بسته‌بندی**: گردش‌کارهای `.github/workflows` تست و ساخت را خودکار می‌کنند؛ فایل Release برای ساخت خروجی امضاشده به Secrets مربوط به امضای انتشار وابسته است.
+- **CI و بسته‌بندی**: گردش‌کارهای `.github/workflows` تست و ساخت را خودکار می‌کنند. APK تست، APK نسخه تولیدی و APK/AAB انتشار همگی با Keystore اختصاصی پروژه امضا می‌شوند؛ هیچ‌کدام به کلید پیش‌فرض Debug اندروید برنمی‌گردند.
+
+## هویت و امضای نسخه‌های Android
+
+نسخه‌های تست و تولیدی عمداً هویت نصب یکسانی دارند:
+
+| ویژگی | نسخه تستی (staging) | نسخه اصلی (production) |
+|---|---|---|
+| نام نمایشی | قسط‌یار (تست) | قسط‌یار |
+| Application ID | `com.alfamaniya.ghestyar` | `com.alfamaniya.ghestyar` |
+| versionName / versionCode | مشترک | مشترک |
+| کلید امضا | Keystore انتشار پروژه | همان Keystore |
+
+به همین دلیل نسخه تستی و اصلی هم‌زمان نصب نمی‌شوند؛ نصب یکی، نسخه قبلی را جایگزین/به‌روزرسانی می‌کند. Android برای پذیرش به‌روزرسانی، امضای معتبر یکسان و `versionCode` برابر یا بالاتر می‌خواهد. تنها تفاوت عمدی دو flavor، نام نمایشی برنامه است.
+
+**تمام APKها و AABهای Android باید با Keystore پروژه امضا شوند.** فایل زیر را در محیط محلی قرار بده و آن را به Git اضافه نکن؛ الگوی `*.keystore` در `.gitignore` قرار دارد:
+
+```text
+composeApp/ghestyar-release.keystore
+```
+
+Gradle برای ساخت APK/AAB این متغیرهای محیطی را لازم دارد:
+
+```text
+GHESYAR_RELEASE_STORE_PASSWORD
+GHESYAR_RELEASE_KEY_ALIAS
+GHESYAR_RELEASE_KEY_PASSWORD
+```
+
+در GitHub Actions نیز چهار Repository Secret زیر باید تنظیم باشند. مقادیر آن‌ها نباید در مخزن یا فایل‌های متنی ثبت شوند:
+
+```text
+GHESYAR_RELEASE_KEYSTORE_BASE64
+GHESYAR_RELEASE_STORE_PASSWORD
+GHESYAR_RELEASE_KEY_ALIAS
+GHESYAR_RELEASE_KEY_PASSWORD
+```
 
 ## دستورات متداول
 
-مخزن در حال حاضر فایل Gradle Wrapper (`gradlew`) ندارد؛ بنابراین دستورات زیر به نصب و در دسترس بودن Gradle در محیط اجرا نیاز دارند.
+مخزن در حال حاضر فایل Gradle Wrapper (`gradlew`) ندارد؛ بنابراین دستورات زیر به نصب و در دسترس بودن Gradle در محیط اجرا نیاز دارند. برای ساخت APK/AAB باید Keystore و سه متغیر محیطی امضا در همان محیط Gradle حاضر باشند.
 
-اجرای آزمون‌های واحد ماژول مشترک:
+اجرای آزمون‌های واحد ماژول مشترک (بدون ساخت APK):
 
 ```bash
 gradle :shared:testDebugUnitTest
 ```
 
-ساخت APK آزمایشی:
+ساخت APK تست با نام نمایشی «قسط‌یار (تست)»:
 
 ```bash
 gradle :composeApp:assembleStagingDebug
@@ -160,6 +196,14 @@ gradle :composeApp:assembleStagingDebug
 ```bash
 gradle :composeApp:assembleProductionDebug
 ```
+
+ساخت APK و AAB امضاشده نسخه انتشار:
+
+```bash
+gradle :composeApp:assembleRelease :composeApp:bundleRelease
+```
+
+گردش‌کار دستی `Android Test APK` پس از اجرای آزمون‌های واحد، APK تست را با همان Keystore امضا و به‌عنوان Artifact با نام `GhestYar-Test` بارگذاری می‌کند. در PRهای ساخته‌شده از fork، CI آزمون‌های واحد را اجرا می‌کند و مراحل ساخت امضاشده را به دلیل در دسترس نبودن Secrets رد می‌کند.
 
 > این README صرفاً ساختار و مسئولیت فایل‌های موجود در شاخه `main` را توصیف می‌کند. اگر فایل جدیدی اضافه، حذف یا جابه‌جا شود، درخت و توضیحات باید با کد واقعی به‌روزرسانی شوند.
 
