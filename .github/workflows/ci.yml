@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Shared tests and Android staging/production debug builds
+    name: Shared tests and signed Android debug builds
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -49,5 +49,60 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
-      - name: Run shared tests and build debug APKs
-        run: gradle :shared:testDebugUnitTest :composeApp:assembleStagingDebug :composeApp:assembleProductionDebug
+      - name: Run shared unit tests
+        run: gradle :shared:testDebugUnitTest
+
+      - name: Prepare shared signing keystore
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.GHESYAR_RELEASE_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64" || {
+            echo "Missing GHESYAR_RELEASE_KEYSTORE_BASE64 repository secret."
+            exit 1
+          }
+          mkdir -p composeApp
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-release.keystore
+          test -s composeApp/ghestyar-release.keystore
+          chmod 600 composeApp/ghestyar-release.keystore
+
+      - name: Build signed staging and production debug APKs
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          GHESYAR_RELEASE_STORE_PASSWORD: ${{ secrets.GHESYAR_RELEASE_STORE_PASSWORD }}
+          GHESYAR_RELEASE_KEY_ALIAS: ${{ secrets.GHESYAR_RELEASE_KEY_ALIAS }}
+          GHESYAR_RELEASE_KEY_PASSWORD: ${{ secrets.GHESYAR_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          test -n "$GHESYAR_RELEASE_STORE_PASSWORD"
+          test -n "$GHESYAR_RELEASE_KEY_ALIAS"
+          test -n "$GHESYAR_RELEASE_KEY_PASSWORD"
+          gradle :composeApp:assembleStagingDebug :composeApp:assembleProductionDebug
+
+      - name: Verify application identity and signing certificate
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        shell: bash
+        run: |
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          EXPECTED_PACKAGE="com.alfamaniya.ghestyar"
+          EXPECTED_SHA1="15814ffd344e272549c4c31830fbc6aa5e6c2ebf"
+
+          for variant in staging production; do
+            APK="composeApp/build/outputs/apk/$variant/debug/composeApp-$variant-debug.apk"
+            test -s "$APK"
+            "$BT/apksigner" verify --verbose --print-certs "$APK"
+
+            ACTUAL_SHA1="$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-1 digest: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+            test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
+
+            BADGING="$("$BT/aapt" dump badging "$APK")"
+            grep -Fq "package: name='$EXPECTED_PACKAGE'" <<< "$BADGING"
+            if [[ "$variant" == "staging" ]]; then
+              grep -Fq "application-label:'قسط‌یار (تست)'" <<< "$BADGING"
+            else
+              grep -Fq "application-label:'قسط‌یار'" <<< "$BADGING"
+            fi
+            echo "$BADGING" | grep -E "^(package:|application-label:)"
+            sha256sum "$APK"
+          done
