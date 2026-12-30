@@ -16,6 +16,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest
+import com.google.android.gms.common.AccountPicker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -121,17 +122,26 @@ class DriveBackupController(
         busy = true
         status.error = null
         refresh()
-        val intent = AccountManager.newChooseAccountIntent(
-            null,
-            null,
-            arrayOf(GOOGLE_ACCOUNT_TYPE),
-            true,
-            if (action == Action.DISCONNECT) "حساب متصل‌شده را برای قطع دسترسی انتخاب کنید"
-            else "حساب Google موردنظر برای پشتیبان‌گیری را انتخاب کنید",
-            null,
-            null,
-            null
-        )
+
+        val preferredAccountName = selectedAccountName ?: status.googleAccountName
+        val title = if (action == Action.DISCONNECT) {
+            "انتخاب حساب متصل برای قطع دسترسی"
+        } else {
+            "انتخاب حساب Google برای پشتیبان‌گیری قسط‌یار"
+        }
+        val options = AccountPicker.AccountChooserOptions.Builder()
+            .setAllowableAccountsTypes(listOf(GOOGLE_ACCOUNT_TYPE))
+            .setAlwaysShowAccountPicker(true)
+            .setSelectedAccount(
+                preferredAccountName?.let { Account(it, GOOGLE_ACCOUNT_TYPE) }
+            )
+            .setTitleOverrideText(title)
+            .build()
+
+        // Use the Google Play services picker rather than the legacy Android
+        // framework chooser. This keeps the account-selection UI consistent
+        // with current Google services and lets us provide a clear Persian title.
+        val intent = AccountPicker.newChooseAccountIntent(options)
         pendingAccountAction = action
         try {
             accountLauncher.launch(intent)
