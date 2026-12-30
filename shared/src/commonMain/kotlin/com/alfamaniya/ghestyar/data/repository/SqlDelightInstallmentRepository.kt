@@ -26,6 +26,15 @@ class SqlDelightInstallmentRepository(
     override fun updateInstallment(item: InstallmentItem) =
         localDataSource.updateInstallment(item)
 
+    override fun updateInstallmentDescription(installmentId: String, description: String?) =
+        localDataSource.updateInstallmentDescription(installmentId, description)
+
+    override fun updateInstallmentAmount(installmentId: String, amountMinor: Long) =
+        localDataSource.updateInstallmentAmount(installmentId, amountMinor)
+
+    override fun updateInstallmentDueDate(installmentId: String, dueDate: String) =
+        localDataSource.updateInstallmentDueDate(installmentId, dueDate)
+
     override fun deleteInstallment(installmentId: String) =
         localDataSource.deleteInstallment(installmentId)
 
