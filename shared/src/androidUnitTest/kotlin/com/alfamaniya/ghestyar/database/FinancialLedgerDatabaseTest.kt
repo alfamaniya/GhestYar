@@ -20,11 +20,11 @@ class FinancialLedgerDatabaseTest {
             allocate(database, "allocation", "payment", "plan", "installment", null, 900L)
 
             assertEquals(0L, database.financialLedgerQueries
-                .selectInstallmentFinancialBalance("installment").executeAsOne().balanceMinor)
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
             assertEquals(50L, database.financialLedgerQueries
-                .selectChargeFinancialBalance("fee").executeAsOne().balanceMinor)
+                .selectChargeFinancialBalance("fee").executeAsOne())
             assertEquals(50L, database.financialLedgerQueries
-                .selectPlanFinancialBalance("plan").executeAsOne().outstandingMinor)
+                .selectPlanFinancialBalance("plan").executeAsOne())
         }
     }
 
@@ -40,7 +40,7 @@ class FinancialLedgerDatabaseTest {
             allocate(database, "a2", "second", "plan", "installment", null, 600L)
 
             assertEquals(0L, database.financialLedgerQueries
-                .selectInstallmentFinancialBalance("installment").executeAsOne().balanceMinor)
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
         }
     }
 
@@ -56,9 +56,9 @@ class FinancialLedgerDatabaseTest {
             insertReversal(database, "reversal", "payment", "allocation", "refund", 400L, "REFUND")
 
             assertEquals(400L, database.financialLedgerQueries
-                .selectInstallmentFinancialBalance("installment").executeAsOne().balanceMinor)
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
             assertEquals(0L, database.financialLedgerQueries
-                .selectPaymentUnallocatedBalance("payment").executeAsOne().unallocatedAmountMinor)
+                .selectPaymentUnallocatedBalance("payment").executeAsOne())
         }
     }
 
@@ -74,7 +74,7 @@ class FinancialLedgerDatabaseTest {
             insertReversal(database, "reversal", "payment", "allocation", "refund", 500L, "REFUND")
 
             assertEquals(0L, database.financialLedgerQueries
-                .selectInstallmentFinancialBalance("installment").executeAsOne().balanceMinor)
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
         }
     }
 
@@ -89,7 +89,7 @@ class FinancialLedgerDatabaseTest {
             database.financialLedgerQueries.updatePaymentStatus("VOIDED", "entered by mistake", "payment")
 
             assertEquals(1_000L, database.financialLedgerQueries
-                .selectInstallmentFinancialBalance("installment").executeAsOne().balanceMinor)
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
         }
     }
 
@@ -102,9 +102,9 @@ class FinancialLedgerDatabaseTest {
             allocate(database, "allocation", "payment", "plan", "installment", null, 1_000L)
 
             assertEquals(200L, database.financialLedgerQueries
-                .selectPaymentUnallocatedBalance("payment").executeAsOne().unallocatedAmountMinor)
+                .selectPaymentUnallocatedBalance("payment").executeAsOne())
             assertEquals(0L, database.financialLedgerQueries
-                .selectPlanFinancialBalance("plan").executeAsOne().outstandingMinor)
+                .selectPlanFinancialBalance("plan").executeAsOne())
         }
     }
 
@@ -120,9 +120,9 @@ class FinancialLedgerDatabaseTest {
             allocate(database, "a2", "payment", "plan-2", "installment-2", null, 600L)
 
             assertEquals(0L, database.financialLedgerQueries
-                .selectPlanFinancialBalance("plan-1").executeAsOne().outstandingMinor)
+                .selectPlanFinancialBalance("plan-1").executeAsOne())
             assertEquals(0L, database.financialLedgerQueries
-                .selectPlanFinancialBalance("plan-2").executeAsOne().outstandingMinor)
+                .selectPlanFinancialBalance("plan-2").executeAsOne())
         }
     }
 
@@ -239,7 +239,7 @@ class FinancialLedgerDatabaseTest {
             assertEquals("PENDING", legacy.resolutionStatus)
             assertEquals(null, legacy.resolvedPaymentId)
             assertEquals(0L, database.financialLedgerQueries
-                .selectPaymentCount().executeAsOne().paymentCount)
+                .selectPaymentCount().executeAsOne())
         } finally {
             driver.close()
         }
