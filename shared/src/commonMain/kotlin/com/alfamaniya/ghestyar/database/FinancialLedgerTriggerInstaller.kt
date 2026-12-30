@@ -22,10 +22,165 @@ object FinancialLedgerTriggerInstaller {
         "CREATE TRIGGER IF NOT EXISTS InstallmentCharge_immutable_fields\nBEFORE UPDATE OF planId, installmentId, type, effect, title, amountMinor, effectiveDate, description, createdAt\nON InstallmentCharge\nBEGIN\n    SELECT RAISE(ABORT, 'Charge details are immutable; void and create a corrected charge');\nEND;",
         "CREATE TRIGGER IF NOT EXISTS Installment_validate_nonnegative_amount_insert\nBEFORE INSERT ON Installment\nWHEN NEW.amountMinor < 0\nBEGIN\n    SELECT RAISE(ABORT, 'Installment amount cannot be negative');\nEND;",
         "CREATE TRIGGER IF NOT EXISTS Installment_validate_nonnegative_amount_update\nBEFORE UPDATE OF amountMinor ON Installment\nWHEN NEW.amountMinor < 0\nBEGIN\n    SELECT RAISE(ABORT, 'Installment amount cannot be negative');\nEND;"
+     )
+
+    // Rebuild revised guards instead of relying on CREATE IF NOT EXISTS:
+    // existing databases may already contain the older definitions.
+    private val invariantRevisionStatements = listOf(
+        """DROP TRIGGER IF EXISTS PaymentAllocation_validate_insert""",
+        """
+        CREATE TRIGGER PaymentAllocation_validate_insert
+        BEFORE INSERT ON PaymentAllocation
+        BEGIN
+            SELECT CASE
+                WHEN NOT EXISTS (
+                    SELECT 1
+                    FROM Payment p
+                    JOIN InstallmentPlan plan ON plan.id = NEW.planId
+                    WHERE p.id = NEW.paymentId
+                      AND p.status = 'CONFIRMED'
+                      AND p.currencyCode = plan.currencyCode
+                )
+                THEN RAISE(ABORT, 'Payment must be confirmed and match plan currency')
+            END;
+
+            SELECT CASE
+                WHEN NEW.chargeId IS NOT NULL
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM InstallmentCharge c
+                    WHERE c.id = NEW.chargeId
+                      AND c.planId = NEW.planId
+                      AND c.effect = 'ADD'
+                      AND c.status = 'ACTIVE'
+                )
+                THEN RAISE(ABORT, 'Allocation target must be an active ADD charge')
+            END;
+
+            SELECT CASE
+                WHEN COALESCE((
+                    SELECT SUM(a.netAllocationMinor)
+                    FROM EffectivePaymentAllocation a
+                    WHERE a.paymentId = NEW.paymentId
+                ), 0) + NEW.allocatedAmountMinor >
+                COALESCE((
+                    SELECT p.amountMinor - COALESCE((
+                        SELECT SUM(r.amountMinor)
+                        FROM PaymentRefund r
+                        WHERE r.paymentId = p.id AND r.status = 'CONFIRMED'
+                    ), 0)
+                    FROM Payment p
+                    WHERE p.id = NEW.paymentId AND p.status = 'CONFIRMED'
+                ), 0)
+                THEN RAISE(ABORT, 'Allocation exceeds net confirmed payment')
+            END;
+
+            SELECT CASE
+                WHEN NEW.installmentId IS NOT NULL
+                 AND NEW.allocatedAmountMinor > COALESCE((
+                    SELECT balanceMinor
+                    FROM InstallmentFinancialBalance
+                    WHERE installmentId = NEW.installmentId
+                 ), 0)
+                THEN RAISE(ABORT, 'Allocation exceeds installment outstanding balance')
+            END;
+
+            SELECT CASE
+                WHEN NEW.chargeId IS NOT NULL
+                 AND NEW.allocatedAmountMinor > COALESCE((
+                    SELECT balanceMinor
+                    FROM ChargeFinancialBalance
+                    WHERE chargeId = NEW.chargeId
+                 ), 0)
+                THEN RAISE(ABORT, 'Allocation exceeds charge outstanding balance')
+            END;
+        END
+        """.trimIndent(),
+        """DROP TRIGGER IF EXISTS InstallmentCharge_validate_insert""",
+        """
+        CREATE TRIGGER InstallmentCharge_validate_insert
+        BEFORE INSERT ON InstallmentCharge
+        WHEN NEW.effect = 'REDUCE' AND NEW.status = 'ACTIVE'
+        BEGIN
+            SELECT CASE
+                WHEN COALESCE((
+                    SELECT SUM(c.amountMinor)
+                    FROM InstallmentCharge c
+                    WHERE c.installmentId = NEW.installmentId
+                      AND c.effect = 'REDUCE'
+                      AND c.status = 'ACTIVE'
+                ), 0)
+                + NEW.amountMinor
+                + COALESCE((
+                    SELECT SUM(a.netAllocationMinor)
+                    FROM EffectivePaymentAllocation a
+                    WHERE a.installmentId = NEW.installmentId
+                ), 0)
+                > (
+                    SELECT i.amountMinor
+                    FROM Installment i
+                    WHERE i.id = NEW.installmentId
+                )
+                THEN RAISE(ABORT, 'Active reductions plus prior allocations exceed installment base amount')
+            END;
+        END
+        """.trimIndent(),
+        """DROP TRIGGER IF EXISTS Installment_validate_financial_balance_update""",
+        """
+        CREATE TRIGGER Installment_validate_financial_balance_update
+        BEFORE UPDATE OF amountMinor ON Installment
+        WHEN NEW.amountMinor < (
+            COALESCE((
+                SELECT SUM(c.amountMinor)
+                FROM InstallmentCharge c
+                WHERE c.installmentId = OLD.id
+                  AND c.effect = 'REDUCE'
+                  AND c.status = 'ACTIVE'
+            ), 0)
+            + COALESCE((
+                SELECT SUM(a.netAllocationMinor)
+                FROM EffectivePaymentAllocation a
+                WHERE a.installmentId = OLD.id
+            ), 0)
+        )
+        BEGIN
+            SELECT RAISE(ABORT, 'Installment amount cannot be lower than active reductions and net allocations');
+        END
+        """.trimIndent(),
+        """DROP TRIGGER IF EXISTS Payment_prevent_reactivation""",
+        """
+        CREATE TRIGGER Payment_prevent_reactivation
+        BEFORE UPDATE OF status ON Payment
+        WHEN OLD.status = 'VOIDED' AND NEW.status = 'CONFIRMED'
+        BEGIN
+            SELECT RAISE(ABORT, 'A voided payment is terminal; create a new corrected payment');
+        END
+        """.trimIndent(),
+        """DROP TRIGGER IF EXISTS PaymentRefund_prevent_reactivation""",
+        """
+        CREATE TRIGGER PaymentRefund_prevent_reactivation
+        BEFORE UPDATE OF status ON PaymentRefund
+        WHEN OLD.status = 'VOIDED' AND NEW.status = 'CONFIRMED'
+        BEGIN
+            SELECT RAISE(ABORT, 'A voided refund is terminal; create a new refund record');
+        END
+        """.trimIndent(),
+        """DROP TRIGGER IF EXISTS InstallmentCharge_prevent_reactivation""",
+        """
+        CREATE TRIGGER InstallmentCharge_prevent_reactivation
+        BEFORE UPDATE OF status ON InstallmentCharge
+        WHEN OLD.status = 'VOIDED' AND NEW.status = 'ACTIVE'
+        BEGIN
+            SELECT RAISE(ABORT, 'A voided charge is terminal; create a corrected charge');
+        END
+        """.trimIndent()
     )
 
     fun install(driver: SqlDriver) {
         statements.forEach { statement ->
+            driver.execute(null, statement, 0)
+        }
+        invariantRevisionStatements.forEach { statement ->
             driver.execute(null, statement, 0)
         }
     }
