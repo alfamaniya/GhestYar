@@ -313,3 +313,8 @@ WHERE installmentId = ?;
 selectPaymentCount:
 SELECT COUNT(*) AS paymentCount
 FROM Payment;
+
+selectInstallmentDueDate:
+SELECT dueDate
+FROM Installment
+WHERE id = ?;
