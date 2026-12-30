@@ -109,6 +109,7 @@ private fun InstallmentOverviewCard(
     val colors = MaterialTheme.colorScheme
     val currency = if (plan.currencyCode == "IRR") "ریال" else plan.currencyCode
     val progressPercent = (summary.progress.coerceIn(0f, 1f) * 100).toInt()
+    val daysUntilNextDue = summary.daysUntilNextDue
 
     LiquidGlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -229,7 +230,7 @@ private fun InstallmentOverviewCard(
                 Text(
                     nextDueDescription(summary),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (summary.daysUntilNextDue != null && summary.daysUntilNextDue < 0L) {
+                    color = if (daysUntilNextDue != null && daysUntilNextDue < 0L) {
                         colors.error
                     } else {
                         colors.onSurfaceVariant
@@ -308,17 +309,23 @@ private fun PlanStatusBadge(status: InstallmentPlanStatus) {
     }
 }
 
-private fun installmentAmountLabel(summary: InstallmentPlanSummary, currency: String): String = when {
-    summary.totalCount == 0 -> "ثبت نشده"
-    summary.uniformInstallmentAmountMinor == null -> "متغیر"
-    else -> "${formatGroupedNumber(summary.uniformInstallmentAmountMinor)} $currency"
+private fun installmentAmountLabel(summary: InstallmentPlanSummary, currency: String): String {
+    val uniformAmount = summary.uniformInstallmentAmountMinor
+    return when {
+        summary.totalCount == 0 -> "ثبت نشده"
+        uniformAmount == null -> "متغیر"
+        else -> "${formatGroupedNumber(uniformAmount)} $currency"
+    }
 }
 
-private fun nextDueDescription(summary: InstallmentPlanSummary): String = when {
-    summary.status == InstallmentPlanStatus.EMPTY -> "هنوز قسطی برای این مجموعه ثبت نشده است."
-    !summary.hasUnpaidInstallments -> "تمام اقساط تسویه شده‌اند"
-    summary.daysUntilNextDue == null -> "تاریخ سررسید قسط بعدی معتبر نیست."
-    summary.daysUntilNextDue > 0L -> "${toPersianDigits(summary.daysUntilNextDue.toString())} روز مانده تا سررسید بعدی"
-    summary.daysUntilNextDue == 0L -> "سررسید قسط بعدی امروز است"
-    else -> "${toPersianDigits((-summary.daysUntilNextDue).toString())} روز از سررسید گذشته است"
+private fun nextDueDescription(summary: InstallmentPlanSummary): String {
+    val daysUntilNextDue = summary.daysUntilNextDue
+    return when {
+        summary.status == InstallmentPlanStatus.EMPTY -> "هنوز قسطی برای این مجموعه ثبت نشده است."
+        !summary.hasUnpaidInstallments -> "تمام اقساط تسویه شده‌اند"
+        daysUntilNextDue == null -> "تاریخ سررسید قسط بعدی معتبر نیست."
+        daysUntilNextDue > 0L -> "${toPersianDigits(daysUntilNextDue.toString())} روز مانده تا سررسید بعدی"
+        daysUntilNextDue == 0L -> "سررسید قسط بعدی امروز است"
+        else -> "${toPersianDigits((-daysUntilNextDue).toString())} روز از سررسید گذشته است"
+    }
 }
