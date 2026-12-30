@@ -136,7 +136,7 @@
 ### P0 — ایمنی داده و جلوگیری از آسیب به اطلاعات موجود
 
 **P0.1 — ایمن‌سازی Restore نسخه ۴ در حضور سابقه مالی**  
-<badge color="success">پیاده‌سازی شد؛ CI در حال بررسی</badge>
+**وضعیت: پیاده‌سازی شد؛ CI در حال بررسی**
 - کوئری تجمیعی، تعداد رکوردهای PaymentAllocation، InstallmentCharge و LegacyInstallmentPaymentState را می‌خواند.
 - BackupRestoreGuard داخل همان تراکنش و پیش از نخستین تغییر اجرا می‌شود؛ رکوردهای VOIDED نیز به دلیل حفظ Foreign Key وابستگی محسوب می‌شوند.
 - در صورت وجود وابستگی، BackupRestoreBlockedException با پیام فارسی قابل‌نمایش به کاربر پرتاب می‌شود و DriveErrors پیام امن را حفظ می‌کند.
