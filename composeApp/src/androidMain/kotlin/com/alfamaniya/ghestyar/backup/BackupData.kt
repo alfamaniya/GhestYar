@@ -1,5 +1,6 @@
 package com.alfamaniya.ghestyar.backup
 
+import com.alfamaniya.ghestyar.database.BackupRestoreGuard
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,7 +46,7 @@ class BackupData(private val database: GhestYarDatabase) {
             .toString()
     }
 
-    /** Replaces local data. Any invalid record rolls the whole transaction back. */
+    /** Replaces local data only when no financial rows depend on the current plans/installments. */
     fun import(content: String) {
         val root = JSONObject(content)
         require(root.optString("format") == FORMAT) { "قالب فایل پشتیبان معتبر نیست." }
@@ -56,6 +57,10 @@ class BackupData(private val database: GhestYarDatabase) {
         require(installments.all { it.getString("planId") in planIds }) { "ارتباط اقساط با مجموعه‌ها معتبر نیست." }
 
         database.transaction {
+            // Keep this check inside the same transaction and before the first write:
+            // a concurrent financial insert must not slip between preflight and deletion.
+            BackupRestoreGuard.requireSafe(database)
+
             database.planQueries.deleteAllInstallments()
             database.planQueries.deleteAllPlans()
             plans.forEach {
