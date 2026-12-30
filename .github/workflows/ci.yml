@@ -39,9 +39,9 @@ jobs:
     if: >-
       ${{ github.event_name != 'push' ||
           contains(github.event.head_commit.message, '[run ci]') }}
-    name: Shared tests and signed Android debug builds
+    name: Shared tests, SQLCipher instrumentation, and signed Android debug builds
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,6 +74,21 @@ jobs:
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-release.keystore
           test -s composeApp/ghestyar-release.keystore
           chmod 600 composeApp/ghestyar-release.keystore
+
+      - name: Run Android SQLCipher instrumented tests
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          GHESYAR_RELEASE_STORE_PASSWORD: ${{ secrets.GHESYAR_RELEASE_STORE_PASSWORD }}
+          GHESYAR_RELEASE_KEY_ALIAS: ${{ secrets.GHESYAR_RELEASE_KEY_ALIAS }}
+          GHESYAR_RELEASE_KEY_PASSWORD: ${{ secrets.GHESYAR_RELEASE_KEY_PASSWORD }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: Pixel_2
+          disable-animations: true
+          script: gradle :composeApp:connectedStagingDebugAndroidTest
 
       - name: Build signed staging and production debug APKs
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
