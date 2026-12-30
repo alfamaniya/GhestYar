@@ -188,7 +188,7 @@ fun CalendarScreen(
                         ) {
                             Text(plan?.title ?: "قسط", fontWeight = FontWeight.SemiBold,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Text("قسط ${toPersianDigits(item.sequenceNumber.toString())}",
+                            Text("قسط ${toPersianDigits(item.sequenceNumber.toString())}" + (item.description?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
