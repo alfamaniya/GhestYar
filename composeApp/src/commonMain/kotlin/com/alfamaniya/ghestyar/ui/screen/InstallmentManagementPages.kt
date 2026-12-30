@@ -284,6 +284,37 @@ private fun InstallmentTimelineRow(
     var pendingDateWarning by remember(item.id, editMode) { mutableStateOf<String?>(null) }
     var errorText by remember(item.id, editMode) { mutableStateOf<String?>(null) }
 
+    fun beginEditing(field: String) {
+        val pendingChanges = when (editingField) {
+            "description" -> descriptionDraft != item.description.orEmpty()
+            "amount" -> amountDraft != item.amountMinor.toString()
+            else -> false
+        }
+        when {
+            editingField == field -> Unit
+            pendingChanges -> errorText = "ابتدا تغییر فعلی را تأیید یا لغو کن."
+            else -> {
+                editingField = field
+                if (field == "description") descriptionDraft = item.description.orEmpty()
+                if (field == "amount") amountDraft = item.amountMinor.toString()
+                errorText = null
+            }
+        }
+    }
+
+    fun beginDatePicker() {
+        val pendingChanges = (editingField == "description" && descriptionDraft != item.description.orEmpty()) ||
+            (editingField == "amount" && amountDraft != item.amountMinor.toString())
+        if (pendingChanges) {
+            errorText = "ابتدا تغییر فعلی را تأیید یا لغو کن."
+        } else {
+            editingField = null
+            showDatePicker = true
+            errorText = null
+            onDirtyChanged(false)
+        }
+    }
+
     fun commitDescription() {
         val normalized = descriptionDraft.trim().takeIf { it.isNotEmpty() }
         if ((normalized?.length ?: 0) > 10) {
@@ -362,21 +393,14 @@ private fun InstallmentTimelineRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "قسط ${toPersianDigits(item.sequenceNumber.toString())}",
-                        modifier = if (editMode) Modifier.clickable {
-                            editingField = "description"
-                            descriptionDraft = item.description.orEmpty()
-                            errorText = null
-                        } else Modifier,
+                        modifier = if (editMode) Modifier.clickable { beginEditing("description") } else Modifier,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium
                     )
                     if (!item.description.isNullOrBlank()) {
                         Text(
                             " - ${item.description}",
-                            modifier = if (editMode) Modifier.clickable {
-                                editingField = "description"
-                                descriptionDraft = item.description.orEmpty()
-                            } else Modifier,
+                            modifier = if (editMode) Modifier.clickable { beginEditing("description") } else Modifier,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -420,10 +444,7 @@ private fun InstallmentTimelineRow(
                         Text("سررسید", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                         Text(
                             formatPersianDate(item.dueDate),
-                            modifier = if (editMode) Modifier.clickable {
-                                showDatePicker = true
-                                errorText = null
-                            } else Modifier,
+                            modifier = if (editMode) Modifier.clickable { beginDatePicker() } else Modifier,
                             color = if (editMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -431,11 +452,7 @@ private fun InstallmentTimelineRow(
                         Text("مبلغ", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                         Text(
                             "${formatGroupedNumber(item.amountMinor)} $currencyCode",
-                            modifier = if (editMode) Modifier.clickable {
-                                editingField = "amount"
-                                amountDraft = item.amountMinor.toString()
-                                errorText = null
-                            } else Modifier,
+                            modifier = if (editMode) Modifier.clickable { beginEditing("amount") } else Modifier,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
