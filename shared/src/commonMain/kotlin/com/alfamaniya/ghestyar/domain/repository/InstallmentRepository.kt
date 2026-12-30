@@ -21,6 +21,15 @@ interface InstallmentRepository {
 
     fun updateInstallment(item: InstallmentItem)
 
+    /** Persists only the optional note attached to the selected installment. */
+    fun updateInstallmentDescription(installmentId: String, description: String?)
+
+    /** Persists only the selected installment amount; payment status and other rows are unchanged. */
+    fun updateInstallmentAmount(installmentId: String, amountMinor: Long)
+
+    /** Persists only the selected installment due date; other rows are unchanged. */
+    fun updateInstallmentDueDate(installmentId: String, dueDate: String)
+
     fun deleteInstallment(installmentId: String)
 
     fun deletePlan(planId: String)
