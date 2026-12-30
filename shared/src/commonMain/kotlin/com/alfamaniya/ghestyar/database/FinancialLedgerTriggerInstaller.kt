@@ -4,9 +4,7 @@ import app.cash.sqldelight.db.SqlDriver
 
 /**
  * Installs SQLite triggers that SQLDelight's .sq parser cannot model.
- *
- * The same trigger DDL is also included in migration 5.sqm for upgrades.
- * IF NOT EXISTS keeps this safe for both fresh databases and migrated ones.
+ * The migration also installs these triggers for upgraded databases.
  */
 object FinancialLedgerTriggerInstaller {
     private val statements = listOf(
@@ -21,7 +19,9 @@ object FinancialLedgerTriggerInstaller {
         "CREATE TRIGGER IF NOT EXISTS PaymentAllocationReversal_immutable_update\nBEFORE UPDATE ON PaymentAllocationReversal\nBEGIN\n    SELECT RAISE(ABORT, 'PaymentAllocationReversal is append-only');\nEND;",
         "CREATE TRIGGER IF NOT EXISTS InstallmentCharge_validate_insert\nBEFORE INSERT ON InstallmentCharge\nWHEN NEW.effect = 'REDUCE' AND NEW.status = 'ACTIVE'\nBEGIN\n    SELECT CASE\n        WHEN COALESCE((\n            SELECT SUM(c.amountMinor)\n            FROM InstallmentCharge c\n            WHERE c.installmentId = NEW.installmentId\n              AND c.effect = 'REDUCE'\n              AND c.status = 'ACTIVE'\n        ), 0) + NEW.amountMinor >\n        (SELECT i.amountMinor FROM Installment i WHERE i.id = NEW.installmentId)\n        THEN RAISE(ABORT, 'Active reductions exceed installment base amount')\n    END;\nEND;",
         "CREATE TRIGGER IF NOT EXISTS InstallmentCharge_validate_void\nBEFORE UPDATE OF status ON InstallmentCharge\nWHEN NEW.status = 'VOIDED' AND OLD.status = 'ACTIVE'\nBEGIN\n    SELECT CASE\n        WHEN COALESCE((\n            SELECT SUM(a.netAllocationMinor)\n            FROM EffectivePaymentAllocation a\n            WHERE a.chargeId = OLD.id\n        ), 0) > 0\n        THEN RAISE(ABORT, 'Reverse charge allocations before voiding the charge')\n    END;\nEND;",
-        "CREATE TRIGGER IF NOT EXISTS InstallmentCharge_immutable_fields\nBEFORE UPDATE OF planId, installmentId, type, effect, title, amountMinor, effectiveDate, description, createdAt\nON InstallmentCharge\nBEGIN\n    SELECT RAISE(ABORT, 'Charge details are immutable; void and create a corrected charge');\nEND;"
+        "CREATE TRIGGER IF NOT EXISTS InstallmentCharge_immutable_fields\nBEFORE UPDATE OF planId, installmentId, type, effect, title, amountMinor, effectiveDate, description, createdAt\nON InstallmentCharge\nBEGIN\n    SELECT RAISE(ABORT, 'Charge details are immutable; void and create a corrected charge');\nEND;",
+        "CREATE TRIGGER IF NOT EXISTS Installment_validate_nonnegative_amount_insert\nBEFORE INSERT ON Installment\nWHEN NEW.amountMinor < 0\nBEGIN\n    SELECT RAISE(ABORT, 'Installment amount cannot be negative');\nEND;",
+        "CREATE TRIGGER IF NOT EXISTS Installment_validate_nonnegative_amount_update\nBEFORE UPDATE OF amountMinor ON Installment\nWHEN NEW.amountMinor < 0\nBEGIN\n    SELECT RAISE(ABORT, 'Installment amount cannot be negative');\nEND;"
     )
 
     fun install(driver: SqlDriver) {
