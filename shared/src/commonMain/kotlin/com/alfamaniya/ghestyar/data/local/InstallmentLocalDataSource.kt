@@ -32,7 +32,8 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                 sequenceNumber = it.sequenceNumber,
                 dueDate = it.dueDate,
                 amountMinor = it.amountMinor,
-                isPaid = it.isPaid != 0L
+                isPaid = it.isPaid != 0L,
+                description = it.description
             )
         }
 
@@ -57,7 +58,8 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                     item.sequenceNumber,
                     item.dueDate,
                     item.amountMinor,
-                    if (item.isPaid) 1L else 0L
+                    if (item.isPaid) 1L else 0L,
+                    item.description
                 )
             }
         }
@@ -73,8 +75,22 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
             item.dueDate,
             item.amountMinor,
             if (item.isPaid) 1L else 0L,
+            item.description,
             item.id
         )
+    }
+
+    fun updateInstallmentDescription(installmentId: String, description: String?) {
+        database.planQueries.updateInstallmentDescription(description, installmentId)
+    }
+
+    fun updateInstallmentAmount(installmentId: String, amountMinor: Long) {
+        require(amountMinor >= 0L) { "مبلغ قسط نمی‌تواند منفی باشد." }
+        database.planQueries.updateInstallmentAmount(amountMinor, installmentId)
+    }
+
+    fun updateInstallmentDueDate(installmentId: String, dueDate: String) {
+        database.planQueries.updateInstallmentDueDate(dueDate, installmentId)
     }
 
     fun deleteInstallment(installmentId: String) {
