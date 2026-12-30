@@ -12,6 +12,7 @@ import com.alfamaniya.ghestyar.domain.usecase.DeleteInstallment
 import com.alfamaniya.ghestyar.domain.usecase.GetInstallments
 import com.alfamaniya.ghestyar.domain.usecase.GetPlans
 import com.alfamaniya.ghestyar.domain.usecase.UpdateInstallment
+import com.alfamaniya.ghestyar.domain.usecase.UpdatePlan
 
 /**
  * Presentation state and actions for installment-plan management.
@@ -22,6 +23,7 @@ class InstallmentManagementState(private val repository: InstallmentRepository) 
     private val getPlans = GetPlans(repository)
     private val getInstallments = GetInstallments(repository)
     private val addPlan = AddPlan(repository)
+    private val updatePlanUseCase = UpdatePlan(repository)
     private val updateInstallment = UpdateInstallment(repository)
     private val deleteInstallment = DeleteInstallment(repository)
     private val archivePlan = ArchivePlan(repository)
@@ -80,6 +82,11 @@ class InstallmentManagementState(private val repository: InstallmentRepository) 
 
     fun addPlan(plan: PlanItem, installments: List<InstallmentItem>) {
         addPlan.invoke(plan, installments)
+        refresh()
+    }
+
+    fun updatePlan(plan: PlanItem) {
+        updatePlanUseCase.invoke(plan)
         refresh()
     }
 
