@@ -531,3 +531,7 @@ selectLegacyInstallmentPaymentState:
 SELECT legacyIsPaid, resolutionStatus, resolvedPaymentId
 FROM LegacyInstallmentPaymentState
 WHERE installmentId = ?;
+
+selectPaymentCount:
+SELECT COUNT(*) AS paymentCount
+FROM Payment;
