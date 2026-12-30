@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
+import com.alfamaniya.ghestyar.feature.help.HelpScreen
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.installments.InstallmentManagementScreen
@@ -132,6 +133,13 @@ fun AppScreenContent(
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
             currentColorHex = currentColorHex,
             onApplyColor = onApplyColor,
+            modifier = modifier
+        )
+        AppScreen.HELP -> HelpScreen(
+            selectedArticleId = navigationState.selectedHelpArticleId,
+            onOpenArticle = navigationState::openHelp,
+            onBackToIndex = { navigationState.openHelp() },
+            onOpenDestination = navigationState::navigateTo,
             modifier = modifier
         )
         AppScreen.EDIT -> row?.let {
