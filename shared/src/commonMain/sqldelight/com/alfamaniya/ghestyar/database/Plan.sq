@@ -67,6 +67,10 @@ insertInstallment:
 INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor, isPaid)
 VALUES (?, ?, ?, ?, ?, ?);
 
+-- Only the two editable display fields are changed. Financial, date, identity and sync fields remain untouched.
+updatePlanDetails:
+UPDATE InstallmentPlan SET title = ?, bankName = ? WHERE id = ?;
+
 updateInstallment:
 UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ? WHERE id = ?;
 
