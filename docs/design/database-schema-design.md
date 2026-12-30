@@ -729,7 +729,7 @@ Plan.sq در حال حاضر چهار جدول دارد:
 ## ۱۵. اولویت پیاده‌سازی اصلاح‌شده
 
 ### مرحله ۱ — هسته دیتابیس مالی و سازگاری قدیمی
-<badge color="success">DDL و Migration پیاده‌سازی شده</badge>
+**وضعیت:** DDL و Migration پیاده‌سازی شده‌اند.
 
 - [x] جدول‌های Payment، PaymentAllocation، PaymentRefund، PaymentAllocationReversal و InstallmentCharge؛
 - [x] Viewهای محاسبه مانده قسط، Charge، طرح و اعتبار تخصیص‌نیافته؛
