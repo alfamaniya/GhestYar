@@ -3,5 +3,5 @@
 | اولویت | مرحله | وضعیت |
 |---:|---|---|
 | ۱ | [تکمیل کارت کلی اقساط](installment-overview-card-spec.md) | پیاده‌سازی و CI با موفقیت انجام شد |
-| ۲ | [اصلاح صفحه مدیریت اقساط](installment-management-screen-spec.md) | پیاده‌سازی انجام شد؛ آزمون و Build در حال بررسی |
-| ۳ | [تکمیل کارت جزئیات اقساط](installment-details-card-spec.md) | در انتظار اجرا |
+| ۲ | [اصلاح صفحه مدیریت اقساط](installment-management-screen-spec.md) | پیاده‌سازی و CI با موفقیت انجام شد |
+| ۳ | [تکمیل کارت جزئیات اقساط](installment-details-card-spec.md) | بررسی فنی ساختار داده و مسیر ذخیره‌سازی در حال انجام است |
