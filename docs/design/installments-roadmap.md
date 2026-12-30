@@ -2,6 +2,6 @@
 
 | اولویت | مرحله | وضعیت |
 |---:|---|---|
-| ۱ | [تکمیل کارت کلی اقساط](installment-overview-card-spec.md) | طراحی ثبت شده؛ پیاده‌سازی نشده |
-| ۲ | [اصلاح صفحه مدیریت اقساط](installment-management-screen-spec.md) | طراحی ثبت شده؛ پیاده‌سازی نشده |
-| ۳ | [تکمیل کارت جزئیات اقساط](installment-details-card-spec.md) | طراحی ثبت شده؛ پیاده‌سازی نشده |
+| ۱ | [تکمیل کارت کلی اقساط](installment-overview-card-spec.md) | پیاده‌سازی اولیه انجام شد؛ بررسی Build و تکمیل معیارها باقی است |
+| ۲ | [اصلاح صفحه مدیریت اقساط](installment-management-screen-spec.md) | در انتظار اجرا |
+| ۳ | [تکمیل کارت جزئیات اقساط](installment-details-card-spec.md) | در انتظار اجرا |
