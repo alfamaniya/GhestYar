@@ -326,6 +326,79 @@ class FinancialLedgerDatabaseTest {
     }
 
     @Test
+    fun rejectsNonPositivePaymentAndAllocationAmounts() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            assertFails { insertPayment(database, "zero-payment", 0L) }
+
+            insertPayment(database, "payment", 1_000L)
+            assertFails {
+                allocate(database, "zero-allocation", "payment", "plan", "installment", null, 0L)
+            }
+            assertFails {
+                allocate(database, "negative-allocation", "payment", "plan", "installment", null, -1L)
+            }
+        }
+    }
+
+    @Test
+    fun rejectsNegativeInstallmentAmountAndDuplicateSequence() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            assertFails {
+                seedInstallment(database, "negative", "plan", -1L, sequence = 1L)
+            }
+            seedInstallment(database, "first", "plan", 1_000L, sequence = 1L)
+            assertFails {
+                seedInstallment(database, "duplicate-sequence", "plan", 1_000L, sequence = 1L)
+            }
+        }
+    }
+
+    @Test
+    fun rejectsAllocationWithBothOrNeitherDestination() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            insertCharge(database, "charge", "plan", null, "FEE", "ADD", 100L)
+            insertPayment(database, "payment", 1_000L)
+
+            assertFails {
+                allocate(database, "both-targets", "payment", "plan", "installment", "charge", 100L)
+            }
+            assertFails {
+                allocate(database, "no-target", "payment", "plan", null, null, 100L)
+            }
+        }
+    }
+
+    @Test
+    fun rejectsOverReversalRefundWithoutReferenceAndCrossPaymentRefundLink() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            insertPayment(database, "payment-1", 1_000L)
+            insertPayment(database, "payment-2", 1_000L)
+            allocate(database, "allocation", "payment-1", "plan", "installment", null, 500L)
+            insertRefund(database, "refund-of-payment-2", "payment-2", 300L, "CONFIRMED")
+
+            assertFails {
+                insertReversal(database, "too-large", "payment-1", "allocation", null, 501L, "CORRECTION")
+            }
+            assertFails {
+                insertReversal(database, "refund-without-id", "payment-1", "allocation", null, 100L, "REFUND")
+            }
+            assertFails {
+                insertReversal(
+                    database, "cross-payment-refund", "payment-1",
+                    "allocation", "refund-of-payment-2", 300L, "REFUND"
+                )
+            }
+        }
+    }
+
+    @Test
     fun migrationPreservesLegacyPaidStateWithoutCreatingPayment() {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
