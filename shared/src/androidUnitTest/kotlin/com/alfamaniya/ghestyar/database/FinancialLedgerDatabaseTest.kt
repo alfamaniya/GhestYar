@@ -1,6 +1,9 @@
 package com.alfamaniya.ghestyar.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.alfamaniya.ghestyar.data.repository.ConfirmedPaymentRefund
+import com.alfamaniya.ghestyar.data.repository.RefundAllocationReversal
+import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialRefundRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -403,6 +406,180 @@ class FinancialLedgerDatabaseTest {
     }
 
     @Test
+    fun rejectsAllocationsBeyondInstallmentAndChargeOutstandingBalances() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            insertCharge(database, "charge", "plan", "installment", "FEE", "ADD", 100L)
+            insertPayment(database, "installment-payment", 2_000L)
+            insertPayment(database, "charge-payment", 200L)
+
+            allocate(database, "installment-allocation", "installment-payment", "plan", "installment", null, 1_000L)
+            assertFails {
+                allocate(database, "installment-over-allocation", "installment-payment", "plan", "installment", null, 1L)
+            }
+
+            allocate(database, "charge-allocation", "charge-payment", "plan", null, "charge", 100L)
+            assertFails {
+                allocate(database, "charge-over-allocation", "charge-payment", "plan", null, "charge", 1L)
+            }
+
+            assertEquals(0L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries
+                .selectChargeFinancialBalance("charge").executeAsOne())
+        }
+    }
+
+    @Test
+    fun rejectsReductionAddedAfterPaymentWhenItWouldMakeBalanceNegative() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            insertPayment(database, "payment", 500L)
+            allocate(database, "allocation", "payment", "plan", "installment", null, 500L)
+
+            assertFails {
+                insertCharge(database, "over-discount", "plan", "installment", "DISCOUNT", "REDUCE", 501L)
+            }
+
+            insertCharge(database, "valid-discount", "plan", "installment", "DISCOUNT", "REDUCE", 500L)
+            assertEquals(0L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
+
+            assertFails {
+                database.planQueries.updateInstallmentAmount(499L, "installment")
+            }
+            database.planQueries.updateInstallmentAmount(1_000L, "installment")
+        }
+    }
+
+    @Test
+    fun voidedFinancialRecordsCannotBeReactivated() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+
+            insertPayment(database, "voided-payment", 1_000L)
+            database.financialLedgerQueries.updatePaymentStatus(
+                "VOIDED", "deliberately voided", "voided-payment"
+            )
+            assertFails {
+                database.financialLedgerQueries.updatePaymentStatus(
+                    "CONFIRMED", null, "voided-payment"
+                )
+            }
+
+            insertPayment(database, "refund-payment", 1_000L)
+            insertRefund(database, "voided-refund", "refund-payment", 300L, "VOIDED")
+            assertFails {
+                database.financialLedgerQueries.updatePaymentRefundStatus(
+                    "CONFIRMED", "voided-refund"
+                )
+            }
+
+            insertCharge(
+                database, "voided-charge", "plan", "installment",
+                "FEE", "ADD", 200L, "VOIDED"
+            )
+            assertFails {
+                database.financialLedgerQueries.updateInstallmentChargeStatus(
+                    "ACTIVE", 1_001L, "voided-charge"
+                )
+            }
+
+            assertEquals(0L, database.financialLedgerQueries
+                .selectChargeFinancialBalance("voided-charge").executeAsOne())
+        }
+    }
+
+    @Test
+    fun confirmedRefundAndAllocationReversalsCommitTogether() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment-1", "plan", 1_000L, sequence = 1L)
+            seedInstallment(database, "installment-2", "plan", 1_000L, sequence = 2L)
+            insertPayment(database, "payment", 1_000L)
+            allocate(database, "allocation-1", "payment", "plan", "installment-1", null, 500L)
+            allocate(database, "allocation-2", "payment", "plan", "installment-2", null, 500L)
+
+            val repository = SqlDelightFinancialRefundRepository(database)
+            repository.recordConfirmedRefund(
+                refund = ConfirmedPaymentRefund(
+                    id = "refund",
+                    paymentId = "payment",
+                    amountMinor = 600L,
+                    currencyCode = "IRR",
+                    refundDate = "1405/02/01",
+                    recordedAt = 2_000L,
+                    referenceNumber = null,
+                    reason = "partial refund",
+                    createdAt = 2_000L
+                ),
+                allocationReversals = listOf(
+                    RefundAllocationReversal("reversal-1", "allocation-1", 400L, 2_001L, "test-device"),
+                    RefundAllocationReversal("reversal-2", "allocation-2", 200L, 2_002L, "test-device")
+                )
+            )
+
+            assertEquals(1L, database.financialLedgerQueries
+                .selectPaymentRefundCount("payment").executeAsOne())
+            assertEquals(2L, database.financialLedgerQueries
+                .selectPaymentAllocationReversalCount("payment").executeAsOne())
+            assertEquals(900L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment-1").executeAsOne())
+            assertEquals(700L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment-2").executeAsOne())
+        }
+    }
+
+    @Test
+    fun failedRefundReversalRollsBackTheEntireTransaction() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment-1", "plan", 1_000L, sequence = 1L)
+            seedInstallment(database, "installment-2", "plan", 1_000L, sequence = 2L)
+            insertPayment(database, "payment", 1_000L)
+            allocate(database, "allocation-1", "payment", "plan", "installment-1", null, 500L)
+            allocate(database, "allocation-2", "payment", "plan", "installment-2", null, 500L)
+
+            val repository = SqlDelightFinancialRefundRepository(database)
+            assertFails {
+                repository.recordConfirmedRefund(
+                    refund = ConfirmedPaymentRefund(
+                        id = "refund-that-must-rollback",
+                        paymentId = "payment",
+                        amountMinor = 600L,
+                        currencyCode = "IRR",
+                        refundDate = null,
+                        recordedAt = 2_000L,
+                        referenceNumber = null,
+                        reason = "rollback test",
+                        createdAt = 2_000L
+                    ),
+                    allocationReversals = listOf(
+                        RefundAllocationReversal("valid-first", "allocation-1", 400L, 2_001L, "test-device"),
+                        // Individually valid and within the refund amount, but together
+                        // these reversals exceed the original 500-unit allocation.
+                        RefundAllocationReversal("invalid-second", "allocation-1", 200L, 2_002L, "test-device")
+                    )
+                )
+            }
+
+            assertEquals(0L, database.financialLedgerQueries
+                .selectPaymentRefundCount("payment").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries
+                .selectPaymentAllocationReversalCount("payment").executeAsOne())
+            assertEquals(500L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment-1").executeAsOne())
+            assertEquals(500L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment-2").executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries
+                .selectPaymentUnallocatedBalance("payment").executeAsOne())
+        }
+    }
+
+    @Test
     fun migrationPreservesLegacyPaidStateWithoutCreatingPayment() {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
@@ -434,6 +611,19 @@ class FinancialLedgerDatabaseTest {
             assertEquals(null, legacy.resolvedPaymentId)
             assertEquals(0L, database.financialLedgerQueries
                 .selectPaymentCount().executeAsOne())
+
+            // The v6 -> v7 migration must install the tightened triggers too.
+            insertPayment(database, "migration-payment", 1_001L)
+            allocate(
+                database, "migration-allocation", "migration-payment",
+                "plan", "legacy-unpaid", null, 1_000L
+            )
+            assertFails {
+                allocate(
+                    database, "migration-over-allocation", "migration-payment",
+                    "plan", "legacy-unpaid", null, 1L
+                )
+            }
         } finally {
             driver.close()
         }
