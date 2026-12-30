@@ -263,6 +263,7 @@ class FinancialLedgerDatabaseTest {
             allocate(database, "A13", "P12", "PLAN01", "I13", null, 10_000_000L)
             allocate(database, "A14", "P13", "PLAN01", "I14", null, 10_000_000L)
             allocate(database, "A15", "P14", "PLAN01", "I08", null, 2_000_000L)
+            insertReversal(database, "RV04", "P14", "A15", null, 2_000_000L, "CORRECTION")
             allocate(database, "A16", "P14", "PLAN01", "I15", null, 2_000_000L)
             allocate(database, "A17", "P15", "PLAN01", null, "C_PLAN", 2_000_000L)
 
@@ -274,7 +275,6 @@ class FinancialLedgerDatabaseTest {
             insertReversal(database, "RV01", "P10", "A11", "R01", 4_000_000L, "REFUND")
             insertReversal(database, "RV02", "P11", "A12", "R02", 10_000_000L, "REFUND")
             insertReversal(database, "RV03", "P12", "A13", "R03", 5_000_000L, "REFUND")
-            insertReversal(database, "RV04", "P14", "A15", null, 2_000_000L, "CORRECTION")
 
             database.financialLedgerQueries.updatePaymentStatus(
                 "VOIDED", "fixture: deliberately voided payment", "P13"
