@@ -1,5 +1,7 @@
 CREATE UNIQUE INDEX Installment_planId_id ON Installment(planId, id);
 
+CREATE UNIQUE INDEX Installment_planId_sequenceNumber ON Installment(planId, sequenceNumber);
+
 CREATE TABLE Payment (
     id TEXT NOT NULL PRIMARY KEY,
     amountMinor INTEGER NOT NULL CHECK (amountMinor > 0),
