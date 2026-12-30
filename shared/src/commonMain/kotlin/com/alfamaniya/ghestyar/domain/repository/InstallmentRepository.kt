@@ -16,6 +16,9 @@ interface InstallmentRepository {
 
     fun addPlan(plan: PlanItem, installments: List<InstallmentItem>)
 
+    /** Updates only the plan title and bank name; all financial and schedule fields remain unchanged. */
+    fun updatePlan(plan: PlanItem)
+
     fun updateInstallment(item: InstallmentItem)
 
     fun deleteInstallment(installmentId: String)
