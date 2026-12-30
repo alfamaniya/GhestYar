@@ -250,6 +250,7 @@ class FinancialLedgerDatabaseTest {
         try {
             driver.execute(null, "PRAGMA foreign_keys = ON", 0)
             GhestYarDatabase.Schema.create(driver)
+            FinancialLedgerTriggerInstaller.install(driver)
             block(GhestYarDatabase(driver))
         } finally {
             driver.close()
