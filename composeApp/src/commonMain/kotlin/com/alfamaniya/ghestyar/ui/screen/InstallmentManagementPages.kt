@@ -26,6 +26,8 @@ import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.model.takeVisibleCharacters
+import com.alfamaniya.ghestyar.domain.model.visibleCharacterCount
 import kotlinx.coroutines.launch
 
 @Composable
@@ -390,12 +392,12 @@ private fun InstallmentTimelineRow(
                     OutlinedTextField(
                         value = descriptionDraft,
                         onValueChange = {
-                            descriptionDraft = it.take(10)
+                            descriptionDraft = takeVisibleCharacters(it, 10)
                             onDirtyChanged(descriptionDraft != item.description.orEmpty())
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("توضیح کوتاه") },
-                        supportingText = { Text("${toPersianDigits(descriptionDraft.length.toString())} از ۱۰") },
+                        supportingText = { Text("${toPersianDigits(visibleCharacterCount(descriptionDraft).toString())} از ۱۰") },
                         singleLine = true
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
