@@ -209,6 +209,24 @@ class FinancialLedgerDatabaseTest {
     }
 
     @Test
+    fun rejectsVoidingPaymentWhileConfirmedRefundExists() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            insertPayment(database, "payment", 1_000L)
+            insertRefund(database, "refund", "payment", 400L, "CONFIRMED")
+
+            assertFails {
+                database.financialLedgerQueries.updatePaymentStatus(
+                    "VOIDED",
+                    "cannot void while refund is confirmed",
+                    "payment"
+                )
+            }
+        }
+    }
+
+    @Test
     fun migrationPreservesLegacyPaidStateWithoutCreatingPayment() {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
