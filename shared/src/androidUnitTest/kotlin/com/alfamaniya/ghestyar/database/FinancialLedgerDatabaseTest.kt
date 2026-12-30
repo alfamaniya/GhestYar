@@ -237,11 +237,11 @@ class FinancialLedgerDatabaseTest {
                 "P01" to 10_000_000L, "P02" to 4_000_000L,
                 "P03" to 6_000_000L, "P04" to 3_000_000L,
                 "P05" to 15_000_000L, "P06" to 5_000_000L,
-                "P07" to 10_000_000L, "P08" to 9_000_000L,
+                "P07" to 8_000_000L, "P08" to 9_000_000L,
                 "P09" to 12_000_000L, "P10" to 10_000_000L,
                 "P11" to 10_000_000L, "P12" to 10_000_000L,
                 "P13" to 10_000_000L, "P14" to 2_000_000L,
-                "P15" to 2_000_000L
+                "P15" to 4_000_000L
             )
             payments.forEach { (id, amount) -> insertPayment(database, id, amount) }
 
@@ -258,7 +258,7 @@ class FinancialLedgerDatabaseTest {
             allocate(database, "A05", "P05", "PLAN01", "I04", null, 10_000_000L)
             allocate(database, "A06", "P05", "PLAN01", "I05", null, 5_000_000L)
             allocate(database, "A07", "P06", "PLAN01", "I05", null, 5_000_000L)
-            allocate(database, "A08", "P07", "PLAN01", "I08", null, 10_000_000L)
+            allocate(database, "A08", "P07", "PLAN01", "I08", null, 8_000_000L)
             allocate(database, "A09", "P08", "PLAN01", "I09", null, 9_000_000L)
             allocate(database, "A10", "P09", "PLAN01", "I10", null, 10_000_000L)
             allocate(database, "A11", "P10", "PLAN01", "I11", null, 10_000_000L)
@@ -269,6 +269,7 @@ class FinancialLedgerDatabaseTest {
             insertReversal(database, "RV04", "P14", "A15", null, 2_000_000L, "CORRECTION")
             allocate(database, "A16", "P14", "PLAN01", "I15", null, 2_000_000L)
             allocate(database, "A17", "P15", "PLAN01", null, "C_PLAN", 2_000_000L)
+            allocate(database, "A18", "P15", "PLAN01", "I08", null, 2_000_000L)
 
             insertRefund(database, "R01", "P10", 4_000_000L, "CONFIRMED")
             insertRefund(database, "R02", "P11", 10_000_000L, "CONFIRMED")
