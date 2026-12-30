@@ -98,20 +98,28 @@ jobs:
           test -n "$GHESYAR_RELEASE_KEY_PASSWORD"
           gradle :composeApp:assembleRelease :composeApp:bundleRelease
 
-      - name: Verify signed APK and AAB
+      - name: Verify signed release identity and artifacts
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
           APK="composeApp/build/outputs/apk/release/composeApp-release.apk"
           AAB="composeApp/build/outputs/bundle/release/composeApp-release.aab"
+          EXPECTED_SHA1="15814ffd344e272549c4c31830fbc6aa5e6c2ebf"
           test -s "$APK"
           test -s "$AAB"
 
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
+          ACTUAL_SHA1="$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-1 digest: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
+
           "$BT/zipalign" -c -v 4 "$APK"
-          "$BT/aapt" dump badging "$APK"
+          BADGING="$("$BT/aapt" dump badging "$APK")"
+          grep -Fq "package: name='com.alfamaniya.ghestyar'" <<< "$BADGING"
+          grep -Fq "application-label:'قسط‌یار'" <<< "$BADGING"
+          echo "$BADGING" | grep -E "^(package:|application-label:)"
+
           jarsigner -verify -verbose -certs "$AAB" >/tmp/ghestyar-aab-signature.txt
           grep -q "jar verified" /tmp/ghestyar-aab-signature.txt
 
@@ -143,5 +151,4 @@ jobs:
       - name: Remove temporary release keystore
         if: always()
         shell: bash
-        run: |
-          rm -f composeApp/ghestyar-release.keystore
+        run: rm -f composeApp/ghestyar-release.keystore
