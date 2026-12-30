@@ -6,10 +6,11 @@ data class AppColorPreset(
 )
 
 object AppColorPalette {
+    // Keep the brand color first so it is presented as the primary preset.
     val presets = listOf(
+        AppColorPreset("بنفش قسط‌یار", "#7952B3"),
         AppColorPreset("سبز زمردی", "#176B58"),
         AppColorPreset("آبی اقیانوسی", "#176BCE"),
-        AppColorPreset("بنفش", "#7952B3"),
         AppColorPreset("کهربایی", "#C47720"),
         AppColorPreset("صورتی", "#C34E76"),
         AppColorPreset("سرمه‌ای", "#374C70")
