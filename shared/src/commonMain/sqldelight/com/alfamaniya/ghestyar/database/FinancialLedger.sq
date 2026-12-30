@@ -314,6 +314,16 @@ selectPaymentCount:
 SELECT COUNT(*) AS paymentCount
 FROM Payment;
 
+selectPaymentRefundCount:
+SELECT COUNT(*) AS refundCount
+FROM PaymentRefund
+WHERE paymentId = ?;
+
+selectPaymentAllocationReversalCount:
+SELECT COUNT(*) AS reversalCount
+FROM PaymentAllocationReversal
+WHERE paymentId = ?;
+
 selectInstallmentDueDate:
 SELECT dueDate
 FROM Installment
