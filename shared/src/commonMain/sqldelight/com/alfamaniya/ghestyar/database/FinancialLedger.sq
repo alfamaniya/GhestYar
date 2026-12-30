@@ -1,0 +1,533 @@
+CREATE UNIQUE INDEX Installment_planId_id ON Installment(planId, id);
+
+CREATE TABLE Payment (
+    id TEXT NOT NULL PRIMARY KEY,
+    amountMinor INTEGER NOT NULL CHECK (amountMinor > 0),
+    currencyCode TEXT NOT NULL,
+    paymentDate TEXT,
+    recordedAt INTEGER NOT NULL,
+    methodCode TEXT,
+    methodLabel TEXT,
+    transactionReference TEXT,
+    status TEXT NOT NULL CHECK (status IN ('CONFIRMED', 'VOIDED')),
+    source TEXT NOT NULL CHECK (source IN ('MANUAL', 'IMPORTED', 'LEGACY_CONFIRMED')),
+    voidReason TEXT,
+    idempotencyScope TEXT,
+    idempotencyKey TEXT,
+    createdAt INTEGER NOT NULL,
+    UNIQUE(id, currencyCode),
+    CHECK (
+        (idempotencyScope IS NULL AND idempotencyKey IS NULL)
+        OR (
+            idempotencyScope IS NOT NULL
+            AND length(trim(idempotencyScope)) > 0
+            AND idempotencyKey IS NOT NULL
+            AND length(trim(idempotencyKey)) > 0
+        )
+    )
+);
+
+CREATE UNIQUE INDEX Payment_idempotency_scope_key
+ON Payment(idempotencyScope, idempotencyKey)
+WHERE idempotencyKey IS NOT NULL;
+
+CREATE TABLE PaymentRefund (
+    id TEXT NOT NULL PRIMARY KEY,
+    paymentId TEXT NOT NULL,
+    amountMinor INTEGER NOT NULL CHECK (amountMinor > 0),
+    currencyCode TEXT NOT NULL,
+    refundDate TEXT,
+    recordedAt INTEGER NOT NULL,
+    referenceNumber TEXT,
+    status TEXT NOT NULL CHECK (status IN ('CONFIRMED', 'VOIDED')),
+    reason TEXT,
+    createdAt INTEGER NOT NULL,
+    UNIQUE(paymentId, id),
+    FOREIGN KEY(paymentId, currencyCode)
+        REFERENCES Payment(id, currencyCode)
+        ON DELETE RESTRICT
+);
+
+CREATE INDEX PaymentRefund_paymentId ON PaymentRefund(paymentId);
+
+CREATE TABLE InstallmentCharge (
+    id TEXT NOT NULL PRIMARY KEY,
+    planId TEXT NOT NULL,
+    installmentId TEXT,
+    type TEXT NOT NULL CHECK (type IN ('LATE_FEE', 'FEE', 'DISCOUNT', 'WAIVER', 'OTHER')),
+    effect TEXT NOT NULL CHECK (effect IN ('ADD', 'REDUCE')),
+    title TEXT NOT NULL,
+    amountMinor INTEGER NOT NULL CHECK (amountMinor > 0),
+    effectiveDate TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('ACTIVE', 'VOIDED')),
+    description TEXT,
+    createdAt INTEGER NOT NULL,
+    modifiedAt INTEGER NOT NULL,
+    UNIQUE(planId, id),
+    FOREIGN KEY(planId) REFERENCES InstallmentPlan(id) ON DELETE RESTRICT,
+    FOREIGN KEY(planId, installmentId)
+        REFERENCES Installment(planId, id)
+        ON DELETE RESTRICT,
+    CHECK (effect <> 'REDUCE' OR installmentId IS NOT NULL)
+);
+
+CREATE INDEX InstallmentCharge_plan_installment_date_status
+ON InstallmentCharge(planId, installmentId, effectiveDate, status);
+
+CREATE TABLE PaymentAllocation (
+    id TEXT NOT NULL PRIMARY KEY,
+    paymentId TEXT NOT NULL,
+    planId TEXT NOT NULL,
+    installmentId TEXT,
+    chargeId TEXT,
+    allocatedAmountMinor INTEGER NOT NULL CHECK (allocatedAmountMinor > 0),
+    createdAt INTEGER NOT NULL,
+    UNIQUE(paymentId, id),
+    FOREIGN KEY(paymentId) REFERENCES Payment(id) ON DELETE RESTRICT,
+    FOREIGN KEY(planId) REFERENCES InstallmentPlan(id) ON DELETE RESTRICT,
+    FOREIGN KEY(planId, installmentId)
+        REFERENCES Installment(planId, id)
+        ON DELETE RESTRICT,
+    FOREIGN KEY(planId, chargeId)
+        REFERENCES InstallmentCharge(planId, id)
+        ON DELETE RESTRICT,
+    CHECK (
+        (installmentId IS NOT NULL AND chargeId IS NULL)
+        OR (installmentId IS NULL AND chargeId IS NOT NULL)
+    )
+);
+
+CREATE INDEX PaymentAllocation_paymentId ON PaymentAllocation(paymentId);
+CREATE INDEX PaymentAllocation_installmentId ON PaymentAllocation(installmentId);
+CREATE INDEX PaymentAllocation_chargeId ON PaymentAllocation(chargeId);
+
+CREATE TABLE PaymentAllocationReversal (
+    id TEXT NOT NULL PRIMARY KEY,
+    paymentId TEXT NOT NULL,
+    paymentAllocationId TEXT NOT NULL,
+    refundId TEXT,
+    amountMinor INTEGER NOT NULL CHECK (amountMinor > 0),
+    reasonCode TEXT NOT NULL CHECK (reasonCode IN ('REFUND', 'REALLOCATION', 'CORRECTION')),
+    createdAt INTEGER NOT NULL,
+    createdByDeviceId TEXT NOT NULL,
+    FOREIGN KEY(paymentId) REFERENCES Payment(id) ON DELETE RESTRICT,
+    FOREIGN KEY(paymentId, paymentAllocationId)
+        REFERENCES PaymentAllocation(paymentId, id)
+        ON DELETE RESTRICT,
+    FOREIGN KEY(paymentId, refundId)
+        REFERENCES PaymentRefund(paymentId, id)
+        ON DELETE RESTRICT,
+    CHECK (
+        (reasonCode = 'REFUND' AND refundId IS NOT NULL)
+        OR (reasonCode IN ('REALLOCATION', 'CORRECTION') AND refundId IS NULL)
+    )
+);
+
+CREATE INDEX PaymentAllocationReversal_allocationId
+ON PaymentAllocationReversal(paymentAllocationId);
+
+CREATE INDEX PaymentAllocationReversal_refundId
+ON PaymentAllocationReversal(refundId);
+
+CREATE TABLE LegacyInstallmentPaymentState (
+    installmentId TEXT NOT NULL PRIMARY KEY,
+    legacyIsPaid INTEGER NOT NULL CHECK (legacyIsPaid IN (0, 1)),
+    resolutionStatus TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK (resolutionStatus IN ('PENDING', 'CONFIRMED', 'REJECTED')),
+    resolvedPaymentId TEXT,
+    FOREIGN KEY(installmentId) REFERENCES Installment(id) ON DELETE RESTRICT,
+    FOREIGN KEY(resolvedPaymentId) REFERENCES Payment(id) ON DELETE RESTRICT,
+    CHECK (
+        (resolutionStatus = 'CONFIRMED' AND resolvedPaymentId IS NOT NULL)
+        OR (resolutionStatus IN ('PENDING', 'REJECTED') AND resolvedPaymentId IS NULL)
+    )
+);
+
+CREATE VIEW EffectivePaymentAllocation AS
+SELECT
+    a.id AS allocationId,
+    a.paymentId,
+    a.planId,
+    a.installmentId,
+    a.chargeId,
+    a.allocatedAmountMinor - COALESCE((
+        SELECT SUM(
+            CASE
+                WHEN r.refundId IS NULL THEN r.amountMinor
+                WHEN refund.status = 'CONFIRMED' THEN r.amountMinor
+                ELSE 0
+            END
+        )
+        FROM PaymentAllocationReversal r
+        LEFT JOIN PaymentRefund refund
+            ON refund.id = r.refundId AND refund.paymentId = r.paymentId
+        WHERE r.paymentAllocationId = a.id
+    ), 0) AS netAllocationMinor
+FROM PaymentAllocation a
+JOIN Payment p ON p.id = a.paymentId
+WHERE p.status = 'CONFIRMED';
+
+CREATE VIEW PaymentUnallocatedBalance AS
+SELECT
+    p.id AS paymentId,
+    p.currencyCode,
+    CASE
+        WHEN p.status = 'CONFIRMED' THEN
+            p.amountMinor
+            - COALESCE((
+                SELECT SUM(r.amountMinor)
+                FROM PaymentRefund r
+                WHERE r.paymentId = p.id AND r.status = 'CONFIRMED'
+            ), 0)
+            - COALESCE((
+                SELECT SUM(a.netAllocationMinor)
+                FROM EffectivePaymentAllocation a
+                WHERE a.paymentId = p.id
+            ), 0)
+        ELSE 0
+    END AS unallocatedAmountMinor
+FROM Payment p;
+
+CREATE VIEW InstallmentFinancialBalance AS
+SELECT
+    i.id AS installmentId,
+    i.planId,
+    i.amountMinor,
+    i.amountMinor
+        - COALESCE((
+            SELECT SUM(c.amountMinor)
+            FROM InstallmentCharge c
+            WHERE c.installmentId = i.id
+              AND c.effect = 'REDUCE'
+              AND c.status = 'ACTIVE'
+        ), 0)
+        - COALESCE((
+            SELECT SUM(a.netAllocationMinor)
+            FROM EffectivePaymentAllocation a
+            WHERE a.installmentId = i.id
+        ), 0) AS balanceMinor
+FROM Installment i;
+
+CREATE VIEW ChargeFinancialBalance AS
+SELECT
+    c.id AS chargeId,
+    c.planId,
+    c.installmentId,
+    CASE
+        WHEN c.effect = 'ADD' AND c.status = 'ACTIVE' THEN
+            c.amountMinor
+            - COALESCE((
+                SELECT SUM(a.netAllocationMinor)
+                FROM EffectivePaymentAllocation a
+                WHERE a.chargeId = c.id
+            ), 0)
+        ELSE 0
+    END AS balanceMinor
+FROM InstallmentCharge c;
+
+CREATE VIEW PlanFinancialBalance AS
+SELECT
+    p.id AS planId,
+    p.currencyCode,
+    COALESCE((
+        SELECT SUM(i.balanceMinor)
+        FROM InstallmentFinancialBalance i
+        WHERE i.planId = p.id
+    ), 0)
+    + COALESCE((
+        SELECT SUM(c.balanceMinor)
+        FROM ChargeFinancialBalance c
+        WHERE c.planId = p.id
+    ), 0) AS outstandingMinor
+FROM InstallmentPlan p;
+
+CREATE TRIGGER PaymentAllocation_validate_insert
+BEFORE INSERT ON PaymentAllocation
+BEGIN
+    SELECT CASE
+        WHEN NOT EXISTS (
+            SELECT 1
+            FROM Payment p
+            JOIN InstallmentPlan plan ON plan.id = NEW.planId
+            WHERE p.id = NEW.paymentId
+              AND p.status = 'CONFIRMED'
+              AND p.currencyCode = plan.currencyCode
+        )
+        THEN RAISE(ABORT, 'Payment must be confirmed and match plan currency')
+    END;
+
+    SELECT CASE
+        WHEN NEW.chargeId IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1
+            FROM InstallmentCharge c
+            WHERE c.id = NEW.chargeId
+              AND c.planId = NEW.planId
+              AND c.effect = 'ADD'
+              AND c.status = 'ACTIVE'
+        )
+        THEN RAISE(ABORT, 'Allocation target must be an active ADD charge')
+    END;
+
+    SELECT CASE
+        WHEN COALESCE((
+            SELECT SUM(a.netAllocationMinor)
+            FROM EffectivePaymentAllocation a
+            WHERE a.paymentId = NEW.paymentId
+        ), 0) + NEW.allocatedAmountMinor >
+        COALESCE((
+            SELECT p.amountMinor - COALESCE((
+                SELECT SUM(r.amountMinor)
+                FROM PaymentRefund r
+                WHERE r.paymentId = p.id AND r.status = 'CONFIRMED'
+            ), 0)
+            FROM Payment p
+            WHERE p.id = NEW.paymentId AND p.status = 'CONFIRMED'
+        ), 0)
+        THEN RAISE(ABORT, 'Allocation exceeds net confirmed payment')
+    END;
+END;
+
+CREATE TRIGGER PaymentAllocation_immutable_update
+BEFORE UPDATE ON PaymentAllocation
+BEGIN
+    SELECT RAISE(ABORT, 'PaymentAllocation is append-only; use a reversal');
+END;
+
+CREATE TRIGGER PaymentRefund_validate_insert
+BEFORE INSERT ON PaymentRefund
+WHEN NEW.status = 'CONFIRMED'
+BEGIN
+    SELECT CASE
+        WHEN NOT EXISTS (
+            SELECT 1 FROM Payment p
+            WHERE p.id = NEW.paymentId AND p.status = 'CONFIRMED'
+        )
+        THEN RAISE(ABORT, 'A VOIDED payment cannot have a confirmed refund')
+    END;
+
+    SELECT CASE
+        WHEN COALESCE((
+            SELECT SUM(r.amountMinor)
+            FROM PaymentRefund r
+            WHERE r.paymentId = NEW.paymentId AND r.status = 'CONFIRMED'
+        ), 0) + NEW.amountMinor >
+        (SELECT p.amountMinor FROM Payment p WHERE p.id = NEW.paymentId)
+        THEN RAISE(ABORT, 'Confirmed refunds exceed payment amount')
+    END;
+END;
+
+CREATE TRIGGER PaymentRefund_validate_status_update
+BEFORE UPDATE OF status ON PaymentRefund
+WHEN NEW.status = 'CONFIRMED'
+BEGIN
+    SELECT CASE
+        WHEN NOT EXISTS (
+            SELECT 1 FROM Payment p
+            WHERE p.id = NEW.paymentId AND p.status = 'CONFIRMED'
+        )
+        THEN RAISE(ABORT, 'A VOIDED payment cannot have a confirmed refund')
+    END;
+
+    SELECT CASE
+        WHEN COALESCE((
+            SELECT SUM(r.amountMinor)
+            FROM PaymentRefund r
+            WHERE r.paymentId = NEW.paymentId
+              AND r.status = 'CONFIRMED'
+              AND r.id <> OLD.id
+        ), 0) + NEW.amountMinor >
+        (SELECT p.amountMinor FROM Payment p WHERE p.id = NEW.paymentId)
+        THEN RAISE(ABORT, 'Confirmed refunds exceed payment amount')
+    END;
+END;
+
+CREATE TRIGGER PaymentRefund_immutable_fields
+BEFORE UPDATE OF paymentId, amountMinor, currencyCode, refundDate, recordedAt, referenceNumber, reason, createdAt
+ON PaymentRefund
+BEGIN
+    SELECT RAISE(ABORT, 'Refund details are immutable; change status only');
+END;
+
+CREATE TRIGGER Payment_validate_void
+BEFORE UPDATE OF status ON Payment
+WHEN NEW.status = 'VOIDED'
+BEGIN
+    SELECT CASE
+        WHEN EXISTS (
+            SELECT 1 FROM PaymentRefund r
+            WHERE r.paymentId = OLD.id AND r.status = 'CONFIRMED'
+        )
+        THEN RAISE(ABORT, 'Void confirmed refunds before voiding payment')
+    END;
+END;
+
+CREATE TRIGGER Payment_immutable_financial_fields
+BEFORE UPDATE OF amountMinor, currencyCode, paymentDate, recordedAt, methodCode, methodLabel,
+                 transactionReference, source, idempotencyScope, idempotencyKey, createdAt
+ON Payment
+BEGIN
+    SELECT RAISE(ABORT, 'Payment details are immutable; void and create a corrected payment');
+END;
+
+CREATE TRIGGER PaymentAllocationReversal_validate_insert
+BEFORE INSERT ON PaymentAllocationReversal
+BEGIN
+    SELECT CASE
+        WHEN COALESCE((
+            SELECT SUM(
+                CASE
+                    WHEN r.refundId IS NULL THEN r.amountMinor
+                    WHEN refund.status = 'CONFIRMED' THEN r.amountMinor
+                    ELSE 0
+                END
+            )
+            FROM PaymentAllocationReversal r
+            LEFT JOIN PaymentRefund refund
+                ON refund.id = r.refundId AND refund.paymentId = r.paymentId
+            WHERE r.paymentAllocationId = NEW.paymentAllocationId
+        ), 0)
+        + CASE
+            WHEN NEW.refundId IS NULL THEN NEW.amountMinor
+            WHEN EXISTS (
+                SELECT 1 FROM PaymentRefund r
+                WHERE r.id = NEW.refundId AND r.paymentId = NEW.paymentId AND r.status = 'CONFIRMED'
+            ) THEN NEW.amountMinor
+            ELSE 0
+          END
+        >
+        (SELECT a.allocatedAmountMinor
+         FROM PaymentAllocation a
+         WHERE a.id = NEW.paymentAllocationId AND a.paymentId = NEW.paymentId)
+        THEN RAISE(ABORT, 'Reversals exceed original allocation')
+    END;
+
+    SELECT CASE
+        WHEN NEW.refundId IS NOT NULL
+         AND EXISTS (
+            SELECT 1 FROM PaymentRefund r
+            WHERE r.id = NEW.refundId AND r.paymentId = NEW.paymentId AND r.status = 'CONFIRMED'
+         )
+         AND COALESCE((
+            SELECT SUM(r.amountMinor)
+            FROM PaymentAllocationReversal r
+            WHERE r.refundId = NEW.refundId AND r.paymentId = NEW.paymentId
+         ), 0) + NEW.amountMinor >
+         (SELECT f.amountMinor
+          FROM PaymentRefund f
+          WHERE f.id = NEW.refundId AND f.paymentId = NEW.paymentId)
+        THEN RAISE(ABORT, 'Reversals exceed linked refund amount')
+    END;
+END;
+
+CREATE TRIGGER PaymentAllocationReversal_immutable_update
+BEFORE UPDATE ON PaymentAllocationReversal
+BEGIN
+    SELECT RAISE(ABORT, 'PaymentAllocationReversal is append-only');
+END;
+
+CREATE TRIGGER InstallmentCharge_validate_insert
+BEFORE INSERT ON InstallmentCharge
+WHEN NEW.effect = 'REDUCE' AND NEW.status = 'ACTIVE'
+BEGIN
+    SELECT CASE
+        WHEN COALESCE((
+            SELECT SUM(c.amountMinor)
+            FROM InstallmentCharge c
+            WHERE c.installmentId = NEW.installmentId
+              AND c.effect = 'REDUCE'
+              AND c.status = 'ACTIVE'
+        ), 0) + NEW.amountMinor >
+        (SELECT i.amountMinor FROM Installment i WHERE i.id = NEW.installmentId)
+        THEN RAISE(ABORT, 'Active reductions exceed installment base amount')
+    END;
+END;
+
+CREATE TRIGGER InstallmentCharge_validate_void
+BEFORE UPDATE OF status ON InstallmentCharge
+WHEN NEW.status = 'VOIDED' AND OLD.status = 'ACTIVE'
+BEGIN
+    SELECT CASE
+        WHEN COALESCE((
+            SELECT SUM(a.netAllocationMinor)
+            FROM EffectivePaymentAllocation a
+            WHERE a.chargeId = OLD.id
+        ), 0) > 0
+        THEN RAISE(ABORT, 'Reverse charge allocations before voiding the charge')
+    END;
+END;
+
+CREATE TRIGGER InstallmentCharge_immutable_fields
+BEFORE UPDATE OF planId, installmentId, type, effect, title, amountMinor, effectiveDate, description, createdAt
+ON InstallmentCharge
+BEGIN
+    SELECT RAISE(ABORT, 'Charge details are immutable; void and create a corrected charge');
+END;
+
+insertPayment:
+INSERT INTO Payment(
+    id, amountMinor, currencyCode, paymentDate, recordedAt, methodCode, methodLabel,
+    transactionReference, status, source, voidReason, idempotencyScope, idempotencyKey, createdAt
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertPaymentAllocation:
+INSERT INTO PaymentAllocation(
+    id, paymentId, planId, installmentId, chargeId, allocatedAmountMinor, createdAt
+)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+insertPaymentRefund:
+INSERT INTO PaymentRefund(
+    id, paymentId, amountMinor, currencyCode, refundDate, recordedAt,
+    referenceNumber, status, reason, createdAt
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+insertPaymentAllocationReversal:
+INSERT INTO PaymentAllocationReversal(
+    id, paymentId, paymentAllocationId, refundId, amountMinor,
+    reasonCode, createdAt, createdByDeviceId
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+insertInstallmentCharge:
+INSERT INTO InstallmentCharge(
+    id, planId, installmentId, type, effect, title, amountMinor,
+    effectiveDate, status, description, createdAt, modifiedAt
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updatePaymentStatus:
+UPDATE Payment SET status = ?, voidReason = ? WHERE id = ?;
+
+updatePaymentRefundStatus:
+UPDATE PaymentRefund SET status = ? WHERE id = ?;
+
+updateInstallmentChargeStatus:
+UPDATE InstallmentCharge SET status = ?, modifiedAt = ? WHERE id = ?;
+
+selectPaymentUnallocatedBalance:
+SELECT unallocatedAmountMinor
+FROM PaymentUnallocatedBalance
+WHERE paymentId = ?;
+
+selectInstallmentFinancialBalance:
+SELECT balanceMinor
+FROM InstallmentFinancialBalance
+WHERE installmentId = ?;
+
+selectChargeFinancialBalance:
+SELECT balanceMinor
+FROM ChargeFinancialBalance
+WHERE chargeId = ?;
+
+selectPlanFinancialBalance:
+SELECT outstandingMinor
+FROM PlanFinancialBalance
+WHERE planId = ?;
+
+selectLegacyInstallmentPaymentState:
+SELECT legacyIsPaid, resolutionStatus, resolvedPaymentId
+FROM LegacyInstallmentPaymentState
+WHERE installmentId = ?;
