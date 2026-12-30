@@ -15,25 +15,12 @@ GhestYar/
 │   └── src/
 │       ├── androidMain/kotlin/com/alfamaniya/ghestyar/
 │       │   ├── backup/
-│       │   │   ├── BackupData.kt
-│       │   │   ├── BackupStatus.kt
-│       │   │   ├── DriveApi.kt
-│       │   │   ├── DriveBackupController.kt
-│       │   │   ├── DriveBackupService.kt
-│       │   │   ├── DriveBackupWorker.kt
-│       │   │   └── DriveErrors.kt
-│       │   └── platform/
-│       │       ├── AndroidDatabase.kt
-│       │       ├── database/
-│       │       └── security/DatabaseKeyManager.kt
+│       │   ├── platform/
+│       │   └── MainActivity.kt
 │       ├── androidInstrumentedTest/
 │       └── commonMain/kotlin/com/alfamaniya/ghestyar/
-│           ├── feature/backup/
-│           │   ├── BackupScreen.kt
-│           │   └── DriveBackupUiState.kt
+│           ├── feature/onboarding/WelcomeScreen.kt
 │           └── ui/
-│               ├── MainScreen.kt
-│               └── navigation/AppScreenContent.kt
 ├── shared/
 │   └── src/
 │       ├── commonMain/
@@ -59,6 +46,8 @@ GhestYar/
 - آیکون لانچر از نماد تقویم، نشان انجام‌شدن و سکه‌های طلایی تشکیل شده است.
 - اندروید ۸ و بالاتر از Adaptive Icon استفاده می‌کند؛ نسخه جایگزین آیکون نیز برای نسخه‌های قدیمی‌تر در منابع `mipmap` قرار دارد.
 - منابع اصلی آیکون در `composeApp/src/androidMain/res/drawable` و `composeApp/src/androidMain/res/mipmap-anydpi-v26` نگهداری می‌شوند و در `AndroidManifest.xml` ثبت شده‌اند.
+- هنگام هر بار اجرای Activity اندروید، صفحه آغازین برندشده با لوگوی تقویم، عنوان قسط‌یار، شعار «مدیریت آسان اقساط» و نام «علیرضا ممقانیان» برای حدود ۱٫۸ ثانیه نمایش داده می‌شود.
+- صفحه خوش‌آمدگویی اولین اجرا فشرده‌سازی شده و بدون اسکرول طراحی شده است تا نکات ذخیره‌سازی محلی، پشتیبان‌گیری اختیاری و محدودیت امنیتی بکاپ در یک نگاه قابل مشاهده باشند.
 
 ## هویت و امضای نسخه‌های Android
 
