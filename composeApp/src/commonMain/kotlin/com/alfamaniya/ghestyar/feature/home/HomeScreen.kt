@@ -184,7 +184,7 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(plan?.title ?: "قسط", Modifier.weight(1.1f), color = colors.onSurface,
+                                Text((plan?.title ?: "قسط") + (installment.description?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: ""), Modifier.weight(1.1f), color = colors.onSurface,
                                     fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                 Text("${formatGroupedNumber(installment.amountMinor)} ${plan?.currencyCode?.let(::currencyLabel).orEmpty()}",
