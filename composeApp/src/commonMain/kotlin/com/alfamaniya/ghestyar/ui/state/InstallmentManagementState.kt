@@ -3,6 +3,8 @@ package com.alfamaniya.ghestyar.ui.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
@@ -92,6 +94,26 @@ class InstallmentManagementState(private val repository: InstallmentRepository) 
 
     fun updateInstallment(installment: InstallmentItem) {
         updateInstallment.invoke(installment)
+        refresh()
+    }
+
+    fun updateInstallmentDescription(installmentId: String, description: String?) {
+        val normalized = description?.trim()?.takeIf { it.isNotEmpty() }
+        require((normalized?.length ?: 0) <= 10) { "توضیح قسط حداکثر ۱۰ نویسه است." }
+        repository.updateInstallmentDescription(installmentId, normalized)
+        refresh()
+    }
+
+    fun updateInstallmentAmount(installmentId: String, amountMinor: Long) {
+        require(amountMinor >= 0L) { "مبلغ قسط نمی‌تواند منفی باشد." }
+        repository.updateInstallmentAmount(installmentId, amountMinor)
+        refresh()
+    }
+
+    fun updateInstallmentDueDate(installmentId: String, dueDate: String) {
+        val normalized = normalizeJalaliDate(dueDate)
+        require(isValidJalaliDate(normalized)) { "تاریخ شمسی معتبر نیست." }
+        repository.updateInstallmentDueDate(installmentId, normalized)
         refresh()
     }
 
