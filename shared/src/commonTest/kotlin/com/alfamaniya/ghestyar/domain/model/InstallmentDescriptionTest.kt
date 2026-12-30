@@ -7,7 +7,7 @@ class InstallmentDescriptionTest {
     @Test
     fun countsPersianCharactersAndSkipsCombiningMarksAndJoiners() {
         assertEquals(4, visibleCharacterCount("سَلام"))
-        assertEquals(4, visibleCharacterCount("می‌رویم"))
+        assertEquals(6, visibleCharacterCount("می‌رویم"))
     }
 
     @Test
