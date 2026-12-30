@@ -6,7 +6,8 @@ import androidx.compose.ui.graphics.Color
 import kotlin.math.pow
 
 object AppColors {
-    val defaultPrimary = Color(0xFF176B58)
+    // GhestYar brand purple; used whenever the user has not chosen a custom color.
+    val defaultPrimary = Color(0xFF7952B3)
 
     fun parseHex(value: String): Color? {
         val normalized = value.trim().removePrefix("#")
