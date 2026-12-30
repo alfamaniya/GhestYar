@@ -62,7 +62,7 @@ android {
         manifestPlaceholders["appLabel"] = "قسط‌یار"
     }
 
-    // The same project-owned keystore signs both debug and release APKs/AABs.
+    // Debug test APKs and release APKs/AABs must use the same project-owned signing key.
     val signingStorePassword = providers.environmentVariable("GHESYAR_RELEASE_STORE_PASSWORD").orNull
     val signingKeyAlias = providers.environmentVariable("GHESYAR_RELEASE_KEY_ALIAS").orNull
     val signingKeyPassword = providers.environmentVariable("GHESYAR_RELEASE_KEY_PASSWORD").orNull
@@ -72,29 +72,31 @@ android {
         !signingKeyPassword.isNullOrBlank() &&
         signingStoreFile.isFile
 
-    val requestedTasks = gradle.startParameter.taskNames
-    val requestsReleaseArtifact = requestedTasks.any {
-        it.contains("release", ignoreCase = true) &&
-            (it.contains("assemble", ignoreCase = true) ||
-                it.contains("bundle", ignoreCase = true))
-    }
-    if (requestsReleaseArtifact && !hasProjectSigning) {
-        error(
-            "Project signing is required to build a release APK/AAB. Configure " +
-                "GHESYAR_RELEASE_STORE_PASSWORD, GHESYAR_RELEASE_KEY_ALIAS, " +
-                "GHESYAR_RELEASE_KEY_PASSWORD and provide " +
-                "composeApp/ghestyar-release.keystore."
-        )
+    signingConfigs {
+        create("ghestyar") {
+            storeFile = signingStoreFile
+            storePassword = signingStorePassword.orEmpty()
+            keyAlias = signingKeyAlias.orEmpty()
+            keyPassword = signingKeyPassword.orEmpty()
+        }
     }
 
-    signingConfigs {
-        if (hasProjectSigning) {
-            create("ghestyar") {
-                storeFile = signingStoreFile
-                storePassword = signingStorePassword
-                keyAlias = signingKeyAlias
-                keyPassword = signingKeyPassword
-            }
+    // Fail before packaging if the shared signing material is missing; never fall back to Android's debug key.
+    val composeAppProjectPath = project.path
+    gradle.taskGraph.whenReady {
+        val requestsAndroidArtifact = allTasks.any { task ->
+            task.project.path == composeAppProjectPath &&
+                (task.name.startsWith("assemble", ignoreCase = true) ||
+                    task.name.startsWith("bundle", ignoreCase = true) ||
+                    task.name.startsWith("package", ignoreCase = true))
+        }
+        if (requestsAndroidArtifact && !hasProjectSigning) {
+            throw GradleException(
+                "The project signing key is required for every Android APK/AAB. Configure " +
+                    "GHESYAR_RELEASE_STORE_PASSWORD, GHESYAR_RELEASE_KEY_ALIAS, " +
+                    "GHESYAR_RELEASE_KEY_PASSWORD and provide " +
+                    "composeApp/ghestyar-release.keystore."
+            )
         }
     }
 
@@ -102,24 +104,21 @@ android {
     productFlavors {
         create("production") {
             dimension = "environment"
+            // Production uses the shared application ID and the standard app label.
         }
         create("staging") {
             dimension = "environment"
-            // Preserve the existing test application ID for installed builds and OAuth configuration.
-            applicationIdSuffix = ".test"
-            versionNameSuffix = "-test"
-            manifestPlaceholders["appLabel"] = "قسط‌یار (آزمایشی)"
+            // Staging differs only by its launcher label; identity and version remain identical.
+            manifestPlaceholders["appLabel"] = "قسط‌یار (تست)"
         }
     }
 
     buildTypes {
         getByName("debug") {
-            // Debug uses Android's standard debug keystore; release secrets are not needed.
+            signingConfig = signingConfigs.getByName("ghestyar")
         }
         getByName("release") {
-            if (hasProjectSigning) {
-                signingConfig = signingConfigs.getByName("ghestyar")
-            }
+            signingConfig = signingConfigs.getByName("ghestyar")
         }
     }
 }
