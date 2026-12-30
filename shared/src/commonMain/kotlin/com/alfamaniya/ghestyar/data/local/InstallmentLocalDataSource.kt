@@ -63,6 +63,11 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
         }
     }
 
+    /** Updates only the two display fields; the remaining plan and installment data is untouched. */
+    fun updatePlan(plan: PlanItem) {
+        database.planQueries.updatePlanDetails(plan.title, plan.bankName, plan.id)
+    }
+
     fun updateInstallment(item: InstallmentItem) {
         database.planQueries.updateInstallment(
             item.dueDate,
