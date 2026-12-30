@@ -21,46 +21,20 @@ class DriveBackupService(context: Context) {
 
     fun backup(accessToken: String) = synchronized(lock) {
         val api = DriveApi(accessToken)
-        val recoveryManager = BackupRecoveryManager(appContext)
-        val plaintext = BackupData(AndroidDatabase.get(appContext)).export()
-        val recoverySecret = recoveryManager.getOrCreateRecoverySecret()
-        val encrypted = try {
-            BackupCrypto.encrypt(plaintext, recoverySecret)
-        } finally {
-            recoverySecret.fill(0)
-        }
+        val backupJson = BackupData(AndroidDatabase.get(appContext)).export()
         val fileId = api.findBackupId()
-        if (fileId == null) api.create(encrypted) else api.update(fileId, encrypted)
+        if (fileId == null) api.create(backupJson) else api.update(fileId, backupJson)
         BackupStatus(appContext).apply {
             lastBackupAt = System.currentTimeMillis()
             error = null
         }
     }
 
-    fun restore(accessToken: String, recoveryCode: String? = null) = synchronized(lock) {
+    fun restore(accessToken: String) = synchronized(lock) {
         val api = DriveApi(accessToken)
         val fileId = api.findBackupId() ?: throw IOException("هیچ نسخه پشتیبانی پیدا نشد.")
-        val recoveryManager = BackupRecoveryManager(appContext)
-        val recoverySecret = if (recoveryCode == null) {
-            recoveryManager.getOrCreateRecoverySecret()
-        } else {
-            recoveryManager.decodeRecoveryCode(recoveryCode)
-        }
-        val encrypted = api.download(fileId)
-        val plaintext = try {
-            BackupCrypto.decrypt(encrypted, recoverySecret)
-        } finally {
-            recoverySecret.fill(0)
-        }
-        try {
-            BackupData(AndroidDatabase.get(appContext)).import(plaintext)
-            if (recoveryCode != null) {
-                val importedSecret = recoveryManager.setRecoveryCode(recoveryCode)
-                importedSecret.fill(0)
-            }
-        } finally {
-            recoverySecret.fill(0)
-        }
+        val backupJson = api.download(fileId)
+        BackupData(AndroidDatabase.get(appContext)).import(backupJson)
         BackupStatus(appContext).error = null
     }
 
