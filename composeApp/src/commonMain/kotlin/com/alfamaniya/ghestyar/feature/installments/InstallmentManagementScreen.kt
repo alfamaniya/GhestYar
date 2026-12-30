@@ -17,11 +17,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +57,7 @@ fun InstallmentManagementScreen(
     plans: List<PlanItem>,
     installments: List<InstallmentItem>,
     onOpenPlan: (String) -> Unit,
+    onSavePlan: (PlanItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val todayJalaliDate = remember {
@@ -92,7 +100,8 @@ fun InstallmentManagementScreen(
                     InstallmentOverviewCard(
                         plan = plan,
                         summary = summary,
-                        onOpen = { onOpenPlan(plan.id) }
+                        onOpen = { onOpenPlan(plan.id) },
+                        onSavePlan = onSavePlan
                     )
                 }
             }
@@ -104,12 +113,17 @@ fun InstallmentManagementScreen(
 private fun InstallmentOverviewCard(
     plan: PlanItem,
     summary: InstallmentPlanSummary,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    onSavePlan: (PlanItem) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val currency = if (plan.currencyCode == "IRR") "ریال" else plan.currencyCode
     val progressPercent = (summary.progress.coerceIn(0f, 1f) * 100).toInt()
     val daysUntilNextDue = summary.daysUntilNextDue
+    var showEditDialog by remember(plan.id) { mutableStateOf(false) }
+    var titleDraft by remember(plan.id) { mutableStateOf(plan.title) }
+    var bankNameDraft by remember(plan.id) { mutableStateOf(plan.bankName.orEmpty()) }
+    var editError by remember(plan.id) { mutableStateOf<String?>(null) }
 
     LiquidGlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -140,7 +154,19 @@ private fun InstallmentOverviewCard(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                PlanStatusBadge(summary.status)
+                Column(horizontalAlignment = Alignment.End) {
+                    PlanStatusBadge(summary.status)
+                    TextButton(
+                        onClick = {
+                            titleDraft = plan.title
+                            bankNameDraft = plan.bankName.orEmpty()
+                            editError = null
+                            showEditDialog = true
+                        }
+                    ) {
+                        Text("ویرایش نام")
+                    }
+                }
             }
 
             Box(
@@ -245,6 +271,62 @@ private fun InstallmentOverviewCard(
                 fontWeight = FontWeight.Bold
             )
         }
+    }
+
+    if (showEditDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text("ویرایش نام مجموعه") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = titleDraft,
+                        onValueChange = { titleDraft = it; editError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("نام قسط/وام") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = bankNameDraft,
+                        onValueChange = { bankNameDraft = it; editError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("نام بانک") },
+                        singleLine = true
+                    )
+                    editError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val normalizedTitle = titleDraft.trim()
+                        if (normalizedTitle.isEmpty()) {
+                            editError = "نام قسط/وام نمی‌تواند خالی باشد."
+                        } else {
+                            try {
+                                onSavePlan(
+                                    plan.copy(
+                                        title = normalizedTitle,
+                                        bankName = bankNameDraft.trim().takeIf { it.isNotEmpty() }
+                                    )
+                                )
+                                showEditDialog = false
+                                editError = null
+                            } catch (_: Exception) {
+                                editError = "ذخیره تغییرات انجام نشد. دوباره تلاش کن."
+                            }
+                        }
+                    }
+                ) {
+                    Text("ذخیره")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) { Text("انصراف") }
+            }
+        )
     }
 }
 
