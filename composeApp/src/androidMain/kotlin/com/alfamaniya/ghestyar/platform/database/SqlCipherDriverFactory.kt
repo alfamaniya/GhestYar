@@ -60,12 +60,14 @@ object SqlCipherDriverFactory {
                 }
             }
 
-            AndroidSqliteDriver(
+            val driver = AndroidSqliteDriver(
                 schema = GhestYarDatabase.Schema,
                 context = context.applicationContext,
                 name = databaseName,
                 factory = wipingFactory
             )
+            FinancialLedgerTriggerInstaller.install(driver)
+            driver
         } catch (failure: Exception) {
             passphrase.fill(0)
             throw failure
