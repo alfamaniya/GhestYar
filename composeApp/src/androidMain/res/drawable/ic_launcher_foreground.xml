@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- White installment calendar -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,22 H78 C81.3,22 84,24.7 84,28 V78 C84,81.3 81.3,84 78,84 H30 C26.7,84 24,81.3 24,78 V28 C24,24.7 26.7,22 30,22 Z" />
+    <path
+        android:fillColor="#DCCAF5"
+        android:pathData="M30,22 H78 C81.3,22 84,24.7 84,28 V43 H24 V28 C24,24.7 26.7,22 30,22 Z" />
+
+    <!-- Calendar rings -->
+    <path
+        android:fillColor="#5F3A91"
+        android:pathData="M37,17 C39.2,17 41,18.8 41,21 V31 C41,33.2 39.2,35 37,35 C34.8,35 33,33.2 33,31 V21 C33,18.8 34.8,17 37,17 Z" />
+    <path
+        android:fillColor="#5F3A91"
+        android:pathData="M71,17 C73.2,17 75,18.8 75,21 V31 C75,33.2 73.2,35 71,35 C68.8,35 67,33.2 67,31 V21 C67,18.8 68.8,17 71,17 Z" />
+
+    <!-- Calendar days -->
+    <path android:fillColor="#E9DFF7" android:pathData="M31,50 H41 V60 H31 Z" />
+    <path android:fillColor="#E9DFF7" android:pathData="M47,50 H57 V60 H47 Z" />
+    <path android:fillColor="#E9DFF7" android:pathData="M63,50 H73 V60 H63 Z" />
+    <path android:fillColor="#E9DFF7" android:pathData="M31,65 H41 V75 H31 Z" />
+    <path android:fillColor="#E9DFF7" android:pathData="M47,65 H57 V75 H47 Z" />
+
+    <!-- Golden coin stack -->
+    <path
+        android:fillColor="#D88A17"
+        android:pathData="M24,77 C24,73.7 28.5,71 34,71 C39.5,71 44,73.7 44,77 V82 C44,85.3 39.5,88 34,88 C28.5,88 24,85.3 24,82 Z" />
+    <path
+        android:fillColor="#FFD75A"
+        android:pathData="M24,77 C24,73.7 28.5,71 34,71 C39.5,71 44,73.7 44,77 C44,80.3 39.5,83 34,83 C28.5,83 24,80.3 24,77 Z" />
+    <path
+        android:fillColor="#E9A52A"
+        android:pathData="M26,77 C26,75.2 29.6,73.5 34,73.5 C38.4,73.5 42,75.2 42,77 C42,78.8 38.4,80.5 34,80.5 C29.6,80.5 26,78.8 26,77 Z" />
+
+    <!-- Completed-payment badge -->
+    <path
+        android:fillColor="#7952B3"
+        android:pathData="M68,55 C76.3,55 83,61.7 83,70 C83,78.3 76.3,85 68,85 C59.7,85 53,78.3 53,70 C53,61.7 59.7,55 68,55 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M60,70 L66,76 L77,63" />
+</vector>
