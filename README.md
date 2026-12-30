@@ -33,13 +33,9 @@ GhestYar/
 │       ├── commonMain/
 │       └── commonTest/
 ├── docs/
-│   ├── design/calendar-redesign-spec.md
-│   ├── design/database-schema-design.md
-│   ├── design/installments-roadmap.md
-│   ├── design/installment-overview-card-spec.md
-│   ├── design/installment-management-screen-spec.md
-│   ├── design/installment-details-card-spec.md
-│   └── security/encryption.md
+│   ├── design/
+│   ├── testing/
+│   └── security/
 ├── build.gradle.kts
 ├── gradle.properties
 └── settings.gradle.kts
@@ -78,6 +74,7 @@ GhestYar/
 
 - **[مشخصات بازطراحی تقویم اقساط](docs/design/calendar-redesign-spec.md):** مرجع مستقل طراحی تقویم؛ هنوز پیاده‌سازی نشده است.
 - **[طراحی بازنگری‌شده ساختار دیتابیس](docs/design/database-schema-design.md):** مرجع معماری پیشنهادی مدل مالی، جداول هسته و توسعه آینده، قواعد یکپارچگی، سازگاری داده‌های قدیمی و راهبرد مهاجرت؛ هنوز در دیتابیس پیاده‌سازی نشده است.
+- **[سناریوهای مالی و آزمون مرجع دیتابیس](docs/testing/database-financial-scenarios.md):** یک طرح نمونه با ۱۶ قسط، جریان‌های پرداخت/برگشت/تخصیص/هزینه، نتایج محاسبات مرجع و موارد منفی؛ محاسبات مرجع بررسی شده‌اند، اما آزمون SQLDelight به پیاده‌سازی جداول موکول است.
 - **[نقشه راه یکپارچه اقساط](docs/design/installments-roadmap.md):** مرجع اولویت‌بندی سه مرحله پیاده‌سازی اقساط و وضعیت هر مرحله.
 - **[کارت کلی اقساط](docs/design/installment-overview-card-spec.md):** جزئیات محتوای کارت خلاصه، قواعد سررسید، محاسبات پرداخت و نوار پیشرفت.
 - **[صفحه مدیریت اقساط](docs/design/installment-management-screen-spec.md):** جزئیات ساختار صفحه، حفظ ناوبری و ویرایش نام وام و بانک.
