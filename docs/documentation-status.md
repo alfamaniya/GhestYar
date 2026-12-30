@@ -38,14 +38,17 @@
 
 **وضعیت:** مرجع معماری دیتابیس نسخه ۷. قواعد مانده مقصد، جلوگیری از منفی‌شدن مانده، وضعیت terminal و Repository اتمیک Refund در کد وجود دارند.
 
+**تطبیق مهم DDL با بخش Legacy این سند:** جدول LegacyInstallmentPaymentState در بخش ۶ سند، طرح پیشنهادی توسعه‌یافته را توصیف می‌کند و نباید به‌عنوان شکل کامل DDL فعلی خوانده شود. DDL نسخه ۷ در FinancialLedger.sq فعلاً فقط installmentId، legacyIsPaid، resolutionStatus و resolvedPaymentId دارد؛ مقدارهای مجاز resolutionStatus عبارت‌اند از PENDING، CONFIRMED و REJECTED. فیلدهای legacyAmountMinor، importedAt، resolvedAt و resolutionNote در DDL فعلی وجود ندارند. در مرحله تکمیل Legacy باید تصمیم گرفته شود که همین ساختار حداقلی حفظ شود یا با Migration جدید توسعه یابد؛ سپس سند معماری و آزمون Migration با تصمیم نهایی هماهنگ شوند.
+
 **کارهای باز:**
 1. تکمیل مدل‌های دامنه، Repositoryها و UseCaseهای Payment، Allocation و Charge.
 2. اتصال تاریخچه پرداخت، تخصیص و برگشت به رابط کاربری.
 3. ارتقای BackupData و بازیابی کامل روابط مالی؛ نسخه ۴ برای دفتر مالی کافی نیست.
 4. تعیین تکلیف LegacyInstallmentPaymentState و نمایش/تأیید/رد وضعیت‌های قدیمی.
-5. آزمون هم‌زمانی چند writer و سیاست retry.
-6. آزمون مهاجرت واقعی دیتابیس SQLCipher روی دستگاه Android.
-7. پیاده‌سازی SyncOutbox، SyncTombstone، تأیید Tombstone برای هر دستگاه و حل تعارض.
+5. تصمیم درباره توسعه فیلدهای Legacy پیشنهادی در سند و همسان‌سازی DDL با آن تصمیم.
+6. آزمون هم‌زمانی چند writer و سیاست retry.
+7. آزمون مهاجرت واقعی دیتابیس SQLCipher روی دستگاه Android.
+8. پیاده‌سازی SyncOutbox، SyncTombstone، تأیید Tombstone برای هر دستگاه و حل تعارض.
 
 ### docs/testing/database-financial-scenarios.md
 
