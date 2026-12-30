@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.cash.sqldelight.db.SqlDriver
+import com.alfamaniya.ghestyar.database.FinancialLedgerTriggerInstaller
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
@@ -64,7 +65,12 @@ object SqlCipherDriverFactory {
                 schema = GhestYarDatabase.Schema,
                 context = context.applicationContext,
                 name = databaseName,
-                factory = wipingFactory
+                factory = wipingFactory,
+                callback = object : AndroidSqliteDriver.Callback(GhestYarDatabase.Schema) {
+                    override fun onConfigure(db: SupportSQLiteDatabase) {
+                        db.setForeignKeyConstraintsEnabled(true)
+                    }
+                }
             )
             FinancialLedgerTriggerInstaller.install(driver)
             driver
