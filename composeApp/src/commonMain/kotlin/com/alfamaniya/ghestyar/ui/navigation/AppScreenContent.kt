@@ -78,7 +78,11 @@ fun AppScreenContent(
             onTogglePayment = { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
             onEdit = { id ->
                 val selected = allInstallments.firstOrNull { it.id == id }
-                if (selected != null) { installmentState.selectPlan(selected.planId); installmentState.selectInstallment(id); navigationState.openEditor(AppScreen.ALL_INSTALLMENTS) }
+                if (selected != null) {
+                    installmentState.selectPlan(selected.planId)
+                    installmentState.selectInstallment(id)
+                    navigationState.openEditor(AppScreen.ALL_INSTALLMENTS)
+                }
             },
             onDelete = { id -> installmentState.deleteInstallment(id); onLocalDataChanged() },
             modifier = modifier
@@ -97,9 +101,21 @@ fun AppScreenContent(
             onAfterPlanSaved()
         }
         AppScreen.ROWS -> RowsPage(
-            plan, rows, modifier,
-            { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
-            { installmentState.selectInstallment(it); navigationState.openEditor(AppScreen.ROWS) }
+            plan = plan,
+            rows = rows,
+            modifier = modifier,
+            onUpdateDescription = { id, value ->
+                installmentState.updateInstallmentDescription(id, value)
+                onLocalDataChanged()
+            },
+            onUpdateAmount = { id, value ->
+                installmentState.updateInstallmentAmount(id, value)
+                onLocalDataChanged()
+            },
+            onUpdateDueDate = { id, value ->
+                installmentState.updateInstallmentDueDate(id, value)
+                onLocalDataChanged()
+            }
         )
         AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = modifier)
         AppScreen.CONTACT -> ContactDeveloperScreen(modifier = modifier)
