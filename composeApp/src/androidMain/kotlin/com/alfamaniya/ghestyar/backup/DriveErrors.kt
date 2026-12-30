@@ -1,5 +1,6 @@
 package com.alfamaniya.ghestyar.backup
 
+import com.alfamaniya.ghestyar.database.BackupRestoreBlockedException
 import com.google.android.gms.common.api.ApiException
 import java.io.IOException
 
@@ -9,6 +10,8 @@ class DriveHttpException(val statusCode: Int) :
 
 fun describeDriveError(title: String, error: Throwable): String {
     val detail = when (error) {
+        is BackupRestoreBlockedException ->
+            error.message ?: "این فایل پشتیبان با سوابق مالی فعلی سازگار نیست؛ هیچ داده‌ای تغییر نکرد."
         is DriveHttpException -> when (error.statusCode) {
             401 -> "مجوز دسترسی منقضی یا نامعتبر است. دوباره به حساب Google متصل شوید."
             403 -> "دسترسی لازم به Google Drive فراهم نیست."
