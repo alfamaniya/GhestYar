@@ -206,7 +206,7 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "مبلغ هر قسط (اختیاری)") { fieldModifier ->
+                FormInputRow(label = "مبلغ هر قسط (ریال، اختیاری)") { fieldModifier ->
                     CenteredTextField(
                         value = amount,
                         onValueChange = {
