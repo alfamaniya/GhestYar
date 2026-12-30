@@ -52,7 +52,6 @@ fun HelpScreen(
     modifier: Modifier = Modifier
 ) {
     val article = HelpCatalog.find(selectedArticleId)
-
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         if (article == null) {
             HelpIndexScreen(onOpenArticle = onOpenArticle, modifier = modifier)
@@ -75,7 +74,6 @@ private fun HelpIndexScreen(
 ) {
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("همه") }
-
     val filteredArticles = remember(query, selectedCategory) {
         HelpCatalog.articles.filter { article ->
             (selectedCategory == "همه" || article.category == selectedCategory) &&
@@ -141,7 +139,7 @@ private fun HelpIndexScreen(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "\${filteredArticles.size} موضوع",
+                filteredArticles.size.toString() + " موضوع",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -177,9 +175,7 @@ private fun HelpIndexScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(filteredArticles, key = { it.id }) { article ->
-                    HelpArticleListCard(article = article) {
-                        onOpenArticle(article.id)
-                    }
+                    HelpArticleListCard(article = article) { onOpenArticle(article.id) }
                 }
             }
         }
@@ -187,10 +183,7 @@ private fun HelpIndexScreen(
 }
 
 @Composable
-private fun HelpArticleListCard(
-    article: HelpArticle,
-    onClick: () -> Unit
-) {
+private fun HelpArticleListCard(article: HelpArticle, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -226,7 +219,7 @@ private fun HelpArticleListCard(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
                 Text(
-                    "\${article.sections.size} بخش آموزشی",
+                    article.sections.size.toString() + " بخش آموزشی",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -290,7 +283,7 @@ private fun HelpArticleScreen(
                         onClick = { onOpenDestination(destination) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("رفتن به بخش «\${destination.title(null)}»")
+                        Text("رفتن به بخش «" + destination.title(null) + "»")
                     }
                 }
 
