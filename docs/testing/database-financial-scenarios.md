@@ -402,7 +402,7 @@ Payment در طراحی هسته planId ندارد و امکان تخصیص به
 
 یک مجموعهٔ ۱۹ آزمونی در shared/src/androidUnitTest/kotlin/com/alfamaniya/ghestyar/database/FinancialLedgerDatabaseTest.kt نوشته شده است. این مجموعه Fixture کامل ۱۶ قسطی، آزمون جداگانه تخصیص بین دو طرح، قیود N01 تا N18 و مهاجرت نسخه ۵ به ۶ را پوشش می‌دهد. تست Migration، جدول Legacy را بررسی می‌کند و اثبات می‌کند برای isPaid=true پرداخت ساختگی ساخته نمی‌شود.
 
-**وضعیت CI آخرین گسترش:** هر ۱۹ آزمون SQLite در اجرای CI شماره 52829237932 با موفقیت گذشتند؛ مرحلهٔ `Run shared unit tests` سبز است. این شامل Fixture کامل ۱۶ قسطی، تمام ورودی‌های منفی N01 تا N18، آزمون چندطرحی و Migration نسخه ۵ به ۶ است. در زمان ثبت این یادداشت، همان Workflow هنوز در مرحلهٔ ساخت APKهای Debug است؛ نتیجهٔ آن مرحله جداگانه اعلام می‌شود.
+**وضعیت CI آخرین گسترش:** اجرای CI شماره 52829237932 با نتیجه SUCCESS کامل شد. هر ۱۹ آزمون SQLite، شامل Fixture کامل ۱۶ قسطی، ورودی‌های منفی N01 تا N18، آزمون چندطرحی و Migration نسخه ۵ به ۶ موفق شدند. ساخت APKهای Staging Debug و Production Debug نیز موفق بود و مرحلهٔ Verify application identity and signing certificate هر دو را تأیید کرد: package برابر com.alfamaniya.ghestyar، نام‌ها به‌ترتیب «قسط‌یار (تست)» و «قسط‌یار»، و SHA-1 گواهی مشترک برابر 15814ffd344e272549c4c31830fbc6aa5e6c2ebf است. این‌ها APKهای Debug هستند، نه Release.
 
 مواردی که هنوز تست اجرایی کامل ندارند:
 - اجرای هم‌زمان چند transaction برای اثبات رفتار race و جلوگیری از تخصیص/برگشت بیش از حد؛
