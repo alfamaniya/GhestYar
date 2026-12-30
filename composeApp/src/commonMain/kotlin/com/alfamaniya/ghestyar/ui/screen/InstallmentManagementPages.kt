@@ -191,7 +191,7 @@ fun RowsPage(
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "شماره وام: ${plan.accountIdentifier?.takeIf { it.isNotBlank() }?.let(::toPersianDigits) ?: "ثبت نشده"}  •  ${toPersianDigits(orderedRows.size.toString())} قسط",
+                                "شناسه حساب: ${plan.accountIdentifier?.takeIf { it.isNotBlank() }?.let(::toPersianDigits) ?: "ثبت نشده"}  •  ${toPersianDigits(orderedRows.size.toString())} قسط",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (!plan.bankName.isNullOrBlank()) {
