@@ -21,16 +21,24 @@ on:
       - 'docs/**'
       - 'project-memory/**'
       - '.agents/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer eligible run on the same branch replaces an older run.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
+    # Pushes are grouped into a batch: intermediate commits do not run CI.
+    # Add [run ci] to the final commit message to verify the completed batch.
+    # Pull requests and manually dispatched runs always execute verification.
+    if: >-
+      ${{ github.event_name != 'push' ||
+          contains(github.event.head_commit.message, '[run ci]') }}
     name: Shared tests and signed Android debug builds
     runs-on: ubuntu-latest
     timeout-minutes: 45
