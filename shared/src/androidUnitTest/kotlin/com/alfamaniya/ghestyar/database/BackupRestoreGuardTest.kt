@@ -78,8 +78,10 @@ class BackupRestoreGuardTest {
     private fun assertRestoreBlockedWithoutChangingExistingData(database: GhestYarDatabase) {
         val failure = assertFailsWith<BackupRestoreBlockedException> {
             database.transaction {
+                // Inject a prior write to verify the exception aborts and rolls back
+                // the whole transaction, not just the Plan/Installment delete.
+                database.planQueries.updatePlanDetails("Temporary title", null, "plan")
                 BackupRestoreGuard.requireSafe(database)
-                // These are the first mutations performed by BackupData.import.
                 database.planQueries.deleteAllInstallments()
                 database.planQueries.deleteAllPlans()
             }
