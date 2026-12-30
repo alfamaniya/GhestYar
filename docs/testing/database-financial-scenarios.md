@@ -1,7 +1,7 @@
 # سند آزمون سناریوهای مالی دیتابیس قسط‌یار
 
 - **نوع سند:** داده آزمایشی مرجع و گزارش بررسی سناریوها
-- **وضعیت:** هسته مالی در SQLDelight و Migration نسخه ۵ به ۶ پیاده‌سازی شده است. هر ۱۹ آزمون SQLite این سند در CI شماره ۲۱۲ موفق شده‌اند؛ بااین‌حال چند شکاف یکپارچگی در بازبینی کد شناسایی شده که پیش از اتصال Repository باید پوشش داده شوند.
+- **وضعیت:** هسته مالی در SQLDelight تا نسخه ۷ مهاجرت می‌کند. ۱۹ آزمون اولیه در CI شماره ۲۱۲ موفق بودند؛ پنج آزمون جدید برای اصلاحات نسخه ۷ اضافه شده‌اند و نتیجه CI این تغییرات هنوز باید ثبت شود.
 - **سند مبنا:** docs/design/database-schema-design.md
 - **دامنه:** یک طرح اقساط، ۱۶ قسط، پرداخت‌ها، تخصیص‌ها، برگشت‌ها، اصلاح تخصیص و هزینه‌ها
 - **تاریخ محاسبه سناریو:** 1405/08/15
@@ -16,7 +16,7 @@
 آزمون در سه سطح انجام شد:
 
 1. **محاسبات مرجع مستقل:** Fixture در مدل مستقل محاسباتی اجرا شد؛ ۱۲ قاعده معتبر و ۱۴ ورودی نامعتبر در آن بررسی شدند. این سطح، سازگاری عددی سناریو را می‌سنجد و جایگزین SQL نیست.
-2. **آزمون واقعی SQLite:** ۱۹ آزمون در `FinancialLedgerDatabaseTest.kt` با `JdbcSqliteDriver` و دیتابیس In-Memory اجرا شدند. آزمون‌ها SQLDelight Schema، Viewها، Foreign Keyها، Triggerهای نصب‌شده و Migration نسخه ۵ به ۶ را بررسی می‌کنند. در تست دیتابیس تازه، `FinancialLedgerTriggerInstaller.install` صریحاً اجرا می‌شود.
+2. **آزمون واقعی SQLite:** ۱۹ آزمون اولیه در `FinancialLedgerDatabaseTest.kt` با `JdbcSqliteDriver` و دیتابیس In-Memory اجرا شدند. پنج آزمون تازه برای کنترل مانده مقصد، تخفیف پس از پرداخت، وضعیت terminal رکوردهای VOIDED و transaction اتمیک Refund اضافه شده‌اند؛ کل مجموعه اکنون ۲۴ آزمون دارد. آزمون Migration نسخه ۵ را تا نسخه جاری ۷ ارتقا می‌دهد و نصب Triggerهای نسخه ۷ را نیز می‌سنجد. در تست دیتابیس تازه، `FinancialLedgerTriggerInstaller.install` صریحاً اجرا می‌شود.
 3. **CI و ساخت Android:** گردش‌کار CI دستور `:shared:testDebugUnitTest` را اجرا کرده و سپس APKهای `stagingDebug` و `productionDebug` را ساخته و شناسه برنامه و گواهی امضا را بررسی کرده است.
 
 **مرز اعتبار نتیجه:** آزمون‌های SQLite، اجرای واقعی SQL روی SQLite درون‌حافظه‌ای هستند؛ دیگر صرفاً شبیه‌سازی مدل نیستند. اما این نتیجه هنوز آزمون نصب/ارتقای دیتابیس رمزنگاری‌شده SQLCipher روی دستگاه Android، آزمون Repository و UI، بکاپ/بازیابی یا همگام‌سازی چنددستگاهی محسوب نمی‌شود.
@@ -401,7 +401,7 @@ Payment در طراحی هسته planId ندارد و امکان تخصیص به
 
 ## ۱۵. وضعیت آزمون SQLite و موارد باقی‌مانده
 
-مجموعهٔ ۱۹ آزمونی در `shared/src/androidUnitTest/kotlin/com/alfamaniya/ghestyar/database/FinancialLedgerDatabaseTest.kt` قرار دارد. فهرست دقیق آزمون‌ها:
+مجموعهٔ آزمون در `shared/src/androidUnitTest/kotlin/com/alfamaniya/ghestyar/database/FinancialLedgerDatabaseTest.kt` اکنون ۲۴ تست دارد:
 
 - `activeDiscountAndAddChargeAreCalculatedSeparately`
 - `twoPaymentsCanCompleteOneInstallment`
@@ -422,39 +422,45 @@ Payment در طراحی هسته planId ندارد و امکان تخصیص به
 - `rejectsAllocationWithBothOrNeitherDestination`
 - `rejectsOverReversalRefundWithoutReferenceAndCrossPaymentRefundLink`
 - `migrationPreservesLegacyPaidStateWithoutCreatingPayment`
+- `rejectsAllocationsBeyondInstallmentAndChargeOutstandingBalances`
+- `rejectsReductionAddedAfterPaymentWhenItWouldMakeBalanceNegative`
+- `voidedFinancialRecordsCannotBeReactivated`
+- `confirmedRefundAndAllocationReversalsCommitTogether`
+- `failedRefundReversalRollsBackTheEntireTransaction`
 
-**نتیجه CI:** اجرای شماره `52829237932`، گردش‌کار شماره ۲۱۲ روی شاخه `main` و Commit با پیشوند `f0b7e3e` در ۳۰ دسامبر ۲۰۲۶ با `SUCCESS` پایان یافت. Job واحد `Shared tests and signed Android debug builds` و تمام مراحل آن موفق بودند: اجرای `:shared:testDebugUnitTest`، ساخت APKهای Staging Debug و Production Debug، و بررسی هویت و گواهی امضا. شناسه هر دو APK برابر `com.alfamaniya.ghestyar`، نام‌ها به‌ترتیب «قسط‌یار (تست)» و «قسط‌یار»، و SHA-1 گواهی مشترک `15814ffd344e272549c4c31830fbc6aa5e6c2ebf` است. این‌ها APKهای Debug هستند، نه Release. این Workflow هیچ Artifact قابل دانلودی بارگذاری نکرده است.
+### نتیجه CI تأییدشده برای نسخه قبلی
 
-**محدودیت نوع Migration test:** آزمون مهاجرت، یک schema نسخه ۵ ساختگی را با `JdbcSqliteDriver` در حافظه ایجاد می‌کند و `GhestYarDatabase.Schema.migrate` را تا نسخه فعلی اجرا می‌کند. این، آزمون واقعی SQL Migration است؛ اما اثبات نصب/ارتقای دیتابیس قدیمی رمزنگاری‌شده SQLCipher روی دستگاه Android نیست.
+اجرای CI شماره `52829237932`، گردش‌کار شماره ۲۱۲ روی شاخه `main` و Commit با پیشوند `f0b7e3e` در ۳۰ دسامبر ۲۰۲۶ با `SUCCESS` پایان یافت. در آن نسخه، هر ۱۹ آزمون SQLite موفق بودند؛ ساخت APKهای Staging Debug و Production Debug و بررسی شناسه و گواهی امضا نیز موفق بود. شناسه هر دو APK برابر `com.alfamaniya.ghestyar`، نام‌ها به‌ترتیب «قسط‌یار (تست)» و «قسط‌یار»، و SHA-1 گواهی مشترک `15814ffd344e272549c4c31830fbc6aa5e6c2ebf` است. این‌ها APKهای Debug هستند، نه Release. آن Workflow هیچ Artifact قابل دانلودی بارگذاری نکرد.
 
-### شکاف‌های تکمیلی شناسایی‌شده در بازبینی کد
+### تغییرات نسخه ۷ که اکنون آزمون دارند
 
-موارد زیر در ۱۹ آزمون فعلی پوشش مستقیم ندارند و پیش از اتصال Repository مالی باید درباره آن‌ها تصمیم و آزمون اضافه شود:
+- **مانده مقصد:** تخصیص بیشتر از مانده باز Installment یا Charge رد می‌شود.
+- **تخفیف پس از پرداخت:** REDUCE جدید با تخصیص خالص قبلی جمع می‌شود؛ اگر مانده را منفی کند رد می‌شود.
+- **ویرایش مبلغ قسط:** کاهش مبلغ به کمتر از مجموع تخصیص‌های خالص و REDUCEهای فعال رد می‌شود.
+- **وضعیت VOIDED:** Payment، PaymentRefund و InstallmentCharge باطل‌شده قابل فعال‌سازی مجدد نیستند؛ اصلاح باید با رکورد جدید ثبت شود.
+- **برگشت اتمیک:** `SqlDelightFinancialRefundRepository.recordConfirmedRefund`، Refund و Reversalهای مربوط را در یک transaction می‌نویسد. اگر درج هر reversal شکست بخورد، Refund و تمام reversalهای قبلی همان فراخوانی rollback می‌شوند.
 
-1. **حد مانده مقصد:** Trigger درج `PaymentAllocation` ظرفیت خالص خود Payment را کنترل می‌کند، اما مانده باز همان قسط یا Charge مقصد را کنترل نمی‌کند. در نتیجه آزمون مستقیمی نداریم که تخصیص بیش از مانده مقصد رد شود؛ چنین ورودی‌ای می‌تواند مانده مقصد را منفی کند.
-2. **تخفیف پس از پرداخت:** Trigger درج Charge از نوع `REDUCE` مجموع تخفیف‌های فعال را با مبلغ پایه قسط مقایسه می‌کند، اما تخصیص‌های قبلی همان قسط را در این کنترل دخالت نمی‌دهد. افزودن تخفیف پس از تخصیص پرداخت می‌تواند مانده قسط را منفی کند؛ این ترتیب زمانی هنوز آزموده یا تعیین تکلیف نشده است.
-3. **بازفعال‌کردن رکورد VOIDED:** آزمون‌ها حالت اولیه VOIDED و اثر آن بر View را پوشش می‌دهند، اما انتقال `PaymentRefund` از VOIDED به CONFIRMED و `InstallmentCharge` از VOIDED به ACTIVE آزموده نشده است. در وضعیت فعلی Triggerها همهٔ قیود لازم برای این انتقال‌های برگشتی را یکجا enforce نمی‌کنند؛ به‌ویژه Reversalهای مرتبط با Refund باطل‌شده ممکن است هنگام بازفعال‌شدن دوباره وارد محاسبه شوند.
-4. **اتمیک‌بودن برگشت:** درج `PaymentRefund` و `PaymentAllocationReversal` مربوط به آن باید در یک transaction اتمیک توسط Repository انجام شود. آزمون rollback در صورت شکست میان این دو درج هنوز وجود ندارد.
-5. **هم‌زمانی:** رقابت دو عملیات هم‌زمان برای تخصیص، Refund و Reversal آزموده نشده است.
+### مرز اعتبار آزمون و موارد باقیمانده
 
-موارد محصولی/یکپارچه‌سازی که همچنان باقی‌اند:
-- مسیرهای واقعی Repository/UseCase/UI برای ثبت پرداخت، اصلاح تخصیص و برگشت؛
-- نمایش وضعیت قدیمی `isPaid` و تعیین تکلیف صریح آن توسط کاربر؛
-- خروجی و بازیابی BackupData پس از افزودن جدول‌های مالی؛ قالب فعلی بکاپ فقط Plan و Installment را صادر/بازیابی می‌کند؛
-- همگام‌سازی اجرایی Outbox و Tombstone روی چند دستگاه؛
-- آزمون نصب و Migration دیتابیس SQLCipher روی دستگاه Android.
+آزمون Migration یک schema نسخه ۵ ساختگی را با `JdbcSqliteDriver` در حافظه ایجاد می‌کند و `GhestYarDatabase.Schema.migrate` را تا نسخه جاری ۷ اجرا می‌کند. علاوه بر حفظ Legacy، آزمون بررسی می‌کند قید مانده مقصد پس از Migration هم فعال است. این SQL Migration واقعی است، اما جای آزمون ارتقای دیتابیس SQLCipher روی دستگاه Android را نمی‌گیرد.
 
-پس نتیجه فعلی دقیقاً این است: **۱۹ آزمون SQLite پوشش‌داده‌شده موفق‌اند؛ این نتیجه هنوز به معنی بسته‌شدن همه قیود دفتر مالی یا تکمیل محصول نیست.**
+مواردی که همچنان تست اجرایی کامل ندارند:
+- رقابت چند writer هم‌زمان برای تخصیص، Refund و Reversal؛
+- ارتقای واقعی دیتابیس رمزنگاری‌شده SQLCipher روی دستگاه Android؛
+- جریان کامل Payment/Allocation/Charge در UseCase و رابط کاربری؛
+- خروجی و بازیابی BackupData بعد از افزودن جداول مالی؛ قالب فعلی بکاپ فقط Plan و Installment را صادر/بازیابی می‌کند؛
+- همگام‌سازی Outbox و Tombstone روی چند دستگاه.
 
+**نتیجه فعلی:** ۱۹ آزمون نسخه قبلی در CI سبز بوده‌اند؛ برای پنج آزمون افزوده‌شده و Migration نسخه ۶ به ۷ باید CI جدید موفق شود تا نسخه ۷ نیز PASS اعلام شود.
 ## ۱۶. ترتیب ادامه کار
 
-1. **بستن شکاف‌های یکپارچگی هسته مالی:** تعریف قاعده تخصیص بیش از مانده مقصد، اعمال کاهش تعهد پس از تخصیص قبلی، و تعیین سیاست مجاز/غیرمجاز برای بازفعال‌کردن رکورد VOIDED.
-2. **افزودن آزمون‌های SQLite جدید:** آزمون تخصیص مازاد به قسط و Charge، افزودن REDUCE پس از پرداخت، انتقال‌های VOIDED→ACTIVE، و rollback اتمیک Refund/Reversal؛ سپس اجرای مجدد CI.
-3. **پیاده‌سازی لایه مالی:** مدل دامنه، Repository و UseCase برای Payment، Allocation، Refund، Reversal و Charge؛ همه عملیات چندمرحله‌ای باید transaction اتمیک داشته باشند.
-4. **ارتقای BackupData:** افزودن جدول‌های مالی به قالب نسخه جدید، حفظ خواندن نسخه‌های ۱ تا ۴ و آزمون رفت‌وبرگشت Fixture؛ تا آن زمان جدول‌های مالی جدید جزو بکاپ نیستند.
-5. **تعیین تکلیف Legacy:** نمایش امن وضعیت قدیمی `isPaid` و مسیر تأیید/رد صریح کاربر؛ بدون ساخت Payment جعلی.
-6. **تکمیل تجربه مالی:** آزمون وضعیت سررسید و UI در T07، تاریخچه پرداخت و نمایش تفکیک‌شده مانده اصل و Chargeها.
-7. **یکپارچگی عملیاتی:** آزمون SQLCipher روی دستگاه، هم‌زمانی، retry و همگام‌سازی Outbox/Tombstone چنددستگاهی.
+1. اجرای CI برای ۲۴ آزمون و Migration نسخه ۵ به ۷؛ رفع هر شکست قبل از اعلام PASS.
+2. افزودن آزمون هم‌زمانی چند writer و آزمون ارتقای دیتابیس SQLCipher روی دستگاه Android.
+3. تکمیل مدل‌های دامنه، UseCaseها و Repositoryهای Payment، Allocation و Charge؛ Repository برگشت وجه اکنون مسیر اتمیک اولیه را دارد.
+4. ارتقای BackupData به قالب جدید، حفظ خواندن نسخه‌های ۱ تا ۴ و آزمون رفت‌وبرگشت Fixture.
+5. تکمیل نمایش وضعیت Legacy و مسیر تأیید/رد صریح کاربر؛ بدون ساخت Payment جعلی.
+6. تکمیل تجربه مالی: تاریخچه پرداخت، تخصیص دستی/خودکار، وضعیت سررسید T07 و نمایش تفکیک‌شده مانده اصل و Chargeها.
+7. آزمون و پیاده‌سازی همگام‌سازی Outbox/Tombstone چنددستگاهی.
 
 ---
 
@@ -464,4 +470,4 @@ Payment در طراحی هسته planId ندارد و امکان تخصیص به
 
 محاسبات مستقل موفق بوده‌اند: کل تعهد 162,500,000 ریال، خالص پرداخت 93,000,000 ریال، تخصیص خالص 92,000,000 ریال، اعتبار تخصیص‌نیافته 1,000,000 ریال و مانده تعهدات 70,500,000 ریال است.
 
-یافته‌های طراحی و قرارداد واحد مبلغ در بازنگری ۴ سند معماری اعمال شده‌اند. هسته مالی، Viewها، Triggerها، ایندکس‌ها و Migration نسخه ۵ به ۶ در SQLDelight موجودند. هر ۱۹ آزمون SQLite در CI شماره ۵۲۸۲۹۲۳۷۹۳۲ موفق شدند و ساخت/بررسی دو APK نوع Debug نیز سبز شد. با این حال، شکاف‌های یکپارچگی فهرست‌شده در بخش ۱۵ باید پیش از اتصال Repository برطرف و آزموده شوند؛ Repository/UseCase/UI مالی، Backup/Restore مالی و Sync واقعی هنوز تکمیل نشده‌اند.
+یافته‌های طراحی و قرارداد واحد مبلغ در بازنگری ۵ سند معماری اعمال شده‌اند. هسته مالی در SQLDelight تا نسخه ۷ مهاجرت می‌کند؛ کنترل مانده مقصد، تخفیف پس از پرداخت، terminal بودن VOIDED و Repository اتمیک Refund/Reversal پیاده‌سازی شده‌اند. مجموعه آزمون اکنون ۲۴ تست دارد؛ ۱۹ تست نسخه قبلی در CI شماره ۵۲۸۲۹۲۳۷۹۳۲ موفق بوده‌اند و پنج تست جدید هنوز منتظر نتیجه CI هستند. Repository/UseCase/UI کامل مالی، Backup/Restore مالی، آزمون SQLCipher روی دستگاه و Sync واقعی هنوز تکمیل نشده‌اند.
