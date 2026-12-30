@@ -5,6 +5,7 @@ import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class InstallmentUseCasesTest {
     private class FakeInstallmentRepository : InstallmentRepository {
@@ -21,6 +22,16 @@ class InstallmentUseCasesTest {
         override fun addPlan(plan: PlanItem, installments: List<InstallmentItem>) {
             storedPlans += plan
             this.installments += installments
+        }
+
+        override fun updatePlan(plan: PlanItem) {
+            val index = storedPlans.indexOfFirst { it.id == plan.id }
+            if (index >= 0) {
+                storedPlans[index] = storedPlans[index].copy(
+                    title = plan.title,
+                    bankName = plan.bankName
+                )
+            }
         }
 
         override fun updateInstallment(item: InstallmentItem) {
@@ -54,7 +65,7 @@ class InstallmentUseCasesTest {
         id = "plan-1",
         title = "قسط آزمایشی",
         bankName = null,
-        accountIdentifier = null,
+        accountIdentifier = "account-123",
         firstDueDate = "1405/01/01",
         currencyCode = "IRR",
         installmentCount = 1,
@@ -78,6 +89,52 @@ class InstallmentUseCasesTest {
 
         assertEquals(listOf(plan), GetPlans(repository)())
         assertEquals(listOf(installment), GetInstallments(repository)(plan.id))
+    }
+
+    @Test
+    fun updatePlanChangesOnlyTitleAndBankName() {
+        val repository = FakeInstallmentRepository().apply {
+            storedPlans += plan
+            installments += installment
+        }
+        val updatedPlan = plan.copy(title = "  وام خودرو  ", bankName = "  بانک نمونه  ")
+
+        UpdatePlan(repository)(updatedPlan)
+
+        val stored = repository.storedPlans.single()
+        assertEquals("وام خودرو", stored.title)
+        assertEquals("بانک نمونه", stored.bankName)
+        assertEquals(plan.id, stored.id)
+        assertEquals(plan.accountIdentifier, stored.accountIdentifier)
+        assertEquals(plan.firstDueDate, stored.firstDueDate)
+        assertEquals(plan.currencyCode, stored.currencyCode)
+        assertEquals(plan.installmentCount, stored.installmentCount)
+        assertEquals(plan.createdDate, stored.createdDate)
+        assertEquals(listOf(installment), repository.installments)
+    }
+
+    @Test
+    fun updatePlanCanClearBankNameWithoutChangingOtherFields() {
+        val repository = FakeInstallmentRepository().apply {
+            storedPlans += plan.copy(bankName = "بانک قبلی")
+            installments += installment
+        }
+
+        UpdatePlan(repository)(plan.copy(bankName = "   "))
+
+        assertEquals(null, repository.storedPlans.single().bankName)
+        assertEquals(plan.title, repository.storedPlans.single().title)
+        assertEquals(listOf(installment), repository.installments)
+    }
+
+    @Test
+    fun updatePlanRejectsBlankTitle() {
+        val repository = FakeInstallmentRepository().apply { storedPlans += plan }
+
+        assertFailsWith<IllegalArgumentException> {
+            UpdatePlan(repository)(plan.copy(title = "   "))
+        }
+        assertEquals(listOf(plan), repository.storedPlans)
     }
 
     @Test
