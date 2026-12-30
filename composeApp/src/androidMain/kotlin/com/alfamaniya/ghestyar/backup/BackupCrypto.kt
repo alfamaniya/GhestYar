@@ -96,7 +96,7 @@ object BackupCrypto {
                 .encoded
         } finally {
             spec.clearPassword()
-            passwordChars.fill(0)
+            passwordChars.fill('\u0000')
         }
     }
 
