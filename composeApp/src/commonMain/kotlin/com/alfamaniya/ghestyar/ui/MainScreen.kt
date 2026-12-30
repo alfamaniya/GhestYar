@@ -89,7 +89,8 @@ fun MainScreen(
                         onAppearanceClick = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS); coroutineScope.launch { drawerState.close() } },
                         onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } },
                         onReportsClick = { coroutineScope.launch { drawerState.close() } },
-                        onContactClick = { navigationState.navigateTo(AppScreen.CONTACT); coroutineScope.launch { drawerState.close() } }
+                        onContactClick = { navigationState.navigateTo(AppScreen.CONTACT); coroutineScope.launch { drawerState.close() } },
+                        onHelpClick = { navigationState.openHelp(); coroutineScope.launch { drawerState.close() } }
                     )
                 }
             ) {
