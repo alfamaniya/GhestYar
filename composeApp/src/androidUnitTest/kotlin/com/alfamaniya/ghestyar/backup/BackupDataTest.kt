@@ -9,7 +9,6 @@ import org.json.JSONObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 class BackupDataTest {
     @Test
@@ -17,11 +16,13 @@ class BackupDataTest {
         withDatabase { database ->
             seedComprehensiveFixture(database)
 
-            val before = BackupData(database).export()
+            val beforeSnapshot = databaseSnapshot(database)
+            val beforeBackup = BackupData(database).export()
             clearAllData(database)
 
-            BackupData(database).import(before)
+            BackupData(database).import(beforeBackup)
 
+            assertEquals(beforeSnapshot, databaseSnapshot(database))
             assertComprehensiveFixture(database)
         }
     }
@@ -30,13 +31,13 @@ class BackupDataTest {
     fun malformedJsonRestoresNothingAndKeepsExistingData() {
         withDatabase { database ->
             seedExistingPlan(database)
-            val before = financialSnapshot(database)
+            val before = databaseSnapshot(database)
 
             assertFailsWith<Exception> {
                 BackupData(database).import("{not-json")
             }
 
-            assertEquals(before, financialSnapshot(database))
+            assertEquals(before, databaseSnapshot(database))
         }
     }
 
@@ -44,7 +45,7 @@ class BackupDataTest {
     fun duplicateIdentifiersRollbackTheWholeRestore() {
         withDatabase { database ->
             seedExistingPlan(database)
-            val before = financialSnapshot(database)
+            val before = databaseSnapshot(database)
             val duplicate = baseBackupJson(database)
             val plans = duplicate.getJSONArray("plans")
             plans.put(JSONObject(plans.getJSONObject(0).toString()))
@@ -53,7 +54,7 @@ class BackupDataTest {
                 BackupData(database).import(duplicate.toString())
             }
 
-            assertEquals(before, financialSnapshot(database))
+            assertEquals(before, databaseSnapshot(database))
         }
     }
 
@@ -61,7 +62,7 @@ class BackupDataTest {
     fun invalidForeignKeyRollbackTheWholeRestore() {
         withDatabase { database ->
             seedExistingPlan(database)
-            val before = financialSnapshot(database)
+            val before = databaseSnapshot(database)
             val invalid = baseBackupJson(database)
             invalid.put("payments", JSONArray().apply {
                 put(JSONObject()
@@ -95,7 +96,7 @@ class BackupDataTest {
                 BackupData(database).import(invalid.toString())
             }
 
-            assertEquals(before, financialSnapshot(database))
+            assertEquals(before, databaseSnapshot(database))
         }
     }
 
@@ -103,7 +104,7 @@ class BackupDataTest {
     fun negativeFinancialBalanceRollbackTheWholeRestore() {
         withDatabase { database ->
             seedExistingPlan(database)
-            val before = financialSnapshot(database)
+            val before = databaseSnapshot(database)
             val negative = baseBackupJson(database)
             negative.put("payments", JSONArray().apply {
                 put(JSONObject()
@@ -137,8 +138,11 @@ class BackupDataTest {
                 BackupData(database).import(negative.toString())
             }
 
-            assertTrue(failure.message.orEmpty().contains("اعتبارسنجی اطلاعات مالی") || failure.message.orEmpty().isNotBlank())
-            assertEquals(before, financialSnapshot(database))
+            assertEquals(
+                "اعتبارسنجی اطلاعات مالی فایل پشتیبان ناموفق بود؛ بازیابی لغو شد.",
+                failure.message
+            )
+            assertEquals(before, databaseSnapshot(database))
         }
     }
 
@@ -240,18 +244,62 @@ class BackupDataTest {
         }
     }
 
-    private fun financialSnapshot(database: GhestYarDatabase): String {
-        val snapshot = JSONObject()
-        snapshot.put("plans", database.planQueries.selectAllPlansForBackup().executeAsList().size)
-        snapshot.put("installments", database.planQueries.selectAllInstallmentsForBackup().executeAsList().size)
-        snapshot.put("payments", database.financialLedgerQueries.selectAllPaymentsForBackup().executeAsList().size)
-        snapshot.put("allocations", database.financialLedgerQueries.selectAllPaymentAllocationsForBackup().executeAsList().size)
-        snapshot.put("refunds", database.financialLedgerQueries.selectAllPaymentRefundsForBackup().executeAsList().size)
-        snapshot.put("reversals", database.financialLedgerQueries.selectAllPaymentAllocationReversalsForBackup().executeAsList().size)
-        snapshot.put("charges", database.financialLedgerQueries.selectAllInstallmentChargesForBackup().executeAsList().size)
-        snapshot.put("legacy", database.financialLedgerQueries.selectAllLegacyInstallmentPaymentStatesForBackup().executeAsList().size)
-        snapshot.put("planTitle", database.planQueries.selectPlans().executeAsList().firstOrNull()?.title)
-        return snapshot.toString()
+    private fun databaseSnapshot(database: GhestYarDatabase): String {
+        val snapshot = JSONObject(BackupData(database).export())
+        snapshot.remove("createdAt")
+
+        val paymentBalances = JSONArray()
+        database.financialLedgerQueries.selectAllPaymentsForBackup().executeAsList().forEach { payment ->
+            paymentBalances.put(JSONObject()
+                .put("paymentId", payment.id)
+                .put("unallocatedBalanceMinor", database.financialLedgerQueries
+                    .selectPaymentUnallocatedBalance(payment.id).executeAsOne()))
+        }
+
+        val installmentBalances = JSONArray()
+        database.planQueries.selectAllInstallmentsForBackup().executeAsList().forEach { installment ->
+            installmentBalances.put(JSONObject()
+                .put("installmentId", installment.id)
+                .put("balanceMinor", database.financialLedgerQueries
+                    .selectInstallmentFinancialBalance(installment.id).executeAsOne()))
+        }
+
+        val chargeBalances = JSONArray()
+        database.financialLedgerQueries.selectAllInstallmentChargesForBackup().executeAsList().forEach { charge ->
+            chargeBalances.put(JSONObject()
+                .put("chargeId", charge.id)
+                .put("balanceMinor", database.financialLedgerQueries
+                    .selectChargeFinancialBalance(charge.id).executeAsOne()))
+        }
+
+        val planBalances = JSONArray()
+        database.planQueries.selectAllPlansForBackup().executeAsList().forEach { plan ->
+            planBalances.put(JSONObject()
+                .put("planId", plan.id)
+                .put("outstandingMinor", database.financialLedgerQueries
+                    .selectPlanFinancialBalance(plan.id).executeAsOne()))
+        }
+
+        snapshot.put("paymentBalances", paymentBalances)
+        snapshot.put("installmentBalances", installmentBalances)
+        snapshot.put("chargeBalances", chargeBalances)
+        snapshot.put("planBalances", planBalances)
+        return canonicalJson(snapshot)
+    }
+
+    private fun canonicalJson(value: Any?): String = when (value) {
+        is JSONObject -> value.keys().asSequence().toList().sorted().joinToString(
+            prefix = "{",
+            postfix = "}"
+        ) { key -> "${JSONObject.quote(key)}:${canonicalJson(value.opt(key))}" }
+        is JSONArray -> (0 until value.length()).joinToString(prefix = "[", postfix = "]") { index ->
+            canonicalJson(value.opt(index))
+        }
+        JSONObject.NULL -> "null"
+        is String -> JSONObject.quote(value)
+        is Number, is Boolean -> value.toString()
+        null -> "null"
+        else -> JSONObject.quote(value.toString())
     }
 
     private fun withDatabase(block: (GhestYarDatabase) -> Unit) {
