@@ -677,8 +677,8 @@ class FinancialLedgerDatabaseTest {
                     NewPaymentAllocation("voided", "payment", "plan", "installment", null, 100L, 1_002L)
                 )
             }
-            assertEquals(0L, database.financialLedgerQueries
-                .selectInstallmentFinancialBalance("installment").executeAsOne().let { 1_000L - it })
+            assertEquals(1_000L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
         }
     }
 
