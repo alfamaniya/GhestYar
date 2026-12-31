@@ -28,14 +28,13 @@ import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
+import kotlinx.datetime.Clock
 import kotlin.random.Random
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 @Composable
 fun FinancialLedgerScreen(
     repository: FinancialLedgerRepository,
@@ -128,11 +127,14 @@ fun FinancialLedgerScreen(
     allocationPaymentId?.let { paymentId ->
         val payment = payments.firstOrNull { it.id == paymentId }
         if (payment != null) {
+            val activePlans = plans.filterNot { it.isArchived }
+            val balances = activePlans.flatMap { repository.getInstallmentBalances(it.id) }
             AllocationDialog(
                 paymentId = paymentId,
                 availableAmount = payment.unallocatedAmountMinor,
-                plans = plans,
+                plans = activePlans,
                 installments = installments,
+                balances = balances,
                 onDismiss = { allocationPaymentId = null },
                 onSave = { installment, amount ->
                     try {
@@ -200,14 +202,23 @@ private fun AllocationDialog(
     availableAmount: Long,
     plans: List<PlanItem>,
     installments: List<InstallmentItem>,
+    balances: List<FinancialInstallmentBalance>,
     onDismiss: () -> Unit,
     onSave: (InstallmentItem, Long) -> Unit
 ) {
     var selectedInstallment by remember { mutableStateOf<InstallmentItem?>(null) }
     var amount by remember { mutableStateOf(availableAmount.toString()) }
+    val balancesByInstallment = balances.associateBy { it.installmentId }
     val activeInstallments = installments.filter { item ->
-        plans.any { it.id == item.planId && !it.isArchived }
+        plans.any { it.id == item.planId } &&
+            (balancesByInstallment[item.id]?.balanceMinor ?: 0L) > 0L
     }
+    val selectedBalance = selectedInstallment?.let {
+        balancesByInstallment[it.id]?.balanceMinor ?: 0L
+    } ?: 0L
+    val enteredAmount = amount.toLongOrNull() ?: 0L
+    val maximumAllocation = minOf(availableAmount, selectedBalance)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("تخصیص پرداخت") },
@@ -218,30 +229,33 @@ private fun AllocationDialog(
             ) {
                 Text("پرداخت: ${paymentId.takeLast(8)}")
                 Text("اعتبار تخصیص‌نیافته: ${formatGroupedNumber(availableAmount)} ریال")
-                Text("قسط مقصد را انتخاب کنید:")
+                Text("فقط اقساط دارای مانده نمایش داده می‌شوند:")
                 activeInstallments.forEach { installment ->
                     val planTitle = plans.firstOrNull { it.id == installment.planId }?.title.orEmpty()
-                    TextButton(onClick = { selectedInstallment = installment }, modifier = Modifier.fillMaxWidth()) {
+                    val balance = balancesByInstallment[installment.id]?.balanceMinor ?: 0L
+                    TextButton(onClick = {
+                        selectedInstallment = installment
+                        amount = minOf(availableAmount, balance).toString()
+                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             (if (selectedInstallment?.id == installment.id) "✓ " else "") +
-                                "$planTitle — قسط ${installment.sequenceNumber} — ${formatGroupedNumber(installment.amountMinor)} ریال"
+                                "$planTitle — قسط ${installment.sequenceNumber} — مانده ${formatGroupedNumber(balance)} ریال"
                         )
                     }
                 }
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it.filter(Char::isDigit) },
-                    label = { Text("مبلغ تخصیص") },
+                    label = { Text("مبلغ تخصیص (حداکثر ${formatGroupedNumber(maximumAllocation)} ریال)") },
                     singleLine = true
                 )
             }
         },
         confirmButton = {
             TextButton(
-                enabled = selectedInstallment != null &&
-                    (amount.toLongOrNull() ?: 0L) > 0L &&
-                    (amount.toLongOrNull() ?: Long.MAX_VALUE) <= availableAmount,
-                onClick = { selectedInstallment?.let { onSave(it, amount.toLong()) } }
+                enabled = selectedInstallment != null && enteredAmount > 0L &&
+                    enteredAmount <= availableAmount && enteredAmount <= selectedBalance,
+                onClick = { selectedInstallment?.let { onSave(it, enteredAmount) } }
             ) { Text("تخصیص") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
