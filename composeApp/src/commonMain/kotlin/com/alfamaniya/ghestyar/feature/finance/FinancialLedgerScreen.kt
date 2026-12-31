@@ -31,8 +31,10 @@ import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
+import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
+import com.alfamaniya.ghestyar.domain.repository.NewUnallocatedRefund
 import kotlin.random.Random
 
 @Composable
@@ -45,8 +47,10 @@ fun FinancialLedgerScreen(
 ) {
     var refreshKey by remember { mutableIntStateOf(0) }
     val payments = remember(refreshKey) { repository.getPayments() }
+    val refunds = remember(refreshKey) { repository.getRefunds() }
     var showPaymentDialog by remember { mutableStateOf(false) }
     var allocationPaymentId by remember { mutableStateOf<String?>(null) }
+    var refundPayment by remember { mutableStateOf<FinancialPaymentSummary?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -62,6 +66,7 @@ fun FinancialLedgerScreen(
             Text("ثبت دریافت وجه")
         }
 
+        Text("پرداخت‌ها", style = MaterialTheme.typography.titleLarge)
         if (payments.isEmpty()) {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text("هنوز پرداختی ثبت نشده است.", modifier = Modifier.padding(16.dp))
@@ -83,10 +88,31 @@ fun FinancialLedgerScreen(
                             else MaterialTheme.colorScheme.error
                         )
                         if (payment.status == "CONFIRMED" && payment.unallocatedAmountMinor > 0L) {
-                            Button(onClick = { allocationPaymentId = payment.id }) {
+                            TextButton(onClick = { allocationPaymentId = payment.id }) {
                                 Text("تخصیص به قسط")
                             }
+                            TextButton(onClick = { refundPayment = payment }) {
+                                Text("ثبت بازپرداخت از مانده تخصیص‌نیافته")
+                            }
                         }
+                    }
+                }
+            }
+        }
+
+        Text("تاریخچه بازپرداخت", style = MaterialTheme.typography.titleLarge)
+        if (refunds.isEmpty()) {
+            Text("هنوز بازپرداختی ثبت نشده است.", style = MaterialTheme.typography.bodyMedium)
+        } else {
+            refunds.forEach { refund ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("بازپرداخت ${refund.id.takeLast(8)}", style = MaterialTheme.typography.titleMedium)
+                        Text("پرداخت مرجع: ${refund.paymentId.takeLast(8)}")
+                        Text("مبلغ: ${formatGroupedNumber(refund.amountMinor)} ریال")
+                        refund.refundDate?.let { Text("تاریخ: ${formatPersianDate(it)}") }
+                        refund.reason?.takeIf { it.isNotBlank() }?.let { Text("دلیل: $it") }
+                        Text(if (refund.status == "CONFIRMED") "ثبت‌شده" else "باطل‌شده")
                     }
                 }
             }
@@ -119,6 +145,37 @@ fun FinancialLedgerScreen(
                     onLocalDataChanged()
                 } catch (error: Exception) {
                     errorMessage = error.message ?: "ثبت پرداخت انجام نشد."
+                }
+            }
+        )
+    }
+
+    refundPayment?.let { payment ->
+        UnallocatedRefundDialog(
+            payment = payment,
+            onDismiss = { refundPayment = null },
+            onSave = { amount, date, reason ->
+                try {
+                    val now = currentEpochMillis()
+                    repository.recordUnallocatedRefund(
+                        NewUnallocatedRefund(
+                            id = "refund-$now-${Random.nextInt(1000, 9999)}",
+                            paymentId = payment.id,
+                            amountMinor = amount,
+                            currencyCode = payment.currencyCode,
+                            refundDate = date.trim().takeIf { it.isNotEmpty() },
+                            recordedAt = now,
+                            referenceNumber = null,
+                            reason = reason.trim().takeIf { it.isNotEmpty() },
+                            createdAt = now
+                        )
+                    )
+                    refundPayment = null
+                    errorMessage = null
+                    refreshKey++
+                    onLocalDataChanged()
+                } catch (error: Exception) {
+                    errorMessage = error.message ?: "ثبت بازپرداخت انجام نشد."
                 }
             }
         )
@@ -172,25 +229,41 @@ private fun NewPaymentDialog(onDismiss: () -> Unit, onSave: (Long, String) -> Un
         title = { Text("ثبت دریافت وجه") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { amount = it.filter(Char::isDigit) },
-                    label = { Text("مبلغ به ریال") },
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = date,
-                    onValueChange = { date = it },
-                    label = { Text("تاریخ شمسی (اختیاری)") },
-                    placeholder = { Text("۱۴۰۵/۰۱/۱۰") },
-                    singleLine = true
-                )
+                OutlinedTextField(value = amount, onValueChange = { amount = it.filter(Char::isDigit) }, label = { Text("مبلغ به ریال") }, singleLine = true)
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("تاریخ شمسی (اختیاری)") }, placeholder = { Text("۱۴۰۵/۰۱/۱۰") }, singleLine = true)
             }
         },
         confirmButton = {
-            TextButton(enabled = (amount.toLongOrNull() ?: 0L) > 0L, onClick = { onSave(amount.toLong(), date.trim()) }) {
-                Text("ثبت")
+            TextButton(enabled = (amount.toLongOrNull() ?: 0L) > 0L, onClick = { onSave(amount.toLong(), date.trim()) }) { Text("ثبت") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
+}
+
+@Composable
+private fun UnallocatedRefundDialog(
+    payment: FinancialPaymentSummary,
+    onDismiss: () -> Unit,
+    onSave: (Long, String, String) -> Unit
+) {
+    var amount by remember { mutableStateOf(payment.unallocatedAmountMinor.toString()) }
+    var date by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    val entered = amount.toLongOrNull() ?: 0L
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ثبت بازپرداخت") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("حداکثر مبلغ قابل بازپرداخت: ${formatGroupedNumber(payment.unallocatedAmountMinor)} ریال")
+                OutlinedTextField(value = amount, onValueChange = { amount = it.filter(Char::isDigit) }, label = { Text("مبلغ بازپرداخت به ریال") }, singleLine = true)
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("تاریخ شمسی (اختیاری)") }, singleLine = true)
+                OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("دلیل (اختیاری)") }, singleLine = true)
+                Text("این عملیات فقط از مانده تخصیص‌نیافته بازپرداخت می‌کند. برگشت وجه تخصیص‌یافته در مرحله بعد اضافه می‌شود.", style = MaterialTheme.typography.bodySmall)
             }
+        },
+        confirmButton = {
+            TextButton(enabled = entered > 0L && entered <= payment.unallocatedAmountMinor, onClick = { onSave(entered, date, reason) }) { Text("ثبت بازپرداخت") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
@@ -210,12 +283,9 @@ private fun AllocationDialog(
     var amount by remember { mutableStateOf(availableAmount.toString()) }
     val balancesByInstallment = balances.associateBy { it.installmentId }
     val activeInstallments = installments.filter { item ->
-        plans.any { it.id == item.planId } &&
-            (balancesByInstallment[item.id]?.balanceMinor ?: 0L) > 0L
+        plans.any { it.id == item.planId } && (balancesByInstallment[item.id]?.balanceMinor ?: 0L) > 0L
     }
-    val selectedBalance = selectedInstallment?.let {
-        balancesByInstallment[it.id]?.balanceMinor ?: 0L
-    } ?: 0L
+    val selectedBalance = selectedInstallment?.let { balancesByInstallment[it.id]?.balanceMinor ?: 0L } ?: 0L
     val enteredAmount = amount.toLongOrNull() ?: 0L
     val maximumAllocation = minOf(availableAmount, selectedBalance)
 
@@ -223,40 +293,22 @@ private fun AllocationDialog(
         onDismissRequest = onDismiss,
         title = { Text("تخصیص پرداخت") },
         text = {
-            Column(
-                modifier = Modifier.height(320.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Column(modifier = Modifier.height(320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("پرداخت: ${paymentId.takeLast(8)}")
                 Text("اعتبار تخصیص‌نیافته: ${formatGroupedNumber(availableAmount)} ریال")
                 Text("فقط اقساط دارای مانده نمایش داده می‌شوند:")
                 activeInstallments.forEach { installment ->
                     val planTitle = plans.firstOrNull { it.id == installment.planId }?.title.orEmpty()
                     val balance = balancesByInstallment[installment.id]?.balanceMinor ?: 0L
-                    TextButton(onClick = {
-                        selectedInstallment = installment
-                        amount = minOf(availableAmount, balance).toString()
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            (if (selectedInstallment?.id == installment.id) "✓ " else "") +
-                                "$planTitle — قسط ${installment.sequenceNumber} — مانده ${formatGroupedNumber(balance)} ریال"
-                        )
+                    TextButton(onClick = { selectedInstallment = installment; amount = minOf(availableAmount, balance).toString() }, modifier = Modifier.fillMaxWidth()) {
+                        Text((if (selectedInstallment?.id == installment.id) "✓ " else "") + "$planTitle — قسط ${installment.sequenceNumber} — مانده ${formatGroupedNumber(balance)} ریال")
                     }
                 }
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = { amount = it.filter(Char::isDigit) },
-                    label = { Text("مبلغ تخصیص (حداکثر ${formatGroupedNumber(maximumAllocation)} ریال)") },
-                    singleLine = true
-                )
+                OutlinedTextField(value = amount, onValueChange = { amount = it.filter(Char::isDigit) }, label = { Text("مبلغ تخصیص (حداکثر ${formatGroupedNumber(maximumAllocation)} ریال)") }, singleLine = true)
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = selectedInstallment != null && enteredAmount > 0L &&
-                    enteredAmount <= availableAmount && enteredAmount <= selectedBalance,
-                onClick = { selectedInstallment?.let { onSave(it, enteredAmount) } }
-            ) { Text("تخصیص") }
+            TextButton(enabled = selectedInstallment != null && enteredAmount > 0L && enteredAmount <= availableAmount && enteredAmount <= selectedBalance, onClick = { selectedInstallment?.let { onSave(it, enteredAmount) } }) { Text("تخصیص") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
