@@ -705,10 +705,13 @@ class FinancialLedgerDatabaseTest {
             )
             assertEquals(200L, database.financialLedgerQueries
                 .selectChargeFinancialBalance("fee").executeAsOne())
+            assertEquals("هزینه", repository.getCharges().single().title)
+            assertEquals("ACTIVE", repository.getCharges().single().status)
 
             repository.voidCharge("fee", 2_000L)
             assertEquals(0L, database.financialLedgerQueries
                 .selectChargeFinancialBalance("fee").executeAsOne())
+            assertEquals("VOIDED", repository.getCharges().single().status)
             assertFails { repository.voidCharge("fee", 3_000L) }
         }
     }
