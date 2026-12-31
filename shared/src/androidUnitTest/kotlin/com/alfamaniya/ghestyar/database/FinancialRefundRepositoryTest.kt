@@ -1,4 +1,5 @@
 // Allocated and unallocated refund scenarios are verified together in this suite.
+// The mixed refund test confirms that allocation reversals and the refund row commit atomically.
 package com.alfamaniya.ghestyar.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
@@ -54,12 +55,10 @@ class FinancialRefundRepositoryTest {
             repository.allocatePayment(NewPaymentAllocation("allocation", "payment", "plan", "installment", null, 800L, 1_100L))
             assertEquals(200L, repository.getPayments().single().unallocatedAmountMinor)
             assertEquals(800L, repository.getRefundableAllocations("payment").single().remainingAmountMinor)
-
             repository.recordRefund(
                 NewUnallocatedRefund("refund", "payment", 500L, "IRR", null, 2_000L, null, "partial return", 2_000L),
                 listOf(NewRefundReversal("reversal", "allocation", 400L, 2_000L, "device-local"))
             )
-
             assertEquals(100L, repository.getPayments().single().unallocatedAmountMinor)
             assertEquals(400L, repository.getRefundableAllocations("payment").single().remainingAmountMinor)
             assertEquals(500L, repository.getRefunds().single().amountMinor)
