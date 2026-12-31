@@ -1,0 +1,7 @@
+selectBackupRestoreFinancialCounts:
+SELECT
+    (SELECT COUNT(*) FROM Payment) AS paymentCount,
+    (SELECT COUNT(*) FROM PaymentRefund) AS refundCount,
+    (SELECT COUNT(*) FROM PaymentAllocation) AS allocationCount,
+    (SELECT COUNT(*) FROM InstallmentCharge) AS chargeCount,
+    (SELECT COUNT(*) FROM LegacyInstallmentPaymentState) AS legacyStateCount;
