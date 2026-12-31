@@ -41,8 +41,8 @@ class SqlCipherSchemaMigrationTest {
     }
 
     @Test
-    fun encryptedVersionSixDatabaseMigratesToSevenAndPreservesFinancialData() {
-        createEncryptedVersionSevenFixture()
+    fun encryptedVersionSixDatabaseMigratesToEightAndPreservesFinancialData() {
+        createEncryptedCurrentVersionFixture()
         downgradeFixtureToVersionSix()
 
         assertFalse(
@@ -51,7 +51,7 @@ class SqlCipherSchemaMigrationTest {
         )
 
         // Open through SQLDelight's Android driver without the trigger installer.
-        // This isolates the real SQLDelight 6 -> 7 migration on SQLCipher storage.
+        // This isolates the real SQLDelight 6 -> 8 migration on SQLCipher storage.
         val migrationDriver = AndroidSqliteDriver(
             schema = GhestYarDatabase.Schema,
             context = context,
@@ -77,7 +77,7 @@ class SqlCipherSchemaMigrationTest {
             CipherSQLiteDatabase.OPEN_READWRITE,
             null
         ).use { migrated ->
-            assertEquals(7L, scalar(migrated, "PRAGMA user_version"))
+            assertEquals(8L, scalar(migrated, "PRAGMA user_version"))
             assertEquals(1L, scalar(migrated, "SELECT COUNT(*) FROM InstallmentPlan WHERE id = 'plan-1'"))
             assertEquals(1L, scalar(migrated, "SELECT COUNT(*) FROM Installment WHERE id = 'installment-1'"))
             assertEquals(4L, scalar(migrated, "SELECT COUNT(*) FROM Payment"))
@@ -149,7 +149,7 @@ class SqlCipherSchemaMigrationTest {
         }
     }
 
-    private fun createEncryptedVersionSevenFixture() {
+    private fun createEncryptedCurrentVersionFixture() {
         val driver = SqlCipherDriverFactory.create(context, DATABASE_NAME, databaseKey)
         try {
             val database = GhestYarDatabase(driver)
@@ -343,7 +343,7 @@ class SqlCipherSchemaMigrationTest {
     }
 
     private companion object {
-        const val DATABASE_NAME = "sqlcipher-v6-to-v7-instrumentation.db"
+        const val DATABASE_NAME = "sqlcipher-v6-to-v8-instrumentation.db"
         const val KEY_SIZE = 32
         val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
     }
