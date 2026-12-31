@@ -26,13 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
+import com.alfamaniya.ghestyar.core.time.currentEpochMillis
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
-import kotlinx.datetime.Clock
 import kotlin.random.Random
 
 @Composable
@@ -99,7 +99,7 @@ fun FinancialLedgerScreen(
             onDismiss = { showPaymentDialog = false },
             onSave = { amount, date ->
                 try {
-                    val now = Clock.System.now().toEpochMilliseconds()
+                    val now = currentEpochMillis()
                     repository.recordPayment(
                         NewPayment(
                             id = "payment-$now-${Random.nextInt(1000, 9999)}",
@@ -138,7 +138,7 @@ fun FinancialLedgerScreen(
                 onDismiss = { allocationPaymentId = null },
                 onSave = { installment, amount ->
                     try {
-                        val now = Clock.System.now().toEpochMilliseconds()
+                        val now = currentEpochMillis()
                         repository.allocatePayment(
                             NewPaymentAllocation(
                                 id = "allocation-$now-${Random.nextInt(1000, 9999)}",
@@ -209,7 +209,6 @@ private fun AllocationDialog(
     var selectedInstallment by remember { mutableStateOf<InstallmentItem?>(null) }
     var amount by remember { mutableStateOf(availableAmount.toString()) }
     val balancesByInstallment = balances.associateBy { it.installmentId }
-    // UI filtering is advisory; the SQLDelight transaction and database trigger remain authoritative.
     val activeInstallments = installments.filter { item ->
         plans.any { it.id == item.planId } &&
             (balancesByInstallment[item.id]?.balanceMinor ?: 0L) > 0L
