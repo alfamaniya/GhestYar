@@ -6,6 +6,8 @@ import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
 import com.alfamaniya.ghestyar.feature.help.HelpScreen
+import com.alfamaniya.ghestyar.feature.finance.FinancialLedgerScreen
+import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.feature.home.HomeScreen
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.installments.InstallmentManagementScreen
@@ -28,6 +30,7 @@ fun AppScreenContent(
     screen: AppScreen,
     navigationState: AppNavigationState,
     installmentState: InstallmentManagementState,
+    financialLedgerRepository: FinancialLedgerRepository,
     currentColorHex: String,
     onApplyColor: (String) -> Unit,
     appVersion: String,
@@ -153,6 +156,13 @@ fun AppScreenContent(
         AppScreen.COLOR_SETTINGS -> ColorSettingsScreen(
             currentColorHex = currentColorHex,
             onApplyColor = onApplyColor,
+            modifier = modifier
+        )
+        AppScreen.FINANCE -> FinancialLedgerScreen(
+            repository = financialLedgerRepository,
+            plans = activePlans,
+            installments = activeInstallments,
+            onLocalDataChanged = onLocalDataChanged,
             modifier = modifier
         )
         AppScreen.HELP -> HelpScreen(
