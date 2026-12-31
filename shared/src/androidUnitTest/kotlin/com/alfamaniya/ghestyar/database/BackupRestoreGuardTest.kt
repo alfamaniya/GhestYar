@@ -11,13 +11,20 @@ class BackupRestoreGuardTest {
     fun blocksRestoreWhenPaymentAllocationReferencesCurrentInstallment() {
         withDatabase { database ->
             seedPlanAndInstallment(database)
-            database.financialLedgerQueries.insertPayment(
-                "payment", 100L, "IRR", null, 1_000L, null, null, null,
-                "CONFIRMED", "MANUAL", null, null, null, 1_000L
-            )
+            insertConfirmedPayment(database)
             database.financialLedgerQueries.insertPaymentAllocation(
                 "allocation", "payment", "plan", "installment", null, 100L, 1_000L
             )
+
+            assertRestoreBlockedWithoutChangingExistingData(database)
+        }
+    }
+
+    @Test
+    fun blocksLegacyRestoreWhenOnlyUnallocatedPaymentExists() {
+        withDatabase { database ->
+            seedPlanAndInstallment(database)
+            insertConfirmedPayment(database)
 
             assertRestoreBlockedWithoutChangingExistingData(database)
         }
@@ -50,7 +57,7 @@ class BackupRestoreGuardTest {
     }
 
     @Test
-    fun allowsRestoreWhenNoFinancialRowsReferencePlansOrInstallments() {
+    fun allowsRestoreWhenNoFinancialRowsExist() {
         withDatabase { database ->
             seedPlanAndInstallment(database)
 
@@ -72,6 +79,39 @@ class BackupRestoreGuardTest {
                 database.planQueries.selectInstallmentsForPlan("imported-plan")
                     .executeAsList().isEmpty()
             )
+        }
+    }
+
+    @Test
+    fun restoreMarkerAllowsHistoricalAllocationThenReenablesNormalGuards() {
+        withDatabase { database ->
+            seedPlanAndInstallment(database)
+            insertConfirmedPayment(database)
+
+            database.transaction {
+                database.backupRestoreQueries.beginBackupRestore()
+                database.financialLedgerQueries.insertPaymentAllocation(
+                    "allocation", "payment", "plan", "installment", null, 1_000L, 1_000L
+                )
+                database.financialLedgerQueries.insertPaymentAllocationReversal(
+                    "reversal", "payment", "allocation", null, 400L,
+                    "CORRECTION", 2_000L, "device"
+                )
+                database.backupRestoreQueries.endBackupRestore()
+            }
+
+            assertEquals(
+                400L,
+                database.financialLedgerQueries
+                    .selectInstallmentFinancialBalance("installment")
+                    .executeAsOne().balanceMinor
+            )
+
+            assertFailsWith<Exception> {
+                database.financialLedgerQueries.insertPaymentAllocation(
+                    "too-large", "payment", "plan", "installment", null, 500L, 3_000L
+                )
+            }
         }
     }
 
@@ -108,12 +148,20 @@ class BackupRestoreGuardTest {
         )
     }
 
+    private fun insertConfirmedPayment(database: GhestYarDatabase) {
+        database.financialLedgerQueries.insertPayment(
+            "payment", 1_000L, "IRR", null, 1_000L, null, null, null,
+            "CONFIRMED", "MANUAL", null, null, null, 1_000L
+        )
+    }
+
     private fun withDatabase(block: (GhestYarDatabase) -> Unit) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
             driver.execute(null, "PRAGMA foreign_keys = ON", 0)
             GhestYarDatabase.Schema.create(driver)
             FinancialLedgerTriggerInstaller.install(driver)
+            BackupRestoreTriggerInstaller.install(driver)
             block(GhestYarDatabase(driver))
         } finally {
             driver.close()
