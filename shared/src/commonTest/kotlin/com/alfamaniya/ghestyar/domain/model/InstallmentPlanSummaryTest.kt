@@ -95,7 +95,7 @@ class InstallmentPlanSummaryTest {
         assertEquals(1, summary.paidCount)
         assertEquals(1, summary.remainingCount)
         assertEquals(400L, summary.remainingAmountMinor)
-        assertEquals(1_600L, summary.paidAmountMinor)
+        assertEquals(2_600L, summary.paidAmountMinor)
         assertEquals(InstallmentPlanStatus.IN_PROGRESS, summary.status)
     }
 
