@@ -1,6 +1,6 @@
 -- The marker is inserted and removed inside the same restore transaction.
 -- Foreign keys and CHECK constraints remain active during restore.
-CREATE TABLE BackupRestoreState (
+CREATE TABLE IF NOT EXISTS BackupRestoreState (
     id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
     inProgress INTEGER NOT NULL CHECK (inProgress = 1)
 );
