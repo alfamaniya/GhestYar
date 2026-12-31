@@ -75,7 +75,6 @@ fun AppScreenContent(
             onOpenPlans = { navigationState.navigateTo(AppScreen.PLANS) },
             modifier = modifier
         )
-        // Settlement in the all-installments list is read from financial balances, never toggled on the legacy row.
         AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
             plans = activePlans,
             installments = activeInstallments,
@@ -123,7 +122,6 @@ fun AppScreenContent(
         )
         AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = modifier)
         AppScreen.CONTACT -> ContactDeveloperScreen(modifier = modifier)
-        // Calendar settlement markers are derived from the financial ledger, not legacy isPaid values.
         AppScreen.CALENDAR -> FinancialCalendarScreen(
             installments = allInstallments,
             plans = installmentState.plans,
