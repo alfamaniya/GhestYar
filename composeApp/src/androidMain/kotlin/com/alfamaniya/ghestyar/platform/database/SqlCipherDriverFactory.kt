@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.cash.sqldelight.db.SqlDriver
+import com.alfamaniya.ghestyar.database.BackupRestoreTriggerInstaller
 import com.alfamaniya.ghestyar.database.FinancialLedgerTriggerInstaller
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -73,6 +74,7 @@ object SqlCipherDriverFactory {
                 }
             )
             FinancialLedgerTriggerInstaller.install(driver)
+            BackupRestoreTriggerInstaller.install(driver)
             driver
         } catch (failure: Exception) {
             passphrase.fill(0)
