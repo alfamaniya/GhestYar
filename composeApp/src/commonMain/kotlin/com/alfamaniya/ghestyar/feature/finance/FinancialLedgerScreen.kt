@@ -32,6 +32,7 @@ import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
 import kotlin.random.Random
+import kotlinx.datetime.Clock
 
 @Composable
 fun FinancialLedgerScreen(
@@ -97,7 +98,7 @@ fun FinancialLedgerScreen(
             onDismiss = { showPaymentDialog = false },
             onSave = { amount, date ->
                 try {
-                    val now = System.currentTimeMillis()
+                    val now = Clock.System.now().toEpochMilliseconds()
                     repository.recordPayment(
                         NewPayment(
                             id = "payment-$now-${Random.nextInt(1000, 9999)}",
