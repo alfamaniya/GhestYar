@@ -3,8 +3,9 @@ package com.alfamaniya.ghestyar.database
 import app.cash.sqldelight.db.SqlDriver
 
 /**
- * Keeps allocation balance guards active for normal writes while allowing a
- * complete backup restore to reinsert gross allocations before their reversals.
+ * Keeps financial allocation guards active for normal writes. During a complete
+ * restore, historical allocations may refer to voided payments/charges or have
+ * later reversals; foreign keys and CHECK constraints still remain enforced.
  */
 object BackupRestoreTriggerInstaller {
     fun install(driver: SqlDriver) {
@@ -14,6 +15,7 @@ object BackupRestoreTriggerInstaller {
             """
             CREATE TRIGGER PaymentAllocation_validate_insert
             BEFORE INSERT ON PaymentAllocation
+            WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
             BEGIN
                 SELECT CASE
                     WHEN NOT EXISTS (
@@ -41,8 +43,7 @@ object BackupRestoreTriggerInstaller {
                 END;
 
                 SELECT CASE
-                    WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
-                     AND COALESCE((
+                    WHEN COALESCE((
                         SELECT SUM(a.netAllocationMinor)
                         FROM EffectivePaymentAllocation a
                         WHERE a.paymentId = NEW.paymentId
@@ -60,8 +61,7 @@ object BackupRestoreTriggerInstaller {
                 END;
 
                 SELECT CASE
-                    WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
-                     AND NEW.installmentId IS NOT NULL
+                    WHEN NEW.installmentId IS NOT NULL
                      AND NEW.allocatedAmountMinor > COALESCE((
                         SELECT balanceMinor
                         FROM InstallmentFinancialBalance
@@ -71,8 +71,7 @@ object BackupRestoreTriggerInstaller {
                 END;
 
                 SELECT CASE
-                    WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
-                     AND NEW.chargeId IS NOT NULL
+                    WHEN NEW.chargeId IS NOT NULL
                      AND NEW.allocatedAmountMinor > COALESCE((
                         SELECT balanceMinor
                         FROM ChargeFinancialBalance
