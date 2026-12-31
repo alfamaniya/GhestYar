@@ -398,3 +398,30 @@ SELECT balanceMinor FROM ChargeFinancialBalance WHERE chargeId = ?;
 
 selectInstallmentChargeStatusForUpdate:
 SELECT status FROM InstallmentCharge WHERE id = ?;
+
+
+selectFinancialPayments:
+SELECT
+    p.id,
+    p.amountMinor,
+    p.currencyCode,
+    p.paymentDate,
+    p.recordedAt,
+    p.status,
+    p.source,
+    b.unallocatedAmountMinor
+FROM Payment p
+JOIN PaymentUnallocatedBalance b ON b.paymentId = p.id
+ORDER BY p.recordedAt DESC, p.id;
+
+selectFinancialInstallmentBalances:
+SELECT installmentId, planId, amountMinor, balanceMinor
+FROM InstallmentFinancialBalance
+WHERE planId = ?
+ORDER BY installmentId;
+
+selectFinancialChargeBalances:
+SELECT chargeId, planId, installmentId, balanceMinor
+FROM ChargeFinancialBalance
+WHERE planId = ?
+ORDER BY chargeId;
