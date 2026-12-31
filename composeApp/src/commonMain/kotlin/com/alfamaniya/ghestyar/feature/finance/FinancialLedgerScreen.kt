@@ -117,6 +117,12 @@ fun FinancialLedgerScreen(
                 }
             }
         }
+        FinancialChargeSection(
+            repository = repository,
+            plans = plans,
+            installments = installments,
+            onLocalDataChanged = onLocalDataChanged
+        )
         errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 
