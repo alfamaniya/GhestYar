@@ -103,6 +103,20 @@ class SqlDelightFinancialLedgerRepository(
                 "مبلغ تخصیص از اعتبار تخصیص‌نیافته پرداخت بیشتر است."
             }
 
+            val destinationBalance = if (allocation.installmentId != null) {
+                database.financialLedgerQueries
+                    .selectInstallmentBalanceForUpdate(allocation.installmentId)
+                    .executeAsOneOrNull()
+            } else {
+                database.financialLedgerQueries
+                    .selectChargeBalanceForUpdate(requireNotNull(allocation.chargeId))
+                    .executeAsOneOrNull()
+            } ?: error("مانده مقصد برای تخصیص پیدا نشد.")
+
+            require(allocation.amountMinor <= destinationBalance) {
+                "مبلغ تخصیص از مانده قابل پرداخت مقصد بیشتر است."
+            }
+
             database.financialLedgerQueries.insertPaymentAllocation(
                 allocation.id,
                 allocation.paymentId,
