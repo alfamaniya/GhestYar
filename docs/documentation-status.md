@@ -21,7 +21,7 @@
 | محافظ Restore v4 | پیش از اولین تغییر، Allocation، Charge و Legacy وابسته را در همان transaction بررسی و در صورت وجود رد می‌کند |
 | نصب Trigger روی Android | SqlCipherDriverFactory پس از ایجاد Driver، FinancialLedgerTriggerInstaller را اجرا می‌کند |
 | آزمون SQLite | ۲۴ آزمون قبلی در CI شماره ۲۱۸ موفق‌اند؛ آزمون‌های محافظ Restore به مجموعه اضافه شده و CI آن‌ها در حال بررسی است |
-| آزمون SQLCipher Android | آزمون Instrumented مهاجرت واقعی نسخه ۶ به ۷ افزوده و به CI شبیه‌ساز Android متصل شده است؛ نتیجه اجرا هنوز باید تأیید شود |
+| آزمون SQLCipher Android | آزمون Instrumented مهاجرت واقعی نسخه ۶ به ۷ در مخزن نگهداری می‌شود؛ از CI عادی حذف شده و برای اجرای نهایی به دستگاه Android متصل نیاز دارد |
 | APK | ساخت stagingDebug و productionDebug و بررسی Application ID/گواهی در CI شماره ۲۱۸ موفق شد |
 | Release/Artifact | Release منتشر نشده و Artifact قابل دانلود در اجرای CI شماره ۲۱۸ وجود نداشته است |
 | بکاپ فعلی | JSON نسخه ۴؛ فقط Plan و Installment، شامل isPaid قدیمی و description |
@@ -58,7 +58,7 @@
 
 **کارهای باز:**
 1. تست رقابت چند writer و retry؛
-2. آزمون Instrumented SQLCipher روی دستگاه؛
+2. اجرای آزمون Instrumented SQLCipher روی دستگاه Android واقعی؛
 3. تست کامل Backup/Restore مالی و round-trip Fixture؛
 4. تست UI برای جریان‌های پرداخت، تخصیص، برگشت و Legacy؛
 5. تست Sync چنددستگاهی.
@@ -145,12 +145,13 @@
 - **معیار پایان:** پس از موفقیت CI جاری و تأیید آزمون‌ها، این مورد بسته می‌شود. آزمون Instrumented واقعی Drive/SQLCipher همچنان یک بررسی تکمیلی است.
 
 **P0.2 — آزمون مهاجرت واقعی SQLCipher روی Android**
-**وضعیت: آزمون Instrumented اضافه و به CI متصل شد؛ نتیجه نهایی در انتظار اجراست**
+**وضعیت: آزمون Instrumented آماده است؛ اجرای آن روی دستگاه Android واقعی باقی مانده است**
 - آزمون جدید `SqlCipherSchemaMigrationTest` یک دیتابیس رمزنگاری‌شده می‌سازد، وضعیت پیش از Migration ۶→۷ را با Triggerهای نسخه ۶ بازسازی می‌کند و سپس آن را با Android SQLDelight Driver و SQLCipher باز می‌کند.
 - مهاجرت واقعی ۶→۷ بدون اجرای دستی Trigger Installer انجام می‌شود تا خود Migration مستقلاً سنجیده شود.
 - حفظ داده‌های Plan، Installment، Payment و Allocation، محاسبه مانده، نصب Triggerهای تازه، رد تخصیص/تخفیف/کاهش مبلغ نامعتبر، terminal بودن VOIDED، اعتبار Foreign Key و سلامت صفحات SQLCipher بررسی می‌شوند.
-- گردش‌کار CI با Android Emulator و Task مربوط به `connectedStagingDebugAndroidTest` آزمون‌های Instrumented را اجرا می‌کند؛ اجرای آن به همان نشانگر نهایی `[run ci]` وابسته است.
-- **معیار پایان:** اجرای CI شامل آزمون Instrumented روی شبیه‌ساز Android موفق باشد و تمام بررسی‌های داده، کلید، Foreign Key و Triggerها سبز شوند.
+- به درخواست کاربر، شبیه‌ساز از CI عادی حذف شد؛ CI فقط آزمون‌های مشترک و ساخت/بررسی APK را بدون شبیه‌ساز اجرا می‌کند.
+- آزمون Instrumented همچنان در `composeApp/src/androidInstrumentedTest` حفظ شده و با دستگاه Android متصل و فعال بودن USB debugging قابل اجراست.
+- **معیار پایان:** اجرای موفق `connectedStagingDebugAndroidTest` روی دستگاه Android واقعی و سبزشدن بررسی‌های داده، کلید، Foreign Key و Triggerها.
 
 **P0.3 — طراحی و پیاده‌سازی Backup/Restore کامل دفتر مالی**
 - قالب جدید نسخه‌دار طراحی شود و همه هفت جدول هسته، روابط، شناسه‌ها و ترتیب وابستگی‌ها را پوشش دهد.
@@ -223,7 +224,7 @@
 ## ۵. ترتیب پیشنهادی اجرای مرحله‌ای
 
 1. P0.1 پیاده‌سازی شده و آزمون‌های SQLite آن به CI ارسال شده‌اند؛ پس از تأیید CI، مورد بسته شود.
-2. آزمون Instrumented مربوط به P0.2 به CI متصل شده است؛ پس از موفقیت اجرای CI، مهاجرت واقعی SQLCipher نسخه ۶ به ۷ تأیید و این مورد بسته می‌شود.
+2. آزمون Instrumented مربوط به P0.2 از CI عادی جدا شده است؛ پس از اجرای موفق آن روی دستگاه Android واقعی، مهاجرت SQLCipher نسخه ۶ به ۷ تأیید و این مورد بسته می‌شود.
 3. P0.3 و P1.1 را با قرارداد داده و تراکنش مشخص پیش ببرید؛ قبل از فعال‌کردن جریان مالی کامل، بکاپ و بازیابی آن باید امن باشد.
 4. P1.2 و P1.3 را تکمیل کنید تا داده‌های قدیمی و رقابت عملیات مالی تعیین تکلیف شوند.
 5. سپس P2.1 تا P2.4 را به‌ترتیب وابستگی اجرا کنید.
