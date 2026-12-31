@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
-import com.alfamaniya.ghestyar.feature.calendar.CalendarScreen
+import com.alfamaniya.ghestyar.feature.calendar.FinancialCalendarScreen
 import com.alfamaniya.ghestyar.feature.help.HelpScreen
 import com.alfamaniya.ghestyar.feature.finance.FinancialLedgerScreen
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
@@ -123,7 +123,12 @@ fun AppScreenContent(
         )
         AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = modifier)
         AppScreen.CONTACT -> ContactDeveloperScreen(modifier = modifier)
-        AppScreen.CALENDAR -> CalendarScreen(allInstallments, plans, modifier)
+        AppScreen.CALENDAR -> FinancialCalendarScreen(
+            installments = allInstallments,
+            plans = plans,
+            financialLedgerRepository = financialLedgerRepository,
+            modifier = modifier
+        )
         AppScreen.SETTINGS -> SettingsScreen(
             onOpenColorSettings = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS) },
             onOpenAbout = { navigationState.navigateTo(AppScreen.ABOUT) },
