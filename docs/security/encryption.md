@@ -41,7 +41,7 @@
 
 آزمون Instrumented SqlCipherSchemaMigrationTest مسیر مهاجرت واقعی دیتابیس رمزنگاری‌شده نسخه ۶ تا نسخه فعلی ۸ را از طریق Android SQLDelight Driver و SQLCipher بررسی می‌کند. این آزمون از CI عادی جداست و برای اجرای آن باید دستگاه Android واقعی با ADB متصل باشد. تا اجرای موفق روی دستگاه، نتیجه آزمون Instrumented تأییدشده محسوب نمی‌شود.
 
-آزمون Process Death از `MigrationProcessDeathService` استفاده می‌کند که فقط توسط `androidInstrumentedTest/AndroidManifest.xml` تعریف می‌شود و در manifest تولیدی نیست. Signature permission در `androidInstrumentedTest/AndroidManifest.xml` تعریف و توسط همان manifest درخواست می‌شود؛ owner و requester هر دو APK تست هستند. `onBind` caller را هم بر holder بودن permission و هم package تست اعتبارسنجی می‌کند؛ callerهای UID دیگر رد می‌شوند و پیام migration فقط target package مجاز را می‌پذیرد.
+آزمون Process Death از `MigrationProcessDeathService` استفاده می‌کند که فقط توسط `androidInstrumentedTest/AndroidManifest.xml` تعریف می‌شود و در manifest تولیدی نیست. Signature permission در manifest برنامه اصلی تعریف شده و از آن برنامه و APK تست درخواست می‌شود؛ owner permission برنامه اصلی است و requester APK تست است. دسترسی به سرویس از طریق `android:permission` signature در Manifest enforce می‌شود؛ `onBind` دیگر UID/package را تکراری بررسی نمی‌کند و پیام migration فقط target package مجاز را می‌پذیرد.
 
 ## ۳. پشتیبان Google Drive
 
