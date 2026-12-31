@@ -61,8 +61,9 @@ fun GhestYarNavigationDrawerContent(
 
         NavigationDrawerItem(
             icon = { Text("▤") },
-            label = { Text("گزارش‌ها") },
-            selected = false,
+            label = { Text("دفتر مالی و پرداخت‌ها") },
+            selected = currentScreen == AppScreen.FINANCE,
+            colors = drawerItemColors(),
             onClick = onReportsClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
