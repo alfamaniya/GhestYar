@@ -378,3 +378,20 @@ DELETE FROM LegacyInstallmentPaymentState;
 
 deleteAllPaymentsForBackup:
 DELETE FROM Payment;
+
+
+-- Domain repository lookups and guarded mutations.
+selectPaymentStatusForUpdate:
+SELECT status FROM Payment WHERE id = ?;
+
+selectPaymentCurrencyForUpdate:
+SELECT currencyCode FROM Payment WHERE id = ?;
+
+selectPaymentUnallocatedBalanceForUpdate:
+SELECT unallocatedAmountMinor FROM PaymentUnallocatedBalance WHERE paymentId = ?;
+
+selectInstallmentBalanceForUpdate:
+SELECT balanceMinor FROM InstallmentFinancialBalance WHERE installmentId = ?;
+
+selectChargeBalanceForUpdate:
+SELECT balanceMinor FROM ChargeFinancialBalance WHERE chargeId = ?;
