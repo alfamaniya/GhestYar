@@ -5,7 +5,7 @@ import app.cash.sqldelight.db.SqlDriver
 /**
  * Keeps financial allocation guards active for normal writes. During a complete
  * restore, historical allocations may refer to voided payments/charges or have
- * later reversals; foreign keys and CHECK constraints still remain enforced.
+ * later reversals; foreign keys and CHECK constraints remain enforced; BackupData validates computed balances before commit.
  */
 object BackupRestoreTriggerInstaller {
     fun install(driver: SqlDriver) {
