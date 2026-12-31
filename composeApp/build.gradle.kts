@@ -88,21 +88,19 @@ android {
     }
 
     // Fail before packaging if the shared signing material is missing; never fall back to Android's debug key.
-    val composeAppProjectPath = project.path
-    gradle.taskGraph.whenReady {
-        val requestsAndroidArtifact = allTasks.any { task ->
-            task.project.path == composeAppProjectPath &&
-                (task.name.startsWith("assemble", ignoreCase = true) ||
-                    task.name.startsWith("bundle", ignoreCase = true))
-        }
-        if (requestsAndroidArtifact && !hasProjectSigning) {
-            throw GradleException(
-                "The project signing key is required for every Android APK/AAB. Configure " +
-                    "GHESYAR_RELEASE_STORE_PASSWORD, GHESYAR_RELEASE_KEY_ALIAS, " +
-                    "GHESYAR_RELEASE_KEY_PASSWORD and provide " +
-                    "composeApp/ghestyar-release.keystore."
-            )
-        }
+    val requestedTasks = gradle.startParameter.taskNames
+        .map { it.substringAfterLast(':') }
+    val requestsAndroidArtifact = requestedTasks.any { taskName ->
+        taskName.startsWith("assemble", ignoreCase = true) ||
+            taskName.startsWith("bundle", ignoreCase = true)
+    }
+    if (requestsAndroidArtifact && !hasProjectSigning) {
+        throw GradleException(
+            "The project signing key is required for every Android APK/AAB. Configure " +
+                "GHESYAR_RELEASE_STORE_PASSWORD, GHESYAR_RELEASE_KEY_ALIAS, " +
+                "GHESYAR_RELEASE_KEY_PASSWORD and provide " +
+                "composeApp/ghestyar-release.keystore."
+        )
     }
 
     flavorDimensions += "environment"
