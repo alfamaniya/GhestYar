@@ -104,7 +104,7 @@ fun FinancialLedgerScreen(
                             id = "payment-$now-${Random.nextInt(1000, 9999)}",
                             amountMinor = amount,
                             currencyCode = "IRR",
-                            paymentDate = date.ifBlank { null },
+                            paymentDate = date.trim().takeIf { it.isNotEmpty() },
                             recordedAt = now,
                             methodCode = null,
                             methodLabel = null,
