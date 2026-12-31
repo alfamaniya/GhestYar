@@ -136,13 +136,13 @@ fun FinancialLedgerScreen(
                     try {
                         repository.allocatePayment(
                             NewPaymentAllocation(
-                                id = "allocation-${System.currentTimeMillis()}-${Random.nextInt(1000, 9999)}",
+                                id = "allocation-${Clock.System.now().toEpochMilliseconds()}-${Random.nextInt(1000, 9999)}",
                                 paymentId = paymentId,
                                 planId = installment.planId,
                                 installmentId = installment.id,
                                 chargeId = null,
                                 amountMinor = amount,
-                                createdAt = System.currentTimeMillis()
+                                createdAt = Clock.System.now().toEpochMilliseconds()
                             )
                         )
                         allocationPaymentId = null
