@@ -1,7 +1,7 @@
 # سند آزمون سناریوهای مالی دیتابیس قسط‌یار
 
 - **نوع سند:** Fixture مرجع، سناریوهای مثبت/منفی و گزارش آزمون
-- **وضعیت:** Migration دیتابیس تا نسخه ۷ و ۲۴ آزمون SQLite موفق؛ CI شماره ۲۱۸ موفق. آزمون SQLCipher روی دستگاه و اتصال کامل مالی به UI هنوز باقی است.
+- **وضعیت:** Migration دیتابیس تا نسخه ۸؛ ۲۴ آزمون SQLite در CI شماره ۲۱۸ موفق بودند و دو آزمون جدید محافظ/بازیابی در انتظار CI هستند. آزمون SQLCipher روی دستگاه و اتصال کامل مالی به UI هنوز باقی است.
 - **سند مبنا:** [طراحی ساختار دیتابیس](../design/database-schema-design.md)
 - **تاریخ محاسبه Fixture:** 1405/08/15
 - **واحد مبالغ:** ریال؛ هر واحد ذخیره‌شده برای IRR یک ریال است.
@@ -296,7 +296,7 @@ A17 هزینه C_PLAN را کامل تسویه می‌کند. A18 اصل I08 ر�
 23. failedRefundReversalRollsBackTheEntireTransaction
 24. migrationPreservesLegacyPaidStateWithoutCreatingPayment
 
-Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را صریحاً اجرا می‌کند. آزمون Migration، schema نسخه ۵ را با JDBC SQLite در حافظه می‌سازد و تا نسخه ۷ ارتقا می‌دهد؛ حفظ Legacy، نبود Payment ساختگی و فعال‌بودن guard مانده مقصد پس از Migration بررسی می‌شوند.
+Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را صریحاً اجرا می‌کند. آزمون Migration، schema نسخه ۵ را با JDBC SQLite در حافظه می‌سازد و تا نسخه ۸ ارتقا می‌دهد؛ حفظ Legacy، نبود Payment ساختگی و فعال‌بودن guard مانده مقصد پس از Migration بررسی می‌شوند.
 
 ## ۱۴. نتیجه CI نسخه ۷
 
