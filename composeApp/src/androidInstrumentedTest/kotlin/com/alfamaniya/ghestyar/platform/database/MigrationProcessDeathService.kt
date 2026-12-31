@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Context
 import android.os.Binder
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -24,12 +25,12 @@ class MigrationProcessDeathService : Service() {
     private val messenger = Messenger(IncomingHandler())
 
     override fun onBind(intent: Intent?): IBinder? {
+        val hasPermission = checkCallingPermission(BIND_PERMISSION) == PackageManager.PERMISSION_GRANTED
         val callerPackages = packageManager.getPackagesForUid(Binder.getCallingUid()).orEmpty()
         val allowedCaller = callerPackages.any { packageName ->
-            packageName == TARGET_APPLICATION_PACKAGE ||
-                packageName == TEST_APPLICATION_PACKAGE
+            packageName == TEST_APPLICATION_PACKAGE
         }
-        return if (allowedCaller) messenger.binder else null
+        return if (hasPermission && allowedCaller) messenger.binder else null
     }
 
     private inner class IncomingHandler : Handler(Looper.getMainLooper()) {
@@ -87,5 +88,6 @@ class MigrationProcessDeathService : Service() {
         private const val PROCESS_KILL_DELAY_MS = 100L
         private const val TARGET_APPLICATION_PACKAGE = "com.alfamaniya.ghestyar"
         private const val TEST_APPLICATION_PACKAGE = "com.alfamaniya.ghestyar.test"
+        private const val BIND_PERMISSION = "com.alfamaniya.ghestyar.test.permission.BIND_MIGRATION_PROCESS_DEATH_SERVICE"
     }
 }

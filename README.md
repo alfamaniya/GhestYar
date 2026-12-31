@@ -167,7 +167,7 @@ GHESYAR_RELEASE_KEY_PASSWORD
 - روی آخرین Commit مجموعه، نشانگر [run ci] را در پیام Commit قرار بده تا CI یک بار برای وضعیت نهایی اجرا شود.
 - Pull Requestها همچنان به‌طور خودکار CI را اجرا می‌کنند.
 - CI شماره ۳۳۴ آزمون‌های Shared و هر دو تست Android Unit composeApp را در flavorهای Staging و Production موفق کرده و APKهای Debug امضاشده را نیز ساخته و امضا/هویت آن‌ها را بررسی کرده است. تست‌ها نیازی به Emulator ندارند. Guard امضای Android نام‌های صریح Taskهای `assemble*` و `bundle*` را بررسی می‌کند؛ Keystore Release فقط برای Artifactهای واقعی الزامی است، نه Unit Testها.
-- آزمون Instrumented واقعی SQLCipher در `composeApp/src/androidInstrumentedTest` نگهداری می‌شود و با اتصال دستگاه Android از طریق ADB قابل اجراست؛ این آزمون جزو CI عادی نیست و نتیجه آن تا اجرای موفق روی دستگاه، تأییدشده محسوب نمی‌شود. تست Process Death از `MigrationProcessDeathService` test-only استفاده می‌کند؛ سرویس فقط در manifest تست export و با signature permission/caller allowlist محافظت شده است و در APK تولیدی وجود ندارد.
+- آزمون Instrumented واقعی SQLCipher در `composeApp/src/androidInstrumentedTest` نگهداری می‌شود و با اتصال دستگاه Android از طریق ADB قابل اجراست؛ این آزمون جزو CI عادی نیست و نتیجه آن تا اجرای موفق روی دستگاه، تأییدشده محسوب نمی‌شود. تست Process Death از `MigrationProcessDeathService` test-only استفاده می‌کند؛ signature permission توسط manifest برنامه اصلی تعریف و توسط androidTest manifest با همان نام درخواست می‌شود، سرویس فقط در manifest تست export شده و در APK تولیدی وجود ندارد.
 - اجرای دستی از بخش Actions و گردش‌کار CI با گزینه Run workflow نیز فعال است.
 - اگر اجرای جدیدی برای همان شاخه آغاز شود، اجرای قبلی لغو می‌شود و اجرای جدید اولویت می‌گیرد.
 
