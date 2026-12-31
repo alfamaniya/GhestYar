@@ -28,7 +28,7 @@
 | APK | ساخت stagingDebug و productionDebug و بررسی Application ID/گواهی در CI شماره ۳۳۴ موفق شد |
 | Release/Artifact | Release منتشر نشده و Artifact قابل دانلود در اجرای CI شماره ۲۱۸ وجود نداشته است |
 | بکاپ فعلی | JSON نسخه ۵؛ Plan، Installment و شش جدول مالی؛ Import نسخه‌های ۱ تا ۴ حفظ شده است |
-| اتصال مالی به محصول | دفتر مالی، Payment، تخصیص، Charge، Refund و تاریخچه پیاده‌سازی شده‌اند. Dashboard، همه اقساط، مدیریت اقساط و نمایش وضعیت تسویه تقویم به Ledger متصل هستند؛ جابجایی تخصیص، UI کامل Refund تخصیص‌یافته، جزئیات تقویم و Legacy باقی است |
+| اتصال مالی به محصول | دفتر مالی، Payment، تخصیص، Charge، Refund آزاد/تخصیص‌یافته و تاریخچه پیاده‌سازی شده‌اند. Dashboard، همه اقساط، مدیریت اقساط و نمایش وضعیت تسویه تقویم به Ledger متصل هستند؛ جابجایی تخصیص، تاریخچه تفصیلی، بازبینی دستگاهی UI، جزئیات تقویم و Legacy باقی است |
 | Sync | Outbox/Tombstone هنوز همگام‌سازی واقعی چنددستگاهی را اجرا نمی‌کنند |
 
 ## ۲. وضعیت هر سند و کارهای باقیمانده
@@ -46,8 +46,8 @@
 **تطبیق مهم DDL با بخش Legacy این سند:** جدول LegacyInstallmentPaymentState در بخش ۶ سند، طرح پیشنهادی توسعه‌یافته را توصیف می‌کند و نباید به‌عنوان شکل کامل DDL فعلی خوانده شود. DDL نسخه ۷ در FinancialLedger.sq فعلاً فقط installmentId، legacyIsPaid، resolutionStatus و resolvedPaymentId دارد؛ مقدارهای مجاز resolutionStatus عبارت‌اند از PENDING، CONFIRMED و REJECTED. فیلدهای legacyAmountMinor، importedAt، resolvedAt و resolutionNote در DDL فعلی وجود ندارند. در مرحله تکمیل Legacy باید تصمیم گرفته شود که همین ساختار حداقلی حفظ شود یا با Migration جدید توسعه یابد؛ سپس سند معماری و آزمون Migration با تصمیم نهایی هماهنگ شوند.
 
 **کارهای باز:**
-1. تکمیل مدل‌های دامنه، Repositoryها و UseCaseهای Payment، Allocation و Charge.
-2. اتصال تاریخچه پرداخت، تخصیص و برگشت به رابط کاربری.
+1. تکمیل جابجایی تخصیص، تاریخچه تفصیلی و بازبینی دستگاهی UI؛ مدل دامنه، Repositoryها و UseCaseهای اصلی Payment، Allocation و Charge پیاده‌سازی شده‌اند.
+2. تکمیل UI تاریخی تفصیلی پرداخت، تخصیص و برگشت؛ مسیرهای اصلی و تاریخچه Refund در کد موجود هستند.
 3. آزمون واقعی دستگاهی Backup/Restore نسخه ۵ و مرور سناریوهای خارجی؛ پیاده‌سازی پایه BackupData کامل شده است.
 4. تعیین تکلیف LegacyInstallmentPaymentState و نمایش/تأیید/رد وضعیت‌های قدیمی.
 5. تصمیم درباره توسعه فیلدهای Legacy پیشنهادی در سند و همسان‌سازی DDL با آن تصمیم.
@@ -231,7 +231,7 @@
 | P1.1.1 | **جابجایی/اصلاح تخصیص و تاریخچه تفصیلی — نیمه‌تمام** | Repository Reversal موجود است؛ جریان اصلاح UI و تاریخچه تفصیلی کامل نشده است | مدل Allocation، UI Ledger، Repository | اصلاح تخصیص با Reversal + Allocation جدید، بررسی مانده و تاریخچه UI آزموده شود | docs/finance/financial-ledger-current-state.md؛ docs/design/database-schema-design.md |
 | P1.2 | **Legacy UI و تعیین تکلیف — نیمه‌تمام** | جدول Migration دارد؛ UI تأیید/رد و سیاست Payment ندارد | تصمیم محصول، UI، مبلغ تأییدشده، paymentDate | هر سه وضعیت Pending/Confirmed/Rejected آزموده شود؛ هیچ Payment جعلی ساخته نشود | docs/testing/database-financial-scenarios.md؛ docs/design/database-schema-design.md |
 | P1.3 | **هم‌زمانی و retry — نیمه‌تمام** | تست چند writer و سیاست retry نوشته نشده است | triggerها، transaction، idempotency | رقابت تخصیص/Refund/Charge و retry تکراری مانده منفی یا رکورد تکراری ایجاد نکند | docs/design/database-schema-design.md |
-| P2.1 | **Refund تخصیص‌یافته و UI کامل — نیمه‌تمام** | Repository اتمیک دارد؛ UI انتخاب و اعتبارسنجی هر تخصیص کامل شده باید بازبینی شود | Repository Refund/Reversal، UI، تست UI | Refund آزاد و تخصیص‌یافته تا ذخیره، نمایش تاریخچه و rollback در UI آزموده شود | docs/finance/financial-ledger-current-state.md؛ docs/testing/financial-refund-ui-follow-up.md |
+| P2.1 | **بازبینی Refund تخصیص‌یافته و تکمیل سناریوهای UI — نیمه‌تمام** | Repository اتمیک و UI انتخاب/ثبت Refund تخصیص‌یافته پیاده‌سازی شده‌اند؛ بازبینی دستگاهی و تکمیل سناریوهای مالی باقی است | Repository Refund/Reversal، UI، تست UI | Refund آزاد و تخصیص‌یافته تا ذخیره، نمایش تاریخچه و rollback در UI روی دستگاه آزموده شوند | docs/finance/financial-ledger-current-state.md؛ docs/testing/financial-refund-ui-follow-up.md |
 | P2.2 | **جزئیات اقساط و تغییر مبلغ — نیمه‌تمام** | ویرایش فیلدهای قدیمی و بازگردانی دارد؛ رفتار تغییر مبلغ در حضور Ledger/UI کامل تست نشده است | Triggerهای REDUCE/Allocation، UI | تغییر مبلغ فقط تعهد را تغییر دهد، Payment/Allocation را بازنویسی نکند و نتایج UI از Ledger برابر باشد | docs/design/installment-details-card-spec.md |
 | P2.3 | **بازطراحی تقویم کامل — نیمه‌تمام** | صفحه فعلی فقط وضعیت تسویه را از Ledger می‌گیرد؛ جزئیات روز و ثبت مالی کامل نیست | جریان Payment/Allocation/Refund، UI، تقویم شمسی | صفحه جزئیات روز، انتخاب ماه/سال، نشانگرها، ثبت مالی و ناوبری آزموده شوند | docs/design/calendar-redesign-spec.md |
 | P2.4 | **بازبینی دستی UI — نیمه‌کامل** | کارت‌ها/صفحات کد دارند؛ بازبینی دستگاهی و RTL ثبت نشده است | دستگاه واقعی، اندازه‌های صفحه، دسترس‌پذیری | چک‌لیست کارت، مدیریت، جزئیات و تقویم روی دستگاه کوچک/بزرگ تأیید و اشکالات بسته شود | docs/design/installments-roadmap.md |

@@ -744,9 +744,9 @@ Plan.sq در حال حاضر چهار جدول دارد:
 - [x] Migrationهای افزایشی تا نسخه ۸ برای کنترل مانده مقصد، تخفیف پس از تخصیص، و terminal بودن VOIDED؛
 - [x] نصب/بازنصب Triggerهای نسخه جاری در دیتابیس تازه و هنگام بازشدن Android Driver؛
 - [x] Repository محدود ثبت Refund تأییدشده و Reversalهای آن در یک transaction اتمیک؛
-- [ ] مدل‌های کامل دامنه، UseCaseها و Repositoryهای سایر عملیات مالی؛
+- [x] مدل دامنه، Repository و UseCaseهای اصلی Payment، Allocation، Charge و Refund پیاده‌سازی شده‌اند؛
 - [x] جریان اصلی ثبت Payment، تخصیص و Charge به UI متصل است؛ Refund آزاد/تخصیص‌یافته و تاریخچه موجود پیاده‌سازی شده‌اند.
-- [ ] تکمیل جریان اصلاح تخصیص، تاریخچه تفصیلی و بازبینی دستگاهی UI؛
+- [ ] تکمیل جابجایی و اصلاح تخصیص، تاریخچه تفصیلی و بازبینی دستگاهی UI؛
 - [x] Suite Android Unit برای BackupData نسخه ۵، round-trip، داده خراب و rollback اضافه شده و در CI شماره ۳۳۴ اجرا شده است.
 - [ ] اجرای Restore واقعی با SQLCipher روی دستگاه Android و سناریوهای خارجی UI باقی است.
 
