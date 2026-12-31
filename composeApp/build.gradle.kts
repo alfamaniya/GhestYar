@@ -33,6 +33,7 @@ kotlin {
             implementation("app.cash.sqldelight:sqlite-driver:2.0.2")
         }
         androidInstrumentedTest.dependencies {
+            implementation(kotlin("stdlib"))
             implementation("androidx.test:runner:1.6.2")
             implementation("androidx.test:core:1.6.1")
             implementation("androidx.test.ext:junit:1.2.1")
