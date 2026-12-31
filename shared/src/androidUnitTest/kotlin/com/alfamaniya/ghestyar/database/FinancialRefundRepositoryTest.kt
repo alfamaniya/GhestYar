@@ -5,6 +5,7 @@ import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialLedgerReposito
 import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
+import com.alfamaniya.ghestyar.domain.repository.NewRefundReversal
 import com.alfamaniya.ghestyar.domain.repository.NewUnallocatedRefund
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,33 +18,19 @@ class FinancialRefundRepositoryTest {
             val repository = SqlDelightFinancialLedgerRepository(database)
             repository.recordPayment(
                 NewPayment(
-                    id = "payment",
-                    amountMinor = 1_000L,
-                    currencyCode = "IRR",
-                    paymentDate = "1405/01/10",
-                    recordedAt = 1_000L,
-                    methodCode = null,
-                    methodLabel = null,
-                    transactionReference = null,
+                    id = "payment", amountMinor = 1_000L, currencyCode = "IRR",
+                    paymentDate = "1405/01/10", recordedAt = 1_000L,
+                    methodCode = null, methodLabel = null, transactionReference = null,
                     createdAt = 1_000L
                 )
             )
-
-            // Refunds without allocation reversals are valid only against unallocated money.
             repository.recordUnallocatedRefund(
                 NewUnallocatedRefund(
-                    id = "refund",
-                    paymentId = "payment",
-                    amountMinor = 300L,
-                    currencyCode = "IRR",
-                    refundDate = "1405/01/11",
-                    recordedAt = 2_000L,
-                    referenceNumber = "RF-01",
-                    reason = "بازگشت وجه دریافت‌شده",
-                    createdAt = 2_000L
+                    id = "refund", paymentId = "payment", amountMinor = 300L,
+                    currencyCode = "IRR", refundDate = "1405/01/11", recordedAt = 2_000L,
+                    referenceNumber = "RF-01", reason = "بازگشت وجه دریافت‌شده", createdAt = 2_000L
                 )
             )
-
             val payment = repository.getPayments().single()
             assertEquals(700L, payment.unallocatedAmountMinor)
             val refund = repository.getRefunds().single()
@@ -59,21 +46,65 @@ class FinancialRefundRepositoryTest {
     fun rejectsRefundAboveUnallocatedBalanceWithoutChangingLedger() {
         withDatabase { database ->
             val repository = SqlDelightFinancialLedgerRepository(database)
-            repository.recordPayment(
-                NewPayment("payment", 500L, "IRR", null, 1_000L, null, null, null, 1_000L)
-            )
-
+            repository.recordPayment(NewPayment("payment", 500L, "IRR", null, 1_000L, null, null, null, 1_000L))
             assertFails {
                 repository.recordUnallocatedRefund(
-                    NewUnallocatedRefund(
-                        "too-large", "payment", 501L, "IRR", null,
-                        2_000L, null, null, 2_000L
-                    )
+                    NewUnallocatedRefund("too-large", "payment", 501L, "IRR", null, 2_000L, null, null, 2_000L)
                 )
             }
-
             assertEquals(500L, repository.getPayments().single().unallocatedAmountMinor)
             assertEquals(0, repository.getRefunds().size)
+        }
+    }
+
+    @Test
+    fun recordsAllocatedAndUnallocatedRefundPartsAtomically() {
+        withDatabase { database ->
+            database.planQueries.insertPlan(
+                "plan", "Test plan", null, null, "1405/01/01", null, "IRR", 1L, null, 0L
+            )
+            database.planQueries.insertInstallment("installment", "plan", 1L, "1405/01/10", 800L, 0L, null)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+            repository.recordPayment(NewPayment("payment", 1_000L, "IRR", null, 1_000L, null, null, null, 1_000L))
+            repository.allocatePayment(
+                NewPaymentAllocation("allocation", "payment", "plan", "installment", null, 800L, 1_100L)
+            )
+            assertEquals(200L, repository.getPayments().single().unallocatedAmountMinor)
+            assertEquals(800L, repository.getRefundableAllocations("payment").single().remainingAmountMinor)
+
+            repository.recordRefund(
+                NewUnallocatedRefund("refund", "payment", 500L, "IRR", null, 2_000L, null, "partial return", 2_000L),
+                listOf(NewRefundReversal("reversal", "allocation", 400L, 2_000L, "device-local"))
+            )
+
+            assertEquals(100L, repository.getPayments().single().unallocatedAmountMinor)
+            assertEquals(400L, repository.getRefundableAllocations("payment").single().remainingAmountMinor)
+            assertEquals(500L, repository.getRefunds().single().amountMinor)
+            assertEquals(1L, database.financialLedgerQueries.selectPaymentAllocationReversalCount().executeAsOne())
+        }
+    }
+
+    @Test
+    fun failedAllocatedRefundDoesNotPersistRefundOrReversal() {
+        withDatabase { database ->
+            database.planQueries.insertPlan(
+                "plan", "Test plan", null, null, "1405/01/01", null, "IRR", 1L, null, 0L
+            )
+            database.planQueries.insertInstallment("installment", "plan", 1L, "1405/01/10", 800L, 0L, null)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+            repository.recordPayment(NewPayment("payment", 1_000L, "IRR", null, 1_000L, null, null, null, 1_000L))
+            repository.allocatePayment(
+                NewPaymentAllocation("allocation", "payment", "plan", "installment", null, 800L, 1_100L)
+            )
+            assertFails {
+                repository.recordRefund(
+                    NewUnallocatedRefund("bad-refund", "payment", 900L, "IRR", null, 2_000L, null, null, 2_000L),
+                    listOf(NewRefundReversal("bad-reversal", "allocation", 800L, 2_000L, "device-local"))
+                )
+            }
+            assertEquals(0, repository.getRefunds().size)
+            assertEquals(0L, database.financialLedgerQueries.selectPaymentAllocationReversalCount().executeAsOne())
+            assertEquals(200L, repository.getPayments().single().unallocatedAmountMinor)
         }
     }
 
@@ -92,9 +123,7 @@ class FinancialRefundRepositoryTest {
                     description = null, createdAt = 1_000L, modifiedAt = 1_000L
                 )
             )
-            repository.recordPayment(
-                NewPayment("payment", 500L, "IRR", null, 1_001L, null, null, null, 1_001L)
-            )
+            repository.recordPayment(NewPayment("payment", 500L, "IRR", null, 1_001L, null, null, null, 1_001L))
             val charge = repository.getCharges().single()
             assertEquals("charge", charge.id)
             assertEquals(800L, charge.balanceMinor)
@@ -105,6 +134,7 @@ class FinancialRefundRepositoryTest {
             assertEquals(0L, repository.getPayments().single().unallocatedAmountMinor)
         }
     }
+
     private fun withDatabase(block: (GhestYarDatabase) -> Unit) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
