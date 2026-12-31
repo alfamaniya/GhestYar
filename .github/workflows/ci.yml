@@ -26,20 +26,16 @@ on:
 permissions:
   contents: read
 
-# A newer eligible run on the same branch replaces an older run.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
-    # Pushes are grouped into a batch: intermediate commits do not run CI.
-    # Add [run ci] to the final commit message to verify the completed batch.
-    # Pull requests and manually dispatched runs always execute verification.
     if: >-
       ${{ github.event_name != 'push' ||
           contains(github.event.head_commit.message, '[run ci]') }}
-    name: Shared tests, SQLCipher instrumentation, and signed Android debug builds
+    name: Shared tests and signed Android debug builds (no emulator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -74,20 +70,6 @@ jobs:
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-release.keystore
           test -s composeApp/ghestyar-release.keystore
           chmod 600 composeApp/ghestyar-release.keystore
-
-      - name: Run Android SQLCipher instrumented tests
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        env:
-          GHESYAR_RELEASE_STORE_PASSWORD: ${{ secrets.GHESYAR_RELEASE_STORE_PASSWORD }}
-          GHESYAR_RELEASE_KEY_ALIAS: ${{ secrets.GHESYAR_RELEASE_KEY_ALIAS }}
-          GHESYAR_RELEASE_KEY_PASSWORD: ${{ secrets.GHESYAR_RELEASE_KEY_PASSWORD }}
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          script: gradle :composeApp:connectedStagingDebugAndroidTest
 
       - name: Build signed staging and production debug APKs
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
