@@ -613,7 +613,7 @@ class FinancialLedgerDatabaseTest {
             assertEquals(0L, database.financialLedgerQueries
                 .selectPaymentCount().executeAsOne())
 
-            // The v6 -> v7 migration must install the tightened triggers too.
+            // Migrations v6 -> v8 must install the tightened triggers too.
             insertPayment(database, "migration-payment", 1_001L)
             allocate(
                 database, "migration-allocation", "migration-payment",
