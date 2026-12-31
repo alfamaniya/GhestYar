@@ -40,12 +40,40 @@ data class NewInstallmentCharge(
     val modifiedAt: Long
 )
 
+data class FinancialPaymentSummary(
+    val id: String,
+    val amountMinor: Long,
+    val currencyCode: String,
+    val paymentDate: String?,
+    val recordedAt: Long,
+    val status: String,
+    val source: String,
+    val unallocatedAmountMinor: Long
+)
+
+data class FinancialInstallmentBalance(
+    val installmentId: String,
+    val planId: String,
+    val amountMinor: Long,
+    val balanceMinor: Long
+)
+
+data class FinancialChargeBalance(
+    val chargeId: String,
+    val planId: String,
+    val installmentId: String?,
+    val balanceMinor: Long
+)
+
 /**
  * Financial operations exposed to the product layer.
  * Implementations must keep each mutation atomic and leave balance invariants
  * to the database triggers as the final source of truth.
  */
 interface FinancialLedgerRepository {
+    fun getPayments(): List<FinancialPaymentSummary>
+    fun getInstallmentBalances(planId: String): List<FinancialInstallmentBalance>
+    fun getChargeBalances(planId: String): List<FinancialChargeBalance>
     fun recordPayment(payment: NewPayment)
     fun allocatePayment(allocation: NewPaymentAllocation)
     fun addCharge(charge: NewInstallmentCharge)
