@@ -425,3 +425,18 @@ SELECT chargeId, planId, installmentId, balanceMinor
 FROM ChargeFinancialBalance
 WHERE planId = ?
 ORDER BY chargeId;
+
+-- Financial history: confirmed and voided refunds for the ledger screen.
+selectFinancialRefunds:
+SELECT
+    r.id,
+    r.paymentId,
+    r.amountMinor,
+    r.currencyCode,
+    r.refundDate,
+    r.recordedAt,
+    r.status,
+    r.referenceNumber,
+    r.reason
+FROM PaymentRefund r
+ORDER BY r.recordedAt DESC, r.id;
