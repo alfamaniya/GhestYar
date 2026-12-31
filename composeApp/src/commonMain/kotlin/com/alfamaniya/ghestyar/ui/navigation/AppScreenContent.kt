@@ -123,6 +123,7 @@ fun AppScreenContent(
         )
         AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = modifier)
         AppScreen.CONTACT -> ContactDeveloperScreen(modifier = modifier)
+        // Calendar settlement markers are derived from the financial ledger, not legacy isPaid values.
         AppScreen.CALENDAR -> FinancialCalendarScreen(
             installments = allInstallments,
             plans = plans,
