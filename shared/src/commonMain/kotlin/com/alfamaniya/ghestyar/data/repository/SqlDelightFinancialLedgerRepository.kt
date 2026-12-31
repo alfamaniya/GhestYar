@@ -2,6 +2,9 @@ package com.alfamaniya.ghestyar.data.repository
 
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
+import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
+import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
+import com.alfamaniya.ghestyar.domain.repository.FinancialChargeBalance
 import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
@@ -16,6 +19,40 @@ import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
 class SqlDelightFinancialLedgerRepository(
     private val database: GhestYarDatabase
 ) : FinancialLedgerRepository {
+
+    override fun getPayments(): List<FinancialPaymentSummary> =
+        database.financialLedgerQueries.selectFinancialPayments().executeAsList().map {
+            FinancialPaymentSummary(
+                id = it.id,
+                amountMinor = it.amountMinor,
+                currencyCode = it.currencyCode,
+                paymentDate = it.paymentDate,
+                recordedAt = it.recordedAt,
+                status = it.status,
+                source = it.source,
+                unallocatedAmountMinor = it.unallocatedAmountMinor
+            )
+        }
+
+    override fun getInstallmentBalances(planId: String): List<FinancialInstallmentBalance> =
+        database.financialLedgerQueries.selectFinancialInstallmentBalances(planId).executeAsList().map {
+            FinancialInstallmentBalance(
+                installmentId = it.installmentId,
+                planId = it.planId,
+                amountMinor = it.amountMinor,
+                balanceMinor = it.balanceMinor
+            )
+        }
+
+    override fun getChargeBalances(planId: String): List<FinancialChargeBalance> =
+        database.financialLedgerQueries.selectFinancialChargeBalances(planId).executeAsList().map {
+            FinancialChargeBalance(
+                chargeId = it.chargeId,
+                planId = it.planId,
+                installmentId = it.installmentId,
+                balanceMinor = it.balanceMinor
+            )
+        }
 
     override fun recordPayment(payment: NewPayment) {
         require(payment.id.isNotBlank())
