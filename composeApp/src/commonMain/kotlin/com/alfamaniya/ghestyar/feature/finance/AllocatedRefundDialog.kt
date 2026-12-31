@@ -59,16 +59,20 @@ internal fun AllocatedRefundDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("مانده آزاد پرداخت: ${formatGroupedNumber(payment.unallocatedAmountMinor)} ریال")
-                Text("برای هر تخصیص، مبلغی را که باید به آن برگردد وارد کن. می‌توانی چند تخصیص را انتخاب کنی.")
-                allocations.forEach { allocation ->
-                    Text("تخصیص ${allocation.allocationId.takeLast(8)} — مانده قابل برگشت ${formatGroupedNumber(allocation.remainingAmountMinor)} ریال")
-                    OutlinedTextField(
-                        value = reversalAmounts[allocation.allocationId].orEmpty(),
-                        onValueChange = { value -> reversalAmounts[allocation.allocationId] = value.filter(Char::isDigit) },
-                        label = { Text("مبلغ برگشت از این تخصیص (ریال)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                if (allocations.isEmpty()) {
+                    Text("برای این پرداخت تخصیص قابل برگشتی وجود ندارد؛ بازپرداخت فقط از مانده آزاد انجام می‌شود.")
+                } else {
+                    Text("برای هر تخصیص، مبلغی را که باید به آن برگردد وارد کن. می‌توانی چند تخصیص را انتخاب کنی.")
+                    allocations.forEach { allocation ->
+                        Text("تخصیص ${allocation.allocationId.takeLast(8)} — مانده قابل برگشت ${formatGroupedNumber(allocation.remainingAmountMinor)} ریال")
+                        OutlinedTextField(
+                            value = reversalAmounts[allocation.allocationId].orEmpty(),
+                            onValueChange = { value -> reversalAmounts[allocation.allocationId] = value.filter(Char::isDigit) },
+                            label = { Text("مبلغ برگشت از این تخصیص (ریال)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
                 OutlinedTextField(
                     value = freeAmount,
