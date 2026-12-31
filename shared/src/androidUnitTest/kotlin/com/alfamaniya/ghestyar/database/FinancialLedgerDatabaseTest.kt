@@ -4,6 +4,10 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.alfamaniya.ghestyar.data.repository.ConfirmedPaymentRefund
 import com.alfamaniya.ghestyar.data.repository.RefundAllocationReversal
 import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialRefundRepository
+import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialLedgerRepository
+import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
+import com.alfamaniya.ghestyar.domain.repository.NewPayment
+import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -627,6 +631,85 @@ class FinancialLedgerDatabaseTest {
             }
         } finally {
             driver.close()
+        }
+    }
+
+
+    @Test
+    fun financialRepositoryRecordsPaymentAndAllocationAtomically() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+
+            repository.recordPayment(
+                NewPayment("payment", 600L, "IRR", "1405/01/10", 1_000L, "CASH", "نقدی", null, 1_000L)
+            )
+            repository.allocatePayment(
+                NewPaymentAllocation("allocation", "payment", "plan", "installment", null, 400L, 1_001L)
+            )
+
+            assertEquals(200L, database.financialLedgerQueries
+                .selectPaymentUnallocatedBalance("payment").executeAsOne())
+            assertEquals(600L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment").executeAsOne())
+        }
+    }
+
+    @Test
+    fun financialRepositoryRejectsOverAllocationAndNonConfirmedPayment() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+            repository.recordPayment(
+                NewPayment("payment", 300L, "IRR", null, 1_000L, null, null, null, 1_000L)
+            )
+
+            assertFails {
+                repository.allocatePayment(
+                    NewPaymentAllocation("too-much", "payment", "plan", "installment", null, 301L, 1_001L)
+                )
+            }
+            repository.voidPayment("payment", "ثبت اشتباه")
+            assertFails {
+                repository.allocatePayment(
+                    NewPaymentAllocation("voided", "payment", "plan", "installment", null, 100L, 1_002L)
+                )
+            }
+            assertEquals(0L, database.financialLedgerQueries
+                .selectInstallmentFinancialBalance("installment").executeAsOne().let { 1_000L - it })
+        }
+    }
+
+    @Test
+    fun financialRepositoryAddsAndVoidsChargeWithoutDeletingHistory() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+            repository.addCharge(
+                NewInstallmentCharge(
+                    id = "fee",
+                    planId = "plan",
+                    installmentId = "installment",
+                    type = "FEE",
+                    effect = "ADD",
+                    title = "هزینه",
+                    amountMinor = 200L,
+                    effectiveDate = "1405/01/10",
+                    description = null,
+                    createdAt = 1_000L,
+                    modifiedAt = 1_000L
+                )
+            )
+            assertEquals(200L, database.financialLedgerQueries
+                .selectChargeFinancialBalance("fee").executeAsOne())
+
+            repository.voidCharge("fee", 2_000L)
+            assertEquals(0L, database.financialLedgerQueries
+                .selectChargeFinancialBalance("fee").executeAsOne())
+            assertFails { repository.voidCharge("fee", 3_000L) }
         }
     }
 
