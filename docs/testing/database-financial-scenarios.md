@@ -328,7 +328,7 @@ Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را �
 
 1. **هم‌زمانی:** آزمون چند writer برای تخصیص، Refund و Reversal؛ بررسی قفل، retry و جلوگیری از عملیات تکراری.
 2. **SQLCipher روی Android:** آزمون Instrumented مسیر واقعی دیتابیس رمزنگاری‌شده نسخه ۶ به ۸ و حفظ داده‌ها را می‌سنجد؛ اجرای موفق روی دستگاه Android هنوز ثبت نشده است.
-3. **لایه محصول مالی:** مدل دامنه، Repositoryها و UseCaseهای اصلی Payment، Allocation، Charge و Refund پیاده‌سازی شده‌اند؛ کارهای باقی‌مانده شامل اصلاح/جابجایی تخصیص، تاریخچه تفصیلی و تکمیل سناریوهای UI است.
+3. **لایه محصول مالی:** مدل دامنه و Repositoryهای SQLDelight برای Payment، Allocation، Charge و Refund پیاده‌سازی شده‌اند؛ مسیر اجرایی UI مستقیماً به `FinancialLedgerRepository` وصل است. هیچ UseCase مالی در `domain/usecase` وجود ندارد؛ کارهای باقی‌مانده شامل اصلاح/جابجایی تخصیص، تاریخچه تفصیلی و تکمیل سناریوهای UI است و ایجاد UseCase مالی الزامی‌بودن مستقل ندارد.
 4. **Backup/Restore مالی:** BackupData نسخه ۵ و suite Android Unit round-trip/خرابی/rollback اضافه شده‌اند و در CI شماره ۳۳۴ اجرا شده‌اند؛ تست واقعی SQLCipher/Restore روی دستگاه، UI دستی و سناریوهای خارجی باقی است.
 5. **Legacy UI:** نمایش، تأیید یا رد صریح وضعیت‌های قدیمی بدون Payment ساختگی.
 6. **رابط مالی:** تاریخچه، تخصیص دستی/خودکار با بازبینی، پرداخت جزئی، Refund، تفکیک مانده اصل و Charge و اصلاح نمایش وضعیت سررسید.

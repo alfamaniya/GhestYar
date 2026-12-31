@@ -46,7 +46,7 @@
 **تطبیق مهم DDL با بخش Legacy این سند:** جدول LegacyInstallmentPaymentState در بخش ۶ سند، طرح پیشنهادی توسعه‌یافته را توصیف می‌کند و نباید به‌عنوان شکل کامل DDL فعلی خوانده شود. DDL نسخه ۷ در FinancialLedger.sq فعلاً فقط installmentId، legacyIsPaid، resolutionStatus و resolvedPaymentId دارد؛ مقدارهای مجاز resolutionStatus عبارت‌اند از PENDING، CONFIRMED و REJECTED. فیلدهای legacyAmountMinor، importedAt، resolvedAt و resolutionNote در DDL فعلی وجود ندارند. در مرحله تکمیل Legacy باید تصمیم گرفته شود که همین ساختار حداقلی حفظ شود یا با Migration جدید توسعه یابد؛ سپس سند معماری و آزمون Migration با تصمیم نهایی هماهنگ شوند.
 
 **کارهای باز:**
-1. تکمیل جابجایی تخصیص، تاریخچه تفصیلی و بازبینی دستگاهی UI؛ مدل دامنه، Repositoryها و UseCaseهای اصلی Payment، Allocation و Charge پیاده‌سازی شده‌اند.
+1. تکمیل جابجایی تخصیص، تاریخچه تفصیلی و بازبینی دستگاهی UI؛ Repositoryهای مالی، مدل دامنه و SQLDelight برای Payment، Allocation و Charge پیاده‌سازی شده‌اند. UseCaseهای مالی وجود ندارند؛ پوشه UseCase فقط عملیات Plan و Installment را پوشش می‌دهد.
 2. تکمیل UI تاریخی تفصیلی پرداخت، تخصیص و برگشت؛ مسیرهای اصلی و تاریخچه Refund در کد موجود هستند.
 3. آزمون واقعی دستگاهی Backup/Restore نسخه ۵ و مرور سناریوهای خارجی؛ پیاده‌سازی پایه BackupData کامل شده است.
 4. تعیین تکلیف LegacyInstallmentPaymentState و نمایش/تأیید/رد وضعیت‌های قدیمی.
@@ -73,7 +73,7 @@
 **کارهای باز:**
 1. بازبینی ظاهری روی اندازه‌های مختلف دستگاه؛
 2. در صورت نیاز محصول، افزودن منبع معتبر برای اصل مبلغ قرارداد؛
-3. اتصال خلاصه به Payment/Allocation/Refund/Charge پس از تکمیل UseCaseها؛
+3. تکمیل جزئیات خلاصه از Payment/Allocation/Refund/Charge در مسیر فعلی Repository؛ لزوم ایجاد لایه UseCase مالی از معماری فعلی نتیجه نمی‌شود.
 4. تعیین تکلیف وضعیت Legacy.
 
 ### docs/design/installment-management-screen-spec.md
@@ -93,7 +93,7 @@
 1. بازبینی دستی چرخنده تاریخ، چیدمان و دسترس‌پذیری؛
 2. آزمون UI خطا، خروج با تغییر تأییدنشده و بازگردانی؛
 3. آزمون تغییر مبلغ در حضور Allocation و REDUCEهای دفتر مالی؛
-4. اتصال UI به UseCaseهای مالی، بدون بازنویسی تاریخچه Payment.
+- [ ] تکمیل مسیر Repository مالی در UI، بدون بازنویسی تاریخچه Payment. UseCaseهای مالی وجود ندارند.
 
 ### docs/design/installments-roadmap.md
 
@@ -167,9 +167,11 @@
 
 ### P1 — تکمیل صحت و منطق دفتر مالی
 
-**P1.1 — تکمیل مدل دامنه، Repository و UseCaseهای Payment/Allocation/Charge**
+**P1.1 — تکمیل Repository و مسیر اجرایی Payment/Allocation/Charge**
+
+کار باقی‌مانده نیست که UseCaseهای مالی ساخته شوند؛ معماری فعلی آن‌ها را ندارد و ایجاد لایه تازه فقط در صورت تصمیم طراحی جداگانه لازم است.
 **وضعیت: Repository و UI اصلی پرداخت، تخصیص، Charge و Refund پیاده‌سازی شده‌اند و CI شماره ۳۳۴ موفق است؛ برخی جریان‌های اصلاحی هنوز باز هستند**
-- قرارداد دامنه و Repository SQLDelight برای ثبت Payment تأییدشده، تخصیص به قسط/Charge، افزودن و باطل‌کردن Charge و خواندن مانده‌ها اضافه شده‌اند.
+- قرارداد دامنه و Repository SQLDelight برای ثبت Payment، تخصیص به قسط/Charge، افزودن و باطل‌کردن Charge و خواندن مانده‌ها اضافه شده‌اند. عملیات مالی فعلی مستقیماً از Compose UI به `FinancialLedgerRepository` و پیاده‌سازی SQLDelight می‌روند؛ UseCase مالی جدیدی وجود ندارد.
 - صفحه دفتر مالی از منوی برنامه قابل دسترسی است و ثبت دریافت وجه، تخصیص به قسط/Charge، تخفیف، Charge و Refund از مانده آزاد یا تخصیص‌های قابل برگشت را ارائه می‌کند.
 - تاریخچه Refund و Charge نمایش داده می‌شود؛ تخصیص UI فقط مقصدهای دارای مانده مثبت را پیشنهاد می‌کند و مبلغ را به مانده پرداخت/مقصد محدود می‌کند.
 - تست‌های Repository بازپرداخت، Charge، تاریخچه و سقف مانده در کد موجود هستند؛ CI شماره ۳۳۴ آن مجموعه را همراه Suiteهای Shared و Android Unit تأیید کرده است.
