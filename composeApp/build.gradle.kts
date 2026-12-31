@@ -91,7 +91,9 @@ android {
     val composeAppProjectPath = project.path
     gradle.taskGraph.whenReady {
         val requestsAndroidArtifact = allTasks.any { task ->
+            val isAndroidUnitTestTask = task.name.contains("UnitTest", ignoreCase = true)
             task.project.path == composeAppProjectPath &&
+                !isAndroidUnitTestTask &&
                 (task.name.startsWith("assemble", ignoreCase = true) ||
                     task.name.startsWith("bundle", ignoreCase = true) ||
                     task.name.startsWith("package", ignoreCase = true))
