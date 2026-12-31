@@ -120,7 +120,9 @@ interface FinancialLedgerRepository {
     fun getChargeBalances(planId: String): List<FinancialChargeBalance>
     fun recordPayment(payment: NewPayment)
     fun allocatePayment(allocation: NewPaymentAllocation)
-    fun getRefundableAllocations(paymentId: String): List<RefundableAllocation>\n    fun recordRefund(refund: NewUnallocatedRefund, reversals: List<NewRefundReversal>)\n    fun recordUnallocatedRefund(refund: NewUnallocatedRefund)
+    fun getRefundableAllocations(paymentId: String): List<RefundableAllocation>
+    fun recordRefund(refund: NewUnallocatedRefund, reversals: List<NewRefundReversal>)
+    fun recordUnallocatedRefund(refund: NewUnallocatedRefund)
     fun addCharge(charge: NewInstallmentCharge)
     fun voidPayment(paymentId: String, reason: String)
     fun voidCharge(chargeId: String, modifiedAt: Long)
