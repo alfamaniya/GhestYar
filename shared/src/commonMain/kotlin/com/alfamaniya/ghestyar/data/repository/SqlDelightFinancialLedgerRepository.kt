@@ -122,6 +122,10 @@ class SqlDelightFinancialLedgerRepository(
     override fun voidCharge(chargeId: String, modifiedAt: Long) {
         require(chargeId.isNotBlank())
         database.transaction {
+            val status = database.financialLedgerQueries
+                .selectInstallmentChargeStatusForUpdate(chargeId)
+                .executeAsOneOrNull()
+            require(status == "ACTIVE") { "هزینه یا تخفیف فعال پیدا نشد." }
             database.financialLedgerQueries.updateInstallmentChargeStatus(
                 "VOIDED",
                 modifiedAt,
