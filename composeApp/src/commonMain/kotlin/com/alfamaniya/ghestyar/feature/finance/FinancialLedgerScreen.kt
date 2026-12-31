@@ -34,7 +34,9 @@ import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
+import com.alfamaniya.ghestyar.domain.repository.NewRefundReversal
 import com.alfamaniya.ghestyar.domain.repository.NewUnallocatedRefund
+import com.alfamaniya.ghestyar.domain.repository.RefundableAllocation
 import kotlin.random.Random
 
 @Composable
@@ -53,6 +55,7 @@ fun FinancialLedgerScreen(
     var allocationPaymentId by remember { mutableStateOf<String?>(null) }
     var chargeAllocationPaymentId by remember { mutableStateOf<String?>(null) }
     var refundPayment by remember { mutableStateOf<FinancialPaymentSummary?>(null) }
+    var refundAllocations by remember { mutableStateOf<List<RefundableAllocation>>(emptyList()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -90,17 +93,21 @@ fun FinancialLedgerScreen(
                             else MaterialTheme.colorScheme.error
                         )
                         if (payment.status == "CONFIRMED" && payment.unallocatedAmountMinor > 0L) {
-                            TextButton(onClick = { allocationPaymentId = payment.id }) {
-                                Text("تخصیص به قسط")
-                            }
+                            TextButton(onClick = { allocationPaymentId = payment.id }) { Text("تخصیص به قسط") }
                             if (charges.any { it.status == "ACTIVE" && it.effect == "ADD" && it.balanceMinor > 0L }) {
-                                TextButton(onClick = { chargeAllocationPaymentId = payment.id }) {
-                                    Text("تخصیص به هزینه")
+                                TextButton(onClick = { chargeAllocationPaymentId = payment.id }) { Text("تخصیص به هزینه") }
+                            }
+                        }
+                        if (payment.status == "CONFIRMED") {
+                            TextButton(onClick = {
+                                try {
+                                    refundAllocations = repository.getRefundableAllocations(payment.id)
+                                    refundPayment = payment
+                                    errorMessage = null
+                                } catch (error: Exception) {
+                                    errorMessage = error.message ?: "دریافت تخصیص‌های قابل بازپرداخت انجام نشد."
                                 }
-                            }
-                            TextButton(onClick = { refundPayment = payment }) {
-                                Text("ثبت بازپرداخت از مانده تخصیص‌نیافته")
-                            }
+                            }) { Text("ثبت بازپرداخت") }
                         }
                     }
                 }
@@ -164,26 +171,40 @@ fun FinancialLedgerScreen(
     }
 
     refundPayment?.let { payment ->
-        UnallocatedRefundDialog(
+        AllocatedRefundDialog(
             payment = payment,
+            allocations = refundAllocations,
             onDismiss = { refundPayment = null },
-            onSave = { amount, date, reason ->
+            onSave = { freeAmount, date, reason, reversals ->
                 try {
                     val now = currentEpochMillis()
-                    repository.recordUnallocatedRefund(
+                    val reversedTotal = reversals.values.fold(0L) { total, amount -> total + amount }
+                    val totalRefund = freeAmount + reversedTotal
+                    val refundId = "refund-$now-${Random.nextInt(1000, 9999)}"
+                    repository.recordRefund(
                         NewUnallocatedRefund(
-                            id = "refund-$now-${Random.nextInt(1000, 9999)}",
+                            id = refundId,
                             paymentId = payment.id,
-                            amountMinor = amount,
+                            amountMinor = totalRefund,
                             currencyCode = payment.currencyCode,
                             refundDate = date.trim().takeIf { it.isNotEmpty() },
                             recordedAt = now,
                             referenceNumber = null,
                             reason = reason.trim().takeIf { it.isNotEmpty() },
                             createdAt = now
-                        )
+                        ),
+                        reversals.map { (allocationId, amount) ->
+                            NewRefundReversal(
+                                id = "reversal-$now-${Random.nextInt(1000, 9999)}",
+                                allocationId = allocationId,
+                                amountMinor = amount,
+                                createdAt = now,
+                                createdByDeviceId = "device-local"
+                            )
+                        }
                     )
                     refundPayment = null
+                    refundAllocations = emptyList()
                     errorMessage = null
                     refreshKey++
                     onLocalDataChanged()
@@ -206,7 +227,7 @@ fun FinancialLedgerScreen(
                         val now = currentEpochMillis()
                         repository.allocatePayment(
                             NewPaymentAllocation(
-                                id = "allocation-" + now + "-" + Random.nextInt(1000, 9999),
+                                id = "allocation-$now-${Random.nextInt(1000, 9999)}",
                                 paymentId = paymentId,
                                 planId = charge.planId,
                                 installmentId = null,
@@ -281,35 +302,6 @@ private fun NewPaymentDialog(onDismiss: () -> Unit, onSave: (Long, String) -> Un
         },
         confirmButton = {
             TextButton(enabled = (amount.toLongOrNull() ?: 0L) > 0L, onClick = { onSave(amount.toLong(), date.trim()) }) { Text("ثبت") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
-    )
-}
-
-@Composable
-private fun UnallocatedRefundDialog(
-    payment: FinancialPaymentSummary,
-    onDismiss: () -> Unit,
-    onSave: (Long, String, String) -> Unit
-) {
-    var amount by remember { mutableStateOf(payment.unallocatedAmountMinor.toString()) }
-    var date by remember { mutableStateOf("") }
-    var reason by remember { mutableStateOf("") }
-    val entered = amount.toLongOrNull() ?: 0L
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("ثبت بازپرداخت") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("حداکثر مبلغ قابل بازپرداخت: ${formatGroupedNumber(payment.unallocatedAmountMinor)} ریال")
-                OutlinedTextField(value = amount, onValueChange = { amount = it.filter(Char::isDigit) }, label = { Text("مبلغ بازپرداخت به ریال") }, singleLine = true)
-                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("تاریخ شمسی (اختیاری)") }, singleLine = true)
-                OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("دلیل (اختیاری)") }, singleLine = true)
-                Text("این عملیات فقط از مانده تخصیص‌نیافته بازپرداخت می‌کند. برگشت وجه تخصیص‌یافته در مرحله بعد اضافه می‌شود.", style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = entered > 0L && entered <= payment.unallocatedAmountMinor, onClick = { onSave(entered, date, reason) }) { Text("ثبت بازپرداخت") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
