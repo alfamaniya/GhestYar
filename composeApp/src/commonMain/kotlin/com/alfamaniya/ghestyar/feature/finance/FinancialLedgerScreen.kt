@@ -32,8 +32,10 @@ import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
 import kotlin.random.Random
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
+@OptIn(ExperimentalTime::class)
 @Composable
 fun FinancialLedgerScreen(
     repository: FinancialLedgerRepository,
@@ -134,15 +136,16 @@ fun FinancialLedgerScreen(
                 onDismiss = { allocationPaymentId = null },
                 onSave = { installment, amount ->
                     try {
+                        val now = Clock.System.now().toEpochMilliseconds()
                         repository.allocatePayment(
                             NewPaymentAllocation(
-                                id = "allocation-${Clock.System.now().toEpochMilliseconds()}-${Random.nextInt(1000, 9999)}",
+                                id = "allocation-$now-${Random.nextInt(1000, 9999)}",
                                 paymentId = paymentId,
                                 planId = installment.planId,
                                 installmentId = installment.id,
                                 chargeId = null,
                                 amountMinor = amount,
-                                createdAt = Clock.System.now().toEpochMilliseconds()
+                                createdAt = now
                             )
                         )
                         allocationPaymentId = null
