@@ -209,6 +209,7 @@ private fun AllocationDialog(
     var selectedInstallment by remember { mutableStateOf<InstallmentItem?>(null) }
     var amount by remember { mutableStateOf(availableAmount.toString()) }
     val balancesByInstallment = balances.associateBy { it.installmentId }
+    // UI filtering is advisory; the SQLDelight transaction and database trigger remain authoritative.
     val activeInstallments = installments.filter { item ->
         plans.any { it.id == item.planId } &&
             (balancesByInstallment[item.id]?.balanceMinor ?: 0L) > 0L
