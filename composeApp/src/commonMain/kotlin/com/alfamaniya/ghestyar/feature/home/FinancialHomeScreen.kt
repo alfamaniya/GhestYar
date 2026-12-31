@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,35 +59,38 @@ fun FinancialHomeScreen(
         "${date.year.toString().padStart(4, '0')}/${date.month.toString().padStart(2, '0')}/${date.day.toString().padStart(2, '0')}"
     }
     val planById = remember(plans) { plans.associateBy { it.id } }
-    val rows = remember(plans, installments) {
-        plans.flatMap { plan ->
-            val balances = financialLedgerRepository.getInstallmentBalances(plan.id)
-                .associateBy { it.installmentId }
-            installments.asSequence()
-                .filter { it.planId == plan.id }
-                .map { item ->
-                    HomeBalanceRow(
-                        installment = item,
-                        balanceMinor = (balances[item.id]?.balanceMinor ?: item.amountMinor).coerceAtLeast(0L),
-                        currencyCode = plan.currencyCode
-                    )
-                }.toList()
-        }.filter { it.balanceMinor > 0L }
-    }
+    // Read balances on every recomposition so successful finance operations are reflected immediately.
+    val rows = plans.flatMap { plan ->
+        val balances = financialLedgerRepository.getInstallmentBalances(plan.id)
+            .associateBy { it.installmentId }
+        installments.asSequence()
+            .filter { it.planId == plan.id }
+            .map { item ->
+                HomeBalanceRow(
+                    installment = item,
+                    balanceMinor = (balances[item.id]?.balanceMinor ?: item.amountMinor).coerceAtLeast(0L),
+                    currencyCode = plan.currencyCode
+                )
+            }.toList()
+    }.filter { it.balanceMinor > 0L }
+    val openCharges = plans.flatMap { plan ->
+        financialLedgerRepository.getChargeBalances(plan.id)
+            .filter { it.balanceMinor > 0L }
+            .map { CurrencyBalance(plan.currencyCode, it.balanceMinor) }
+    }.groupBy { it.currencyCode }.map { (currency, entries) ->
+        CurrencyBalance(currency, entries.sumOf { it.amountMinor })
+    }.sortedBy { it.currencyCode }
+
     val overdue = rows.filter { normalizeJalaliDate(it.installment.dueDate) < today }
         .sortedBy { normalizeJalaliDate(it.installment.dueDate) }
     val upcoming = rows.filter { normalizeJalaliDate(it.installment.dueDate) >= today }
         .sortedBy { normalizeJalaliDate(it.installment.dueDate) }
-    val outstandingByCurrency = remember(rows) {
-        rows.groupBy { it.currencyCode }.map { (currency, entries) ->
-            CurrencyBalance(currency, entries.sumOf { it.balanceMinor })
-        }.sortedBy { it.currencyCode }
-    }
-    val overdueByCurrency = remember(overdue) {
-        overdue.groupBy { it.currencyCode }.map { (currency, entries) ->
-            CurrencyBalance(currency, entries.sumOf { it.balanceMinor })
-        }.sortedBy { it.currencyCode }
-    }
+    val outstandingByCurrency = rows.groupBy { it.currencyCode }.map { (currency, entries) ->
+        CurrencyBalance(currency, entries.sumOf { it.balanceMinor })
+    }.sortedBy { it.currencyCode }
+    val overdueByCurrency = overdue.groupBy { it.currencyCode }.map { (currency, entries) ->
+        CurrencyBalance(currency, entries.sumOf { it.balanceMinor })
+    }.sortedBy { it.currencyCode }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -117,11 +119,31 @@ fun FinancialHomeScreen(
                         }
                     }
                     Text(
-                        "بر اساس پرداخت‌ها، تخصیص‌ها و تخفیف‌های ثبت‌شده در دفتر مالی",
+                        "پس از کسر پرداخت‌ها و تخفیف‌های ثبت‌شده؛ بدون احتساب هزینه‌های افزایشی",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+                }
+            }
+        }
+        if (openCharges.isNotEmpty()) {
+            item {
+                LiquidGlassCard(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("مانده هزینه‌های افزایشی", fontWeight = FontWeight.Bold)
+                        openCharges.forEach { total ->
+                            Text(
+                                "${formatGroupedNumber(total.amountMinor)} ${currencyLabel(total.currencyCode)}",
+                                color = MaterialTheme.colorScheme.tertiary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }
