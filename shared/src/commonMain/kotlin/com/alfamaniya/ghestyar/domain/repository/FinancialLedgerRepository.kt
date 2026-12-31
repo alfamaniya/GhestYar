@@ -73,6 +73,19 @@ data class FinancialChargeSummary(
     val balanceMinor: Long
 )
 
+data class RefundableAllocation(
+    val allocationId: String,
+    val remainingAmountMinor: Long
+)
+
+data class NewRefundReversal(
+    val id: String,
+    val allocationId: String,
+    val amountMinor: Long,
+    val createdAt: Long,
+    val createdByDeviceId: String
+)
+
 data class NewUnallocatedRefund(
     val id: String,
     val paymentId: String,
@@ -107,7 +120,7 @@ interface FinancialLedgerRepository {
     fun getChargeBalances(planId: String): List<FinancialChargeBalance>
     fun recordPayment(payment: NewPayment)
     fun allocatePayment(allocation: NewPaymentAllocation)
-    fun recordUnallocatedRefund(refund: NewUnallocatedRefund)
+    fun getRefundableAllocations(paymentId: String): List<RefundableAllocation>\n    fun recordRefund(refund: NewUnallocatedRefund, reversals: List<NewRefundReversal>)\n    fun recordUnallocatedRefund(refund: NewUnallocatedRefund)
     fun addCharge(charge: NewInstallmentCharge)
     fun voidPayment(paymentId: String, reason: String)
     fun voidCharge(chargeId: String, modifiedAt: Long)
