@@ -5,12 +5,13 @@ CREATE TABLE BackupRestoreState (
     inProgress INTEGER NOT NULL CHECK (inProgress = 1)
 );
 
--- A restored allocation may have later reversals. Its gross amount can exceed
--- today's outstanding balance even though its net amount is valid. Skip only
--- destination-balance checks while restoring; retain payment/currency/target checks.
+-- Historical allocations can reference voided records or have later reversals.
+-- Skip application-level allocation validation only during complete restore;
+-- foreign keys and CHECK constraints remain enforced by SQLite.
 DROP TRIGGER IF EXISTS PaymentAllocation_validate_insert;
 CREATE TRIGGER PaymentAllocation_validate_insert
 BEFORE INSERT ON PaymentAllocation
+WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
 BEGIN
     SELECT CASE
         WHEN NOT EXISTS (
@@ -38,8 +39,7 @@ BEGIN
     END;
 
     SELECT CASE
-        WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
-         AND COALESCE((
+        WHEN COALESCE((
             SELECT SUM(a.netAllocationMinor)
             FROM EffectivePaymentAllocation a
             WHERE a.paymentId = NEW.paymentId
@@ -57,8 +57,7 @@ BEGIN
     END;
 
     SELECT CASE
-        WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
-         AND NEW.installmentId IS NOT NULL
+        WHEN NEW.installmentId IS NOT NULL
          AND NEW.allocatedAmountMinor > COALESCE((
             SELECT balanceMinor
             FROM InstallmentFinancialBalance
@@ -68,8 +67,7 @@ BEGIN
     END;
 
     SELECT CASE
-        WHEN NOT EXISTS (SELECT 1 FROM BackupRestoreState WHERE id = 1)
-         AND NEW.chargeId IS NOT NULL
+        WHEN NEW.chargeId IS NOT NULL
          AND NEW.allocatedAmountMinor > COALESCE((
             SELECT balanceMinor
             FROM ChargeFinancialBalance
