@@ -14,6 +14,7 @@ import com.alfamaniya.ghestyar.core.theme.GhestYarTheme
 import com.alfamaniya.ghestyar.core.ui.GhestYarBottomBar
 import com.alfamaniya.ghestyar.core.ui.GhestYarNavigationDrawerContent
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
+import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.onboarding.WelcomeScreen
 import com.alfamaniya.ghestyar.feature.onboarding.data.WelcomePreferences
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainScreen(
     repository: InstallmentRepository,
+    financialLedgerRepository: FinancialLedgerRepository,
     themePreferences: ThemePreferences,
     welcomePreferences: WelcomePreferences,
     reminderPreferences: ReminderPreferences,
@@ -87,7 +89,7 @@ fun MainScreen(
                         onArchivedInstallmentsClick = { navigationState.navigateTo(AppScreen.ARCHIVED_INSTALLMENTS); coroutineScope.launch { drawerState.close() } },
                         onAppearanceClick = { navigationState.navigateTo(AppScreen.COLOR_SETTINGS); coroutineScope.launch { drawerState.close() } },
                         onAboutClick = { navigationState.navigateTo(AppScreen.ABOUT); coroutineScope.launch { drawerState.close() } },
-                        onReportsClick = { coroutineScope.launch { drawerState.close() } },
+                        onReportsClick = { navigationState.navigateTo(AppScreen.FINANCE); coroutineScope.launch { drawerState.close() } },
                         onContactClick = { navigationState.navigateTo(AppScreen.CONTACT); coroutineScope.launch { drawerState.close() } },
                         onHelpClick = { navigationState.openHelp(); coroutineScope.launch { drawerState.close() } }
                     )
@@ -156,6 +158,7 @@ fun MainScreen(
                         AppScreenContent(
                             screen = screen,
                             navigationState = navigationState,
+                            financialLedgerRepository = financialLedgerRepository,
                             installmentState = installmentState,
                             currentColorHex = primaryColorHex,
                             onApplyColor = { selectedHex ->
