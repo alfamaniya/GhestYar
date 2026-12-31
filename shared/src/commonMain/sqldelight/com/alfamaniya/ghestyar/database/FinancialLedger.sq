@@ -440,3 +440,23 @@ SELECT
     r.reason
 FROM PaymentRefund r
 ORDER BY r.recordedAt DESC, r.id;
+
+
+-- Charge history for the finance screen, including voided records.
+selectFinancialCharges:
+SELECT
+    c.id,
+    c.planId,
+    c.installmentId,
+    c.type,
+    c.effect,
+    c.title,
+    c.amountMinor,
+    c.effectiveDate,
+    c.status,
+    c.description,
+    c.modifiedAt,
+    b.balanceMinor
+FROM InstallmentCharge c
+JOIN ChargeFinancialBalance b ON b.chargeId = c.id
+ORDER BY c.createdAt DESC, c.id;
