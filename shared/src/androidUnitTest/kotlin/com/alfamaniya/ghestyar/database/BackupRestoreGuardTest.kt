@@ -103,8 +103,7 @@ class BackupRestoreGuardTest {
             assertEquals(
                 400L,
                 database.financialLedgerQueries
-                    .selectInstallmentFinancialBalance("installment")
-                    .executeAsOne().balanceMinor
+                    .selectInstallmentFinancialBalance("installment").executeAsOne()
             )
 
             assertFailsWith<Exception> {
