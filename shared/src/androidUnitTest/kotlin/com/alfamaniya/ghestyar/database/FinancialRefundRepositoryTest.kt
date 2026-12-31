@@ -27,6 +27,7 @@ class FinancialRefundRepositoryTest {
                 )
             )
 
+            // Refunds without allocation reversals are valid only against unallocated money.
             repository.recordUnallocatedRefund(
                 NewUnallocatedRefund(
                     id = "refund",
