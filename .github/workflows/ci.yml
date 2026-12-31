@@ -35,6 +35,7 @@ jobs:
     if: >-
       ${{ github.event_name != 'push' ||
           contains(github.event.head_commit.message, '[run ci]') }}
+    # Android SQLCipher instrumentation is retained for physical-device runs, not this CI job.
     name: Shared tests and signed Android debug builds (no emulator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
