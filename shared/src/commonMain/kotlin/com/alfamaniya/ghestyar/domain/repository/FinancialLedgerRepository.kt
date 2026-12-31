@@ -1,9 +1,5 @@
 package com.alfamaniya.ghestyar.domain.repository
 
-/**
- * Input for a confirmed payment received by the user.
- * Amounts are stored as integer minor units in the plan currency (IRR is rial).
- */
 data class NewPayment(
     val id: String,
     val amountMinor: Long,
@@ -63,6 +59,20 @@ data class FinancialRefundSummary(
     val reason: String?
 )
 
+data class FinancialChargeSummary(
+    val id: String,
+    val planId: String,
+    val installmentId: String?,
+    val type: String,
+    val effect: String,
+    val title: String,
+    val amountMinor: Long,
+    val effectiveDate: String,
+    val status: String,
+    val description: String?,
+    val balanceMinor: Long
+)
+
 data class NewUnallocatedRefund(
     val id: String,
     val paymentId: String,
@@ -89,14 +99,10 @@ data class FinancialChargeBalance(
     val balanceMinor: Long
 )
 
-/**
- * Financial operations exposed to the product layer.
- * Implementations must keep each mutation atomic and leave balance invariants
- * to the database triggers as the final source of truth.
- */
 interface FinancialLedgerRepository {
     fun getPayments(): List<FinancialPaymentSummary>
     fun getRefunds(): List<FinancialRefundSummary>
+    fun getCharges(): List<FinancialChargeSummary>
     fun getInstallmentBalances(planId: String): List<FinancialInstallmentBalance>
     fun getChargeBalances(planId: String): List<FinancialChargeBalance>
     fun recordPayment(payment: NewPayment)
