@@ -48,8 +48,10 @@ fun FinancialLedgerScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     val payments = remember(refreshKey) { repository.getPayments() }
     val refunds = remember(refreshKey) { repository.getRefunds() }
+    val charges = remember(refreshKey) { repository.getCharges() }
     var showPaymentDialog by remember { mutableStateOf(false) }
     var allocationPaymentId by remember { mutableStateOf<String?>(null) }
+    var chargeAllocationPaymentId by remember { mutableStateOf<String?>(null) }
     var refundPayment by remember { mutableStateOf<FinancialPaymentSummary?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -90,6 +92,11 @@ fun FinancialLedgerScreen(
                         if (payment.status == "CONFIRMED" && payment.unallocatedAmountMinor > 0L) {
                             TextButton(onClick = { allocationPaymentId = payment.id }) {
                                 Text("تخصیص به قسط")
+                            }
+                            if (charges.any { it.status == "ACTIVE" && it.effect == "ADD" && it.balanceMinor > 0L }) {
+                                TextButton(onClick = { chargeAllocationPaymentId = payment.id }) {
+                                    Text("تخصیص به هزینه")
+                                }
                             }
                             TextButton(onClick = { refundPayment = payment }) {
                                 Text("ثبت بازپرداخت از مانده تخصیص‌نیافته")
@@ -185,6 +192,39 @@ fun FinancialLedgerScreen(
                 }
             }
         )
+    }
+
+    chargeAllocationPaymentId?.let { paymentId ->
+        val payment = payments.firstOrNull { it.id == paymentId }
+        if (payment != null) {
+            ChargeAllocationDialog(
+                charges = charges,
+                availableAmount = payment.unallocatedAmountMinor,
+                onDismiss = { chargeAllocationPaymentId = null },
+                onSave = { charge, amount ->
+                    try {
+                        val now = currentEpochMillis()
+                        repository.allocatePayment(
+                            NewPaymentAllocation(
+                                id = "allocation-" + now + "-" + Random.nextInt(1000, 9999),
+                                paymentId = paymentId,
+                                planId = charge.planId,
+                                installmentId = null,
+                                chargeId = charge.id,
+                                amountMinor = amount,
+                                createdAt = now
+                            )
+                        )
+                        chargeAllocationPaymentId = null
+                        errorMessage = null
+                        refreshKey++
+                        onLocalDataChanged()
+                    } catch (error: Exception) {
+                        errorMessage = error.message ?: "تخصیص پرداخت به هزینه انجام نشد."
+                    }
+                }
+            )
+        }
     }
 
     allocationPaymentId?.let { paymentId ->
