@@ -1,0 +1,132 @@
+package com.alfamaniya.ghestyar.data.repository
+
+import com.alfamaniya.ghestyar.database.GhestYarDatabase
+import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
+import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
+import com.alfamaniya.ghestyar.domain.repository.NewPayment
+import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
+
+/**
+ * SQLDelight implementation of the financial write contract.
+ *
+ * Database triggers remain authoritative for cross-record and balance invariants.
+ * Every operation is wrapped in a transaction so a failed write cannot leave a
+ * partially recorded financial operation.
+ */
+class SqlDelightFinancialLedgerRepository(
+    private val database: GhestYarDatabase
+) : FinancialLedgerRepository {
+
+    override fun recordPayment(payment: NewPayment) {
+        require(payment.id.isNotBlank())
+        require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
+        require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+
+        database.transaction {
+            database.financialLedgerQueries.insertPayment(
+                payment.id,
+                payment.amountMinor,
+                payment.currencyCode,
+                payment.paymentDate,
+                payment.recordedAt,
+                payment.methodCode,
+                payment.methodLabel,
+                payment.transactionReference,
+                "CONFIRMED",
+                "MANUAL",
+                null,
+                null,
+                null,
+                payment.createdAt
+            )
+        }
+    }
+
+    override fun allocatePayment(allocation: NewPaymentAllocation) {
+        require(allocation.id.isNotBlank())
+        require(allocation.amountMinor > 0L) { "مبلغ تخصیص باید بیشتر از صفر باشد." }
+        require((allocation.installmentId != null) xor (allocation.chargeId != null)) {
+            "تخصیص باید دقیقاً به یک قسط یا یک هزینه متصل باشد."
+        }
+
+        database.transaction {
+            val status = database.financialLedgerQueries
+                .selectPaymentStatusForUpdate(allocation.paymentId)
+                .executeAsOneOrNull()
+            require(status == "CONFIRMED") {
+                "فقط پرداخت تأییدشده قابل تخصیص است."
+            }
+
+            val unallocated = database.financialLedgerQueries
+                .selectPaymentUnallocatedBalanceForUpdate(allocation.paymentId)
+                .executeAsOneOrNull()
+                ?: error("پرداخت موردنظر پیدا نشد.")
+
+            require(allocation.amountMinor <= unallocated) {
+                "مبلغ تخصیص از اعتبار تخصیص‌نیافته پرداخت بیشتر است."
+            }
+
+            database.financialLedgerQueries.insertPaymentAllocation(
+                allocation.id,
+                allocation.paymentId,
+                allocation.planId,
+                allocation.installmentId,
+                allocation.chargeId,
+                allocation.amountMinor,
+                allocation.createdAt
+            )
+        }
+    }
+
+    override fun addCharge(charge: NewInstallmentCharge) {
+        require(charge.id.isNotBlank())
+        require(charge.amountMinor > 0L) { "مبلغ هزینه یا تخفیف باید بیشتر از صفر باشد." }
+        require(charge.type in setOf("LATE_FEE", "FEE", "DISCOUNT", "WAIVER", "OTHER"))
+        require(charge.effect == "ADD" || charge.effect == "REDUCE")
+        require(charge.effect != "REDUCE" || charge.installmentId != null) {
+            "تخفیف یا کاهش مبلغ باید به یک قسط مشخص متصل باشد."
+        }
+        require(charge.title.isNotBlank())
+        require(charge.effectiveDate.isNotBlank())
+
+        database.transaction {
+            database.financialLedgerQueries.insertInstallmentCharge(
+                charge.id,
+                charge.planId,
+                charge.installmentId,
+                charge.type,
+                charge.effect,
+                charge.title,
+                charge.amountMinor,
+                charge.effectiveDate,
+                "ACTIVE",
+                charge.description,
+                charge.createdAt,
+                charge.modifiedAt
+            )
+        }
+    }
+
+    override fun voidPayment(paymentId: String, reason: String) {
+        require(paymentId.isNotBlank())
+        require(reason.isNotBlank()) { "برای باطل‌کردن پرداخت، دلیل لازم است." }
+        database.transaction {
+            val status = database.financialLedgerQueries
+                .selectPaymentStatusForUpdate(paymentId)
+                .executeAsOneOrNull()
+            require(status == "CONFIRMED") { "پرداخت تأییدشده پیدا نشد یا قبلاً باطل شده است." }
+            database.financialLedgerQueries.updatePaymentStatus("VOIDED", reason, paymentId)
+        }
+    }
+
+    override fun voidCharge(chargeId: String, modifiedAt: Long) {
+        require(chargeId.isNotBlank())
+        database.transaction {
+            database.financialLedgerQueries.updateInstallmentChargeStatus(
+                "VOIDED",
+                modifiedAt,
+                chargeId
+            )
+        }
+    }
+}
