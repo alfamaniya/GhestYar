@@ -75,6 +75,7 @@ fun AppScreenContent(
             onOpenPlans = { navigationState.navigateTo(AppScreen.PLANS) },
             modifier = modifier
         )
+        // Settlement in the all-installments list is read from financial balances, never toggled on the legacy row.
         AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
             plans = activePlans,
             installments = activeInstallments,
