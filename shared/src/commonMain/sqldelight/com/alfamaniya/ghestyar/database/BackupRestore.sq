@@ -1,0 +1,11 @@
+-- Internal transaction-scoped marker. It exists only while a complete v5 backup is being restored.
+CREATE TABLE BackupRestoreState (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    inProgress INTEGER NOT NULL CHECK (inProgress = 1)
+);
+
+beginBackupRestore:
+INSERT INTO BackupRestoreState(id, inProgress) VALUES (1, 1);
+
+endBackupRestore:
+DELETE FROM BackupRestoreState WHERE id = 1;
