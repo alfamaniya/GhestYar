@@ -78,7 +78,7 @@ fun AppScreenContent(
         AppScreen.ALL_INSTALLMENTS -> AllInstallmentsScreen(
             plans = activePlans,
             installments = activeInstallments,
-            onTogglePayment = { item -> installmentState.updateInstallment(item.copy(isPaid = !item.isPaid)); onLocalDataChanged() },
+            financialLedgerRepository = financialLedgerRepository,
             onEdit = { id ->
                 val selected = allInstallments.firstOrNull { it.id == id }
                 if (selected != null) {
