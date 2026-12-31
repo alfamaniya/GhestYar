@@ -713,6 +713,30 @@ class FinancialLedgerDatabaseTest {
         }
     }
 
+
+    @Test
+    fun financialRepositoryReadModelsReflectPersistedBalances() {
+        withDatabase { database ->
+            seedPlan(database, "plan")
+            seedInstallment(database, "installment", "plan", 1_000L)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+            repository.recordPayment(
+                NewPayment("payment", 700L, "IRR", "1405/01/10", 1_000L, null, null, null, 1_000L)
+            )
+            repository.allocatePayment(
+                NewPaymentAllocation("allocation", "payment", "plan", "installment", null, 200L, 1_001L)
+            )
+
+            val payment = repository.getPayments().single()
+            assertEquals("payment", payment.id)
+            assertEquals(500L, payment.unallocatedAmountMinor)
+            val balance = repository.getInstallmentBalances("plan").single()
+            assertEquals("installment", balance.installmentId)
+            assertEquals(800L, balance.balanceMinor)
+            assertEquals(0, repository.getChargeBalances("plan").size)
+        }
+    }
+
     private fun withDatabase(block: (GhestYarDatabase) -> Unit) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
