@@ -1,5 +1,6 @@
 // Allocated and unallocated refund scenarios are verified together in this suite.
 // The mixed refund test confirms that allocation reversals and the refund row commit atomically.
+// Reversal count assertions are scoped to the originating payment.
 package com.alfamaniya.ghestyar.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
