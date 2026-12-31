@@ -2,6 +2,7 @@ package com.alfamaniya.ghestyar.platform.database
 
 import android.app.Service
 import android.content.Context
+import android.os.Binder
 import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
@@ -22,7 +23,14 @@ import java.util.concurrent.TimeUnit
 class MigrationProcessDeathService : Service() {
     private val messenger = Messenger(IncomingHandler())
 
-    override fun onBind(intent: Intent?): IBinder = messenger.binder
+    override fun onBind(intent: Intent?): IBinder? {
+        val callerPackages = packageManager.getPackagesForUid(Binder.getCallingUid()).orEmpty()
+        val allowedCaller = callerPackages.any { packageName ->
+            packageName == TARGET_APPLICATION_PACKAGE ||
+                packageName == TEST_APPLICATION_PACKAGE
+        }
+        return if (allowedCaller) messenger.binder else null
+    }
 
     private inner class IncomingHandler : Handler(Looper.getMainLooper()) {
         override fun handleMessage(message: Message) {
@@ -44,6 +52,8 @@ class MigrationProcessDeathService : Service() {
     }
 
     private fun startMigration(key: ByteArray, targetPackage: String) {
+        if (targetPackage != TARGET_APPLICATION_PACKAGE) return
+
         Thread {
             try {
                 PlaintextDatabaseMigrator.prepareEncryptedCopyForTest(
@@ -75,5 +85,7 @@ class MigrationProcessDeathService : Service() {
         const val PREFERENCES_NAME = "migration_process_test"
         const val KEY_CHECKPOINT_REACHED = "checkpoint_reached"
         private const val PROCESS_KILL_DELAY_MS = 100L
+        private const val TARGET_APPLICATION_PACKAGE = "com.alfamaniya.ghestyar"
+        private const val TEST_APPLICATION_PACKAGE = "com.alfamaniya.ghestyar.test"
     }
 }
