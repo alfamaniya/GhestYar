@@ -2,7 +2,9 @@ package com.alfamaniya.ghestyar.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialLedgerRepository
+import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
+import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
 import com.alfamaniya.ghestyar.domain.repository.NewUnallocatedRefund
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,6 +77,34 @@ class FinancialRefundRepositoryTest {
         }
     }
 
+    @Test
+    fun chargeHistoryAndAllocationUsePersistedOutstandingBalance() {
+        withDatabase { database ->
+            database.planQueries.insertPlan(
+                "plan", "Test plan", null, null, "1405/01/01", null, "IRR", 1L, null, 0L
+            )
+            val repository = SqlDelightFinancialLedgerRepository(database)
+            repository.addCharge(
+                NewInstallmentCharge(
+                    id = "charge", planId = "plan", installmentId = null,
+                    type = "FEE", effect = "ADD", title = "هزینه خدمات",
+                    amountMinor = 800L, effectiveDate = "1405/01/10",
+                    description = null, createdAt = 1_000L, modifiedAt = 1_000L
+                )
+            )
+            repository.recordPayment(
+                NewPayment("payment", 500L, "IRR", null, 1_001L, null, null, null, 1_001L)
+            )
+            val charge = repository.getCharges().single()
+            assertEquals("charge", charge.id)
+            assertEquals(800L, charge.balanceMinor)
+            repository.allocatePayment(
+                NewPaymentAllocation("allocation", "payment", "plan", null, "charge", 500L, 1_002L)
+            )
+            assertEquals(300L, repository.getCharges().single().balanceMinor)
+            assertEquals(0L, repository.getPayments().single().unallocatedAmountMinor)
+        }
+    }
     private fun withDatabase(block: (GhestYarDatabase) -> Unit) {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         try {
