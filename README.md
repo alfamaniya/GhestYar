@@ -76,7 +76,7 @@ GhestYar/
 
 - **[نمایه وضعیت مستندات](docs/documentation-status.md):** وضعیت صحت‌سنجی و کارهای باقیمانده در هر سند.
 - **[مشخصات بازطراحی تقویم اقساط](docs/design/calendar-redesign-spec.md):** هنوز پیاده‌سازی نشده است. تعامل تیک مستقیم isPaid از طرح قبلی حذف شده و اقدام ثبت پرداخت باید از مسیر Payment و Allocation طراحی شود.
-- **[طراحی بازنگری‌شده ساختار دیتابیس](docs/design/database-schema-design.md):** مرجع معماری هسته مالی (بازنگری ۵). هفت جدول هسته، Viewهای مانده، Migration نسخه ۵→۷، کنترل مانده مقصد، جلوگیری از مانده منفی پس از تخفیف، وضعیت terminal برای VOIDED و Repository اتمیک Refund/Reversal مستند شده‌اند. UseCase/UI کامل، Backup/Sync مالی و آزمون هم‌زمانی باقی‌اند؛ آزمون Instrumented مهاجرت SQLCipher نسخه ۶ به ۷ به CI متصل شده و نتیجه آن باید در اجرای CI تأیید شود.
+- **[طراحی بازنگری‌شده ساختار دیتابیس](docs/design/database-schema-design.md):** مرجع معماری هسته مالی (بازنگری ۵). هفت جدول هسته، Viewهای مانده، Migration نسخه ۵→۷، کنترل مانده مقصد، جلوگیری از مانده منفی پس از تخفیف، وضعیت terminal برای VOIDED و Repository اتمیک Refund/Reversal مستند شده‌اند. UseCase/UI کامل، Backup/Sync مالی و آزمون هم‌زمانی باقی‌اند؛ آزمون Instrumented مهاجرت SQLCipher نسخه ۶ به ۷ برای اجرای روی دستگاه Android نگهداری می‌شود و جزو CI عادی نیست.
 - **[سناریوهای مالی و آزمون مرجع دیتابیس](docs/testing/database-financial-scenarios.md):** Fixture مرجع ۱۶ قسطی شامل ۱۵ پرداخت، ۱۸ تخصیص، ۴ برگشت، ۴ معکوس‌سازی و ۵ Charge است؛ سند ۲۰ سناریوی مثبت و ۱۸ ورودی نامعتبر را تعریف می‌کند. ۲۴ آزمون SQLite، ساخت APKهای Staging Debug و Production Debug و بررسی شناسه/گواهی هر دو در CI شماره ۲۱۸ موفق شدند. این اجرا Release نساخت و Artifact دانلودی نیز بارگذاری نکرد. واحد مسیر فعلی IRR ریال است.
 - **[نقشه راه یکپارچه اقساط](docs/design/installments-roadmap.md):** سه مرحله UI اقساط پیاده‌سازی شده‌اند؛ بازبینی دستی دستگاه و اتصال خلاصه‌ها به دفتر مالی باقی است. این نقشه، نقشه راه کل محصول نیست.
 - **[کارت کلی اقساط](docs/design/installment-overview-card-spec.md):** پیاده‌سازی شده؛ خلاصه فعلی از isPaid قدیمی محاسبه می‌شود و هنوز پرداخت جزئی، Refund و Charge را نشان نمی‌دهد.
@@ -166,7 +166,8 @@ GHESYAR_RELEASE_KEY_PASSWORD
 - Commitهای میانی را بدون این نشانگر ثبت کن؛ در نتیجه Job آزمون و Build اجرا نمی‌شود.
 - روی آخرین Commit مجموعه، نشانگر [run ci] را در پیام Commit قرار بده تا CI یک بار برای وضعیت نهایی اجرا شود.
 - Pull Requestها همچنان به‌طور خودکار CI را اجرا می‌کنند.
-- CI علاوه بر آزمون‌های واحد مشترک و ساخت APKهای Debug، آزمون‌های Instrumented دیتابیس SQLCipher را روی شبیه‌ساز Android اجرا می‌کند.
+- CI آزمون‌های واحد مشترک، ساخت APKهای Debug و بررسی شناسه/گواهی امضای APKها را اجرا می‌کند؛ برای این مراحل شبیه‌ساز Android لازم نیست.
+- آزمون Instrumented واقعی SQLCipher در `composeApp/src/androidInstrumentedTest` نگهداری می‌شود و با اتصال دستگاه Android از طریق ADB قابل اجراست؛ این آزمون جزو CI عادی نیست و نتیجه آن تا اجرای موفق روی دستگاه، تأییدشده محسوب نمی‌شود.
 - اجرای دستی از بخش Actions و گردش‌کار CI با گزینه Run workflow نیز فعال است.
 - اگر اجرای جدیدی برای همان شاخه آغاز شود، اجرای قبلی لغو می‌شود و اجرای جدید اولویت می‌گیرد.
 
@@ -186,6 +187,12 @@ feat: complete backup restore guard [run ci]
 
 ~~~bash
 gradle :shared:testDebugUnitTest
+~~~
+
+اجرای آزمون Instrumented SQLCipher با دستگاه Android متصل و فعال بودن USB debugging:
+
+~~~bash
+gradle :composeApp:connectedStagingDebugAndroidTest
 ~~~
 
 ساخت APK تست با نام نمایشی «قسط‌یار (تست)»:
