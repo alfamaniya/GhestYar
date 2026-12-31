@@ -62,7 +62,7 @@ class FinancialRefundRepositoryTest {
             assertEquals(100L, repository.getPayments().single().unallocatedAmountMinor)
             assertEquals(400L, repository.getRefundableAllocations("payment").single().remainingAmountMinor)
             assertEquals(500L, repository.getRefunds().single().amountMinor)
-            assertEquals(1L, database.financialLedgerQueries.selectPaymentAllocationReversalCount().executeAsOne())
+            assertEquals(1L, database.financialLedgerQueries.selectPaymentAllocationReversalCount("payment").executeAsOne())
         }
     }
 
@@ -81,7 +81,7 @@ class FinancialRefundRepositoryTest {
                 )
             }
             assertEquals(0, repository.getRefunds().size)
-            assertEquals(0L, database.financialLedgerQueries.selectPaymentAllocationReversalCount().executeAsOne())
+            assertEquals(0L, database.financialLedgerQueries.selectPaymentAllocationReversalCount("payment").executeAsOne())
             assertEquals(200L, repository.getPayments().single().unallocatedAmountMinor)
         }
     }
