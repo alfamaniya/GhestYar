@@ -59,6 +59,7 @@ fun AppScreenContent(
         AppScreen.MANAGEMENT -> InstallmentManagementScreen(
             plans = activePlans,
             installments = activeInstallments,
+            financialLedgerRepository = financialLedgerRepository,
             onOpenPlan = { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
             onSavePlan = { updatedPlan ->
                 installmentState.updatePlan(updatedPlan)

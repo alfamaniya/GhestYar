@@ -12,6 +12,7 @@ data class InstallmentPlanSummary(
     val totalAmountMinor: Long,
     val paidAmountMinor: Long,
     val remainingAmountMinor: Long,
+    val addChargeOutstandingMinor: Long,
     val uniformInstallmentAmountMinor: Long?,
     val hasUnpaidInstallments: Boolean,
     val daysUntilNextDue: Long?,
@@ -36,26 +37,39 @@ enum class InstallmentPlanStatus {
 fun summarizeInstallmentPlan(
     planId: String,
     installments: List<InstallmentItem>,
-    todayJalaliDate: String
+    todayJalaliDate: String,
+    ledgerBalances: Map<String, Long> = emptyMap(),
+    activeReductionAmounts: Map<String, Long> = emptyMap(),
+    addChargeOutstandingMinor: Long = 0L
 ): InstallmentPlanSummary {
     val planInstallments = installments.filter { it.planId == planId }
-    val paidInstallments = planInstallments.filter { it.isPaid }
-    val unpaidInstallments = planInstallments.filterNot { it.isPaid }
+    val balances = planInstallments.map { installment ->
+        (ledgerBalances[installment.id] ?: installment.amountMinor).coerceAtLeast(0L)
+    }
+    val settledCount = balances.count { it <= 0L }
+    val outstandingInstallments = planInstallments.filterIndexed { index, _ -> balances[index] > 0L }
+    val remainingAmountMinor = balances.sumOf { it }
+    val paidAmountMinor = planInstallments.sumOf { installment ->
+        val balance = (ledgerBalances[installment.id] ?: installment.amountMinor).coerceAtLeast(0L)
+        val reduction = activeReductionAmounts[installment.id] ?: 0L
+        (installment.amountMinor - reduction - balance).coerceAtLeast(0L)
+    }
     val amounts = planInstallments.map { it.amountMinor }.distinct()
     val todayEpochDay = jalaliEpochDay(todayJalaliDate)
-    val nextDueEpochDay = unpaidInstallments
+    val nextDueEpochDay = outstandingInstallments
         .mapNotNull { jalaliEpochDay(it.dueDate) }
         .minOrNull()
 
     return InstallmentPlanSummary(
         totalCount = planInstallments.size,
-        paidCount = paidInstallments.size,
-        remainingCount = unpaidInstallments.size,
+        paidCount = settledCount,
+        remainingCount = outstandingInstallments.size,
         totalAmountMinor = planInstallments.sumOf { it.amountMinor },
-        paidAmountMinor = paidInstallments.sumOf { it.amountMinor },
-        remainingAmountMinor = unpaidInstallments.sumOf { it.amountMinor },
+        paidAmountMinor = paidAmountMinor,
+        remainingAmountMinor = remainingAmountMinor,
+        addChargeOutstandingMinor = addChargeOutstandingMinor,
         uniformInstallmentAmountMinor = amounts.singleOrNull(),
-        hasUnpaidInstallments = unpaidInstallments.isNotEmpty(),
+        hasUnpaidInstallments = outstandingInstallments.isNotEmpty(),
         daysUntilNextDue = if (todayEpochDay != null && nextDueEpochDay != null) {
             nextDueEpochDay - todayEpochDay
         } else {
@@ -63,8 +77,8 @@ fun summarizeInstallmentPlan(
         },
         status = when {
             planInstallments.isEmpty() -> InstallmentPlanStatus.EMPTY
-            unpaidInstallments.isEmpty() -> InstallmentPlanStatus.SETTLED
-            paidInstallments.isEmpty() -> InstallmentPlanStatus.NOT_STARTED
+            outstandingInstallments.isEmpty() -> InstallmentPlanStatus.SETTLED
+            settledCount == 0 -> InstallmentPlanStatus.NOT_STARTED
             else -> InstallmentPlanStatus.IN_PROGRESS
         }
     )

@@ -45,6 +45,7 @@ import com.alfamaniya.ghestyar.domain.model.InstallmentPlanStatus
 import com.alfamaniya.ghestyar.domain.model.InstallmentPlanSummary
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.model.summarizeInstallmentPlan
+import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.TimeZone
@@ -56,6 +57,7 @@ import kotlinx.datetime.todayIn
 fun InstallmentManagementScreen(
     plans: List<PlanItem>,
     installments: List<InstallmentItem>,
+    financialLedgerRepository: FinancialLedgerRepository,
     onOpenPlan: (String) -> Unit,
     onSavePlan: (PlanItem) -> Unit,
     modifier: Modifier = Modifier
@@ -67,10 +69,28 @@ fun InstallmentManagementScreen(
         val today = jalaliFromEpochDay(epochDay)
         toPersianDigits(formatJalaliDate(today.year, today.month, today.day))
     }
-    val summaries = remember(plans, installments, todayJalaliDate) {
-        plans.associate { plan ->
-            plan.id to summarizeInstallmentPlan(plan.id, installments, todayJalaliDate)
-        }
+    val summaries = plans.associate { plan ->
+        val ledgerBalances = financialLedgerRepository.getInstallmentBalances(plan.id)
+            .associate { it.installmentId to it.balanceMinor }
+        val activeReductions = financialLedgerRepository.getCharges()
+            .asSequence()
+            .filter { it.planId == plan.id && it.effect == "REDUCE" && it.status == "ACTIVE" }
+            .groupBy { it.installmentId }
+            .mapNotNull { (installmentId, charges) ->
+                installmentId?.let { it to charges.sumOf { charge -> charge.amountMinor } }
+            }
+            .toMap()
+        val addChargeOutstandingMinor = financialLedgerRepository.getChargeBalances(plan.id)
+            .sumOf { it.balanceMinor }
+            .coerceAtLeast(0L)
+        plan.id to summarizeInstallmentPlan(
+            planId = plan.id,
+            installments = installments,
+            todayJalaliDate = todayJalaliDate,
+            ledgerBalances = ledgerBalances,
+            activeReductionAmounts = activeReductions,
+            addChargeOutstandingMinor = addChargeOutstandingMinor
+        )
     }
 
     Column(
@@ -187,6 +207,14 @@ private fun InstallmentOverviewCard(
                     label = "مبلغ هر قسط",
                     value = installmentAmountLabel(summary, currency),
                     modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (summary.addChargeOutstandingMinor > 0L) {
+                OverviewValue(
+                    label = "هزینه‌های افزایشی ADD",
+                    value = "${formatGroupedNumber(summary.addChargeOutstandingMinor)} $currency",
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
