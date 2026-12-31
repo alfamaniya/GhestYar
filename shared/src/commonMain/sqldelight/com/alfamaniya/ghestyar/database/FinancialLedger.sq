@@ -395,3 +395,6 @@ SELECT balanceMinor FROM InstallmentFinancialBalance WHERE installmentId = ?;
 
 selectChargeBalanceForUpdate:
 SELECT balanceMinor FROM ChargeFinancialBalance WHERE chargeId = ?;
+
+selectInstallmentChargeStatusForUpdate:
+SELECT status FROM InstallmentCharge WHERE id = ?;
