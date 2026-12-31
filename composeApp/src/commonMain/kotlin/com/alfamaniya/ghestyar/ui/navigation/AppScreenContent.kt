@@ -8,7 +8,7 @@ import com.alfamaniya.ghestyar.feature.calendar.FinancialCalendarScreen
 import com.alfamaniya.ghestyar.feature.help.HelpScreen
 import com.alfamaniya.ghestyar.feature.finance.FinancialLedgerScreen
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
-import com.alfamaniya.ghestyar.feature.home.HomeScreen
+import com.alfamaniya.ghestyar.feature.home.FinancialHomeScreen
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
 import com.alfamaniya.ghestyar.feature.installments.InstallmentManagementScreen
 import com.alfamaniya.ghestyar.feature.settings.SettingsScreen
@@ -47,7 +47,6 @@ fun AppScreenContent(
     onRequestNotificationPermission: ((Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val plans = installmentState.plans
     val allInstallments = installmentState.allInstallments
     val activePlans = installmentState.activePlans
     val archivedPlans = installmentState.archivedPlans
@@ -67,9 +66,10 @@ fun AppScreenContent(
             },
             modifier = modifier
         )
-        AppScreen.HOME -> HomeScreen(
+        AppScreen.HOME -> FinancialHomeScreen(
             plans = activePlans,
             installments = activeInstallments,
+            financialLedgerRepository = financialLedgerRepository,
             onOpenPlan = { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
             onOpenInstallments = { navigationState.navigateTo(AppScreen.ALL_INSTALLMENTS) },
             onOpenPlans = { navigationState.navigateTo(AppScreen.PLANS) },
@@ -126,7 +126,7 @@ fun AppScreenContent(
         // Calendar settlement markers are derived from the financial ledger, not legacy isPaid values.
         AppScreen.CALENDAR -> FinancialCalendarScreen(
             installments = allInstallments,
-            plans = plans,
+            plans = installmentState.plans,
             financialLedgerRepository = financialLedgerRepository,
             modifier = modifier
         )
