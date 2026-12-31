@@ -341,3 +341,40 @@ selectInstallmentDueDate:
 SELECT dueDate
 FROM Installment
 WHERE id = ?;
+
+-- Complete financial backup accessors. The caller wraps the full restore in one transaction.
+selectAllPaymentsForBackup:
+SELECT * FROM Payment ORDER BY createdAt, id;
+
+selectAllPaymentRefundsForBackup:
+SELECT * FROM PaymentRefund ORDER BY createdAt, id;
+
+selectAllInstallmentChargesForBackup:
+SELECT * FROM InstallmentCharge ORDER BY createdAt, id;
+
+selectAllPaymentAllocationsForBackup:
+SELECT * FROM PaymentAllocation ORDER BY createdAt, id;
+
+selectAllPaymentAllocationReversalsForBackup:
+SELECT * FROM PaymentAllocationReversal ORDER BY createdAt, id;
+
+selectAllLegacyInstallmentPaymentStatesForBackup:
+SELECT * FROM LegacyInstallmentPaymentState ORDER BY installmentId;
+
+deleteAllPaymentAllocationReversalsForBackup:
+DELETE FROM PaymentAllocationReversal;
+
+deleteAllPaymentAllocationsForBackup:
+DELETE FROM PaymentAllocation;
+
+deleteAllPaymentRefundsForBackup:
+DELETE FROM PaymentRefund;
+
+deleteAllInstallmentChargesForBackup:
+DELETE FROM InstallmentCharge;
+
+deleteAllLegacyInstallmentPaymentStatesForBackup:
+DELETE FROM LegacyInstallmentPaymentState;
+
+deleteAllPaymentsForBackup:
+DELETE FROM Payment;
