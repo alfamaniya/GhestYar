@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.data.InstallmentItem
 import com.alfamaniya.ghestyar.data.PlanItem
 import com.alfamaniya.ghestyar.domain.date.jalaliFromEpochDay
+import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -41,13 +41,18 @@ import kotlinx.datetime.toLocalDateTime
 fun AllInstallmentsScreen(
     plans: List<PlanItem>,
     installments: List<InstallmentItem>,
-    onTogglePayment: (InstallmentItem) -> Unit,
+    financialLedgerRepository: FinancialLedgerRepository,
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var pendingDelete by remember { mutableStateOf<InstallmentItem?>(null) }
     val today = remember { currentJalaliDate() }
+    val balancesByInstallment = remember(plans, installments) {
+        plans.flatMap { plan ->
+            financialLedgerRepository.getInstallmentBalances(plan.id)
+        }.associateBy { it.installmentId }
+    }
     val installmentsByPlan = remember(plans, installments) {
         plans.associate { plan ->
             plan.id to installments.filter { it.planId == plan.id }.sortedBy { it.dueDate }
@@ -62,7 +67,7 @@ fun AllInstallmentsScreen(
             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
         )
         Text(
-            "اقساط بر اساس مجموعه و وضعیت پرداخت دسته‌بندی شده‌اند.",
+            "وضعیت و مانده از دفتر مالی محاسبه می‌شود؛ نشانگر قدیمی پرداخت به‌تنهایی مبنای تسویه نیست.",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
@@ -71,8 +76,10 @@ fun AllInstallmentsScreen(
             LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("هنوز قسطی ثبت نشده است.", fontWeight = FontWeight.Bold)
-                    Text("پس از افزودن اقساط، همه آن‌ها در این بخش نمایش داده می‌شوند.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "پس از افزودن اقساط، همه آن‌ها در این بخش نمایش داده می‌شوند.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         } else {
@@ -80,57 +87,59 @@ fun AllInstallmentsScreen(
                 items(plans, key = { it.id }) { plan ->
                     val planItems = installmentsByPlan[plan.id].orEmpty()
                     if (planItems.isNotEmpty()) {
+                        val overdueItems = planItems.filter {
+                            (balancesByInstallment[it.id]?.balanceMinor ?: it.amountMinor) > 0L && it.dueDate < today
+                        }
+                        val upcomingItems = planItems.filter {
+                            (balancesByInstallment[it.id]?.balanceMinor ?: it.amountMinor) > 0L && it.dueDate >= today
+                        }
+                        val settledItems = planItems.filter {
+                            (balancesByInstallment[it.id]?.balanceMinor ?: it.amountMinor) <= 0L
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                    Text(plan.title, fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleMedium)
+                                    Text(plan.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                     Text(
                                         "بانک: ${plan.bankName?.takeIf { it.isNotBlank() } ?: "ثبت نشده"}  •  ${toPersianDigits(planItems.size.toString())} قسط",
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
-                            val overdueItems = planItems.filter { !it.isPaid && it.dueDate < today }
-                            val upcomingItems = planItems.filter { !it.isPaid && it.dueDate >= today }
-                            val paidItems = planItems.filter { it.isPaid }
                             if (overdueItems.isNotEmpty()) {
-                                Text("اقساط معوق (${toPersianDigits(overdueItems.size.toString())})",
-                                    color = MaterialTheme.colorScheme.error,
-                                    fontWeight = FontWeight.Bold)
+                                Text("دارای مانده و سررسید گذشته (${toPersianDigits(overdueItems.size.toString())})",
+                                    color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                                 overdueItems.forEach { item ->
                                     InstallmentManagementCard(
                                         item = item,
                                         currencyCode = plan.currencyCode,
-                                        onTogglePayment = { onTogglePayment(item) },
+                                        balanceMinor = balancesByInstallment[item.id]?.balanceMinor ?: item.amountMinor,
                                         onEdit = { onEdit(item.id) },
                                         onDelete = { pendingDelete = item }
                                     )
                                 }
                             }
                             if (upcomingItems.isNotEmpty()) {
-                                Text("پرداخت‌نشده (${toPersianDigits(upcomingItems.size.toString())})",
-                                    color = MaterialTheme.colorScheme.tertiary,
-                                    fontWeight = FontWeight.Bold)
+                                Text("دارای مانده (${toPersianDigits(upcomingItems.size.toString())})",
+                                    color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
                                 upcomingItems.forEach { item ->
                                     InstallmentManagementCard(
                                         item = item,
                                         currencyCode = plan.currencyCode,
-                                        onTogglePayment = { onTogglePayment(item) },
+                                        balanceMinor = balancesByInstallment[item.id]?.balanceMinor ?: item.amountMinor,
                                         onEdit = { onEdit(item.id) },
                                         onDelete = { pendingDelete = item }
                                     )
                                 }
                             }
-                            if (paidItems.isNotEmpty()) {
-                                Text("پرداخت‌شده (${toPersianDigits(paidItems.size.toString())})",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold)
-                                paidItems.forEach { item ->
+                            if (settledItems.isNotEmpty()) {
+                                Text("تسویه‌شده در دفتر مالی (${toPersianDigits(settledItems.size.toString())})",
+                                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                settledItems.forEach { item ->
                                     InstallmentManagementCard(
                                         item = item,
                                         currencyCode = plan.currencyCode,
-                                        onTogglePayment = { onTogglePayment(item) },
+                                        balanceMinor = balancesByInstallment[item.id]?.balanceMinor ?: 0L,
                                         onEdit = { onEdit(item.id) },
                                         onDelete = { pendingDelete = item }
                                     )
@@ -165,23 +174,38 @@ fun AllInstallmentsScreen(
 private fun InstallmentManagementCard(
     item: InstallmentItem,
     currencyCode: String,
-    onTogglePayment: () -> Unit,
+    balanceMinor: Long,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = item.isPaid, onCheckedChange = { onTogglePayment() })
                 Column(Modifier.weight(1f)) {
-                    Text("قسط ${toPersianDigits(item.sequenceNumber.toString())}" + (item.description?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: ""), fontWeight = FontWeight.Bold)
+                    Text(
+                        "قسط ${toPersianDigits(item.sequenceNumber.toString())}" +
+                            (item.description?.takeIf { it.isNotBlank() }?.let { " - $it" } ?: ""),
+                        fontWeight = FontWeight.Bold
+                    )
                     Text("سررسید: ${formatPersianDate(item.dueDate)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(if (item.isPaid) "پرداخت‌شده" else "پرداخت‌نشده",
-                    color = if (item.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                Text(
+                    if (balanceMinor <= 0L) "تسویه‌شده" else "دارای مانده",
+                    color = if (balanceMinor <= 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                )
             }
-            Text("${formatGroupedNumber(item.amountMinor)} $currencyCode", fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.End))
+            Text(
+                "مبلغ قسط: ${formatGroupedNumber(item.amountMinor)} $currencyCode",
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.End)
+            )
+            Text(
+                "مانده پایه قسط: ${formatGroupedNumber(balanceMinor.coerceAtLeast(0L))} $currencyCode",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.End)
+            )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text("ویرایش") }
                 OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text("حذف") }
