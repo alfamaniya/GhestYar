@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     MainScreen(
                         repository = appDependencies.installmentRepository,
+                        financialLedgerRepository = appDependencies.financialLedgerRepository,
                         themePreferences = appDependencies.themePreferences,
                         welcomePreferences = appDependencies.welcomePreferences,
                         reminderPreferences = appDependencies.reminderPreferences,
