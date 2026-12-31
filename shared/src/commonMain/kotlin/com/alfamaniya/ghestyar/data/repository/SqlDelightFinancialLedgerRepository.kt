@@ -123,7 +123,6 @@ class SqlDelightFinancialLedgerRepository(
         }
     }
 
-
     override fun getRefundableAllocations(paymentId: String): List<RefundableAllocation> =
         database.financialLedgerQueries.selectRefundableAllocationsForPayment(paymentId).executeAsList().map {
             RefundableAllocation(it.allocationId, it.netAllocationMinor)
@@ -134,25 +133,31 @@ class SqlDelightFinancialLedgerRepository(
         require(refund.amountMinor > 0L) { "مبلغ بازپرداخت باید بیشتر از صفر باشد." }
         require(refund.currencyCode.isNotBlank())
         require(reversals.all { it.amountMinor > 0L && it.id.isNotBlank() && it.createdByDeviceId.isNotBlank() })
+        require(reversals.map { it.allocationId }.distinct().size == reversals.size) {
+            "هر تخصیص فقط یک‌بار در فهرست معکوس‌سازی وارد شود."
+        }
         val reversedTotal = reversals.fold(0L) { total, item ->
             require(item.amountMinor <= Long.MAX_VALUE - total) { "مجموع مبلغ معکوس‌سازی بیش از حد مجاز است." }
             total + item.amountMinor
         }
-        require(reversedTotal <= refund.amountMinor) { "مجموع معکوس‌سازی نمی‌تواند از مبلغ بازپرداخت بیشتر باشد." }
+        require(reversedTotal <= refund.amountMinor) {
+            "مجموع معکوس‌سازی نمی‌تواند از مبلغ بازپرداخت بیشتر باشد."
+        }
         database.transaction {
-            val payment = database.financialLedgerQueries
+            val unallocated = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
                 ?: error("پرداخت موردنظر پیدا نشد.")
             val refundable = database.financialLedgerQueries
                 .selectRefundableAllocationsForPayment(refund.paymentId).executeAsList()
                 .associate { it.allocationId to it.netAllocationMinor }
-            require(reversedTotal <= refund.amountMinor) 
             reversals.forEach { reversal ->
                 val remaining = refundable[reversal.allocationId]
                     ?: error("تخصیص موردنظر برای این پرداخت قابل بازپرداخت نیست.")
-                require(reversal.amountMinor <= remaining) { "مبلغ معکوس‌سازی از مانده تخصیص بیشتر است." }
+                require(reversal.amountMinor <= remaining) {
+                    "مبلغ معکوس‌سازی از مانده تخصیص بیشتر است."
+                }
             }
-            require(refund.amountMinor - reversedTotal <= payment) {
+            require(refund.amountMinor - reversedTotal <= unallocated) {
                 "بخش تخصیص‌نیافته بازپرداخت از مانده آزاد پرداخت بیشتر است."
             }
             database.financialLedgerQueries.insertPaymentRefund(
