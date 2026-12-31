@@ -327,7 +327,7 @@ Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را �
 ## ۱۵. کارهای باقیمانده
 
 1. **هم‌زمانی:** آزمون چند writer برای تخصیص، Refund و Reversal؛ بررسی قفل، retry و جلوگیری از عملیات تکراری.
-2. **SQLCipher روی Android:** آزمون Instrumented ارتقای واقعی دیتابیس رمزنگاری‌شده از نسخه ۶ به ۷ و حفظ داده‌ها.
+2. **SQLCipher روی Android:** آزمون Instrumented مسیر واقعی دیتابیس رمزنگاری‌شده نسخه ۶ به ۸ و حفظ داده‌ها را می‌سنجد؛ اجرای موفق روی دستگاه Android هنوز ثبت نشده است.
 3. **لایه محصول مالی:** تکمیل مدل دامنه، Repository و UseCaseهای Payment، Allocation و Charge؛ Repository اتمیک Refund مسیر اولیه را دارد.
 4. **Backup/Restore مالی:** BackupData نسخه ۵ و suite Android Unit round-trip/خرابی/rollback اضافه شده‌اند و در CI شماره ۳۳۴ اجرا شده‌اند؛ تست واقعی SQLCipher/Restore روی دستگاه، UI دستی و سناریوهای خارجی باقی است.
 5. **Legacy UI:** نمایش، تأیید یا رد صریح وضعیت‌های قدیمی بدون Payment ساختگی.
