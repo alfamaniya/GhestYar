@@ -77,7 +77,7 @@ class FinancialRefundRepositoryTest {
             repository.allocatePayment(NewPaymentAllocation("allocation", "payment", "plan", "installment", null, 800L, 1_100L))
             assertFails {
                 repository.recordRefund(
-                    NewUnallocatedRefund("bad-refund", "payment", 900L, "IRR", null, 2_000L, null, null, 2_000L),
+                    NewUnallocatedRefund("bad-refund", "payment", 1_001L, "IRR", null, 2_000L, null, null, 2_000L),
                     listOf(NewRefundReversal("bad-reversal", "allocation", 800L, 2_000L, "device-local"))
                 )
             }
