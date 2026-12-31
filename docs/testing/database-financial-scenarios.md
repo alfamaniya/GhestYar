@@ -1,7 +1,7 @@
 # سند آزمون سناریوهای مالی دیتابیس قسط‌یار
 
 - **نوع سند:** Fixture مرجع، سناریوهای مثبت/منفی و گزارش آزمون
-- **وضعیت:** Migration دیتابیس تا نسخه ۸؛ ۲۴ آزمون SQLite در CI شماره ۲۱۸ موفق بودند و دو آزمون جدید محافظ/بازیابی در انتظار CI هستند. آزمون SQLCipher روی دستگاه و اتصال کامل مالی به UI هنوز باقی است.
+- **وضعیت:** Migration دیتابیس تا نسخه ۸؛ suite Shared/SQLite و suite Android Unit در CI شماره ۳۳۴ موفق بوده‌اند. Suiteهای UI، رقابت چند writer و SQLCipher واقعی روی دستگاه Android همچنان جداگانه باقی‌اند.
 - **سند مبنا:** [طراحی ساختار دیتابیس](../design/database-schema-design.md)
 - **تاریخ محاسبه Fixture:** 1405/08/15
 - **واحد مبالغ:** ریال؛ هر واحد ذخیره‌شده برای IRR یک ریال است.
@@ -329,10 +329,21 @@ Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را �
 1. **هم‌زمانی:** آزمون چند writer برای تخصیص، Refund و Reversal؛ بررسی قفل، retry و جلوگیری از عملیات تکراری.
 2. **SQLCipher روی Android:** آزمون Instrumented ارتقای واقعی دیتابیس رمزنگاری‌شده از نسخه ۶ به ۷ و حفظ داده‌ها.
 3. **لایه محصول مالی:** تکمیل مدل دامنه، Repository و UseCaseهای Payment، Allocation و Charge؛ Repository اتمیک Refund مسیر اولیه را دارد.
-4. **Backup/Restore مالی:** ارتقای BackupData، حفظ خواندن نسخه‌های ۱ تا ۴، export/import همه روابط دفتر مالی و آزمون round-trip.
+4. **Backup/Restore مالی:** BackupData نسخه ۵ و suite Android Unit round-trip/خرابی/rollback اضافه شده‌اند و در CI شماره ۳۳۴ اجرا شده‌اند؛ تست واقعی SQLCipher/Restore روی دستگاه، UI دستی و سناریوهای خارجی باقی است.
 5. **Legacy UI:** نمایش، تأیید یا رد صریح وضعیت‌های قدیمی بدون Payment ساختگی.
 6. **رابط مالی:** تاریخچه، تخصیص دستی/خودکار با بازبینی، پرداخت جزئی، Refund، تفکیک مانده اصل و Charge و اصلاح نمایش وضعیت سررسید.
 7. **Sync:** پیاده‌سازی و آزمون واقعی Outbox/Tombstone روی چند دستگاه، idempotency و حل تعارض.
+
+## ۱۴.۱ نتیجه به‌روزرسانی CI شماره ۳۳۴
+
+CI شماره ۳۳۴، همراه با اصلاح Guard امضای Android، موارد زیر را به‌صورت موفق اجرا کرده است:
+
+- `:shared:testDebugUnitTest`؛
+- `:composeApp:testStagingDebugUnitTest`؛
+- `:composeApp:testProductionDebugUnitTest`؛
+- ساخت و بررسی APKهای Debug Staging و Production.
+
+این نتیجه تصدیق می‌کند که suite `BackupDataTest` بدون Emulator روی هر دو flavor قابل اجرا و سبز بوده است، اما نبودن ابزار Gradle در محیط محلی همچنان گزارش ثبت شده را جایگزین آزمون‌های واقعی دستگاه نمی‌کند.
 
 ## ۱۶. تست‌های بکاپ و بازیابی نسخه ۵
 
