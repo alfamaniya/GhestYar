@@ -3,11 +3,13 @@ package com.alfamaniya.ghestyar.data.repository
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
+import com.alfamaniya.ghestyar.domain.repository.FinancialRefundSummary
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
 import com.alfamaniya.ghestyar.domain.repository.FinancialChargeBalance
 import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
+import com.alfamaniya.ghestyar.domain.repository.NewUnallocatedRefund
 
 /**
  * SQLDelight implementation of the financial write contract.
@@ -15,8 +17,6 @@ import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
  * Database triggers remain authoritative for cross-record and balance invariants.
  * Repository prechecks provide clear user-facing validation; database triggers
  * remain the final protection against stale reads and concurrent changes.
- * Every operation is wrapped in a transaction so a failed write cannot leave a
- * partially recorded financial operation.
  */
 class SqlDelightFinancialLedgerRepository(
     private val database: GhestYarDatabase
@@ -33,6 +33,21 @@ class SqlDelightFinancialLedgerRepository(
                 status = it.status,
                 source = it.source,
                 unallocatedAmountMinor = it.unallocatedAmountMinor
+            )
+        }
+
+    override fun getRefunds(): List<FinancialRefundSummary> =
+        database.financialLedgerQueries.selectFinancialRefunds().executeAsList().map {
+            FinancialRefundSummary(
+                id = it.id,
+                paymentId = it.paymentId,
+                amountMinor = it.amountMinor,
+                currencyCode = it.currencyCode,
+                refundDate = it.refundDate,
+                recordedAt = it.recordedAt,
+                status = it.status,
+                referenceNumber = it.referenceNumber,
+                reason = it.reason
             )
         }
 
@@ -63,19 +78,9 @@ class SqlDelightFinancialLedgerRepository(
 
         database.transaction {
             database.financialLedgerQueries.insertPayment(
-                payment.id,
-                payment.amountMinor,
-                payment.currencyCode,
-                payment.paymentDate,
-                payment.recordedAt,
-                payment.methodCode,
-                payment.methodLabel,
-                payment.transactionReference,
-                "CONFIRMED",
-                "MANUAL",
-                null,
-                null,
-                null,
+                payment.id, payment.amountMinor, payment.currencyCode, payment.paymentDate,
+                payment.recordedAt, payment.methodCode, payment.methodLabel,
+                payment.transactionReference, "CONFIRMED", "MANUAL", null, null, null,
                 payment.createdAt
             )
         }
@@ -90,43 +95,53 @@ class SqlDelightFinancialLedgerRepository(
 
         database.transaction {
             val status = database.financialLedgerQueries
-                .selectPaymentStatusForUpdate(allocation.paymentId)
-                .executeAsOneOrNull()
-            require(status == "CONFIRMED") {
-                "فقط پرداخت تأییدشده قابل تخصیص است."
-            }
+                .selectPaymentStatusForUpdate(allocation.paymentId).executeAsOneOrNull()
+            require(status == "CONFIRMED") { "فقط پرداخت تأییدشده قابل تخصیص است." }
 
             val unallocated = database.financialLedgerQueries
-                .selectPaymentUnallocatedBalanceForUpdate(allocation.paymentId)
-                .executeAsOneOrNull()
+                .selectPaymentUnallocatedBalanceForUpdate(allocation.paymentId).executeAsOneOrNull()
                 ?: error("پرداخت موردنظر پیدا نشد.")
-
             require(allocation.amountMinor <= unallocated) {
                 "مبلغ تخصیص از اعتبار تخصیص‌نیافته پرداخت بیشتر است."
             }
 
             val destinationBalance = if (allocation.installmentId != null) {
-                database.financialLedgerQueries
-                    .selectInstallmentBalanceForUpdate(allocation.installmentId)
+                database.financialLedgerQueries.selectInstallmentBalanceForUpdate(allocation.installmentId)
                     .executeAsOneOrNull()
             } else {
-                database.financialLedgerQueries
-                    .selectChargeBalanceForUpdate(requireNotNull(allocation.chargeId))
+                database.financialLedgerQueries.selectChargeBalanceForUpdate(requireNotNull(allocation.chargeId))
                     .executeAsOneOrNull()
             } ?: error("مانده مقصد برای تخصیص پیدا نشد.")
-
             require(allocation.amountMinor <= destinationBalance) {
                 "مبلغ تخصیص از مانده قابل پرداخت مقصد بیشتر است."
             }
 
             database.financialLedgerQueries.insertPaymentAllocation(
-                allocation.id,
-                allocation.paymentId,
-                allocation.planId,
-                allocation.installmentId,
-                allocation.chargeId,
-                allocation.amountMinor,
-                allocation.createdAt
+                allocation.id, allocation.paymentId, allocation.planId, allocation.installmentId,
+                allocation.chargeId, allocation.amountMinor, allocation.createdAt
+            )
+        }
+    }
+
+    /**
+     * Records a refund only from the payment's unallocated balance.
+     * Refunds of already allocated money must use the atomic refund/reversal repository.
+     */
+    override fun recordUnallocatedRefund(refund: NewUnallocatedRefund) {
+        require(refund.id.isNotBlank())
+        require(refund.amountMinor > 0L) { "مبلغ بازپرداخت باید بیشتر از صفر باشد." }
+        require(refund.currencyCode.isNotBlank())
+        database.transaction {
+            val available = database.financialLedgerQueries
+                .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
+                ?: error("پرداخت موردنظر پیدا نشد.")
+            require(refund.amountMinor <= available) {
+                "بازپرداخت از مانده تخصیص‌نیافته پرداخت بیشتر است. برای بازپرداخت وجه تخصیص‌یافته، باید معکوس‌سازی تخصیص هم ثبت شود."
+            }
+            database.financialLedgerQueries.insertPaymentRefund(
+                refund.id, refund.paymentId, refund.amountMinor, refund.currencyCode,
+                refund.refundDate, refund.recordedAt, refund.referenceNumber,
+                "CONFIRMED", refund.reason, refund.createdAt
             )
         }
     }
@@ -144,18 +159,9 @@ class SqlDelightFinancialLedgerRepository(
 
         database.transaction {
             database.financialLedgerQueries.insertInstallmentCharge(
-                charge.id,
-                charge.planId,
-                charge.installmentId,
-                charge.type,
-                charge.effect,
-                charge.title,
-                charge.amountMinor,
-                charge.effectiveDate,
-                "ACTIVE",
-                charge.description,
-                charge.createdAt,
-                charge.modifiedAt
+                charge.id, charge.planId, charge.installmentId, charge.type, charge.effect,
+                charge.title, charge.amountMinor, charge.effectiveDate, "ACTIVE",
+                charge.description, charge.createdAt, charge.modifiedAt
             )
         }
     }
@@ -165,8 +171,7 @@ class SqlDelightFinancialLedgerRepository(
         require(reason.isNotBlank()) { "برای باطل‌کردن پرداخت، دلیل لازم است." }
         database.transaction {
             val status = database.financialLedgerQueries
-                .selectPaymentStatusForUpdate(paymentId)
-                .executeAsOneOrNull()
+                .selectPaymentStatusForUpdate(paymentId).executeAsOneOrNull()
             require(status == "CONFIRMED") { "پرداخت تأییدشده پیدا نشد یا قبلاً باطل شده است." }
             database.financialLedgerQueries.updatePaymentStatus("VOIDED", reason, paymentId)
         }
@@ -176,14 +181,9 @@ class SqlDelightFinancialLedgerRepository(
         require(chargeId.isNotBlank())
         database.transaction {
             val status = database.financialLedgerQueries
-                .selectInstallmentChargeStatusForUpdate(chargeId)
-                .executeAsOneOrNull()
+                .selectInstallmentChargeStatusForUpdate(chargeId).executeAsOneOrNull()
             require(status == "ACTIVE") { "هزینه یا تخفیف فعال پیدا نشد." }
-            database.financialLedgerQueries.updateInstallmentChargeStatus(
-                "VOIDED",
-                modifiedAt,
-                chargeId
-            )
+            database.financialLedgerQueries.updateInstallmentChargeStatus("VOIDED", modifiedAt, chargeId)
         }
     }
 }
