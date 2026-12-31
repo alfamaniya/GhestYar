@@ -245,46 +245,187 @@ class BackupDataTest {
     }
 
     private fun databaseSnapshot(database: GhestYarDatabase): String {
-        val snapshot = JSONObject(BackupData(database).export())
-        snapshot.remove("createdAt")
+        val plans = JSONArray()
+        database.planQueries.selectAllPlansForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { plan ->
+                plans.put(JSONObject()
+                    .put("id", plan.id)
+                    .put("title", plan.title)
+                    .putNullable("bankName", plan.bankName)
+                    .putNullable("accountIdentifier", plan.accountIdentifier)
+                    .put("firstDueDate", plan.firstDueDate)
+                    .put("currencyCode", plan.currencyCode)
+                    .putNullable("installmentCount", plan.installmentCount)
+                    .putNullable("defaultAmountMinor", plan.defaultAmountMinor)
+                    .put("isArchived", plan.isArchived != 0L)
+                    .put("modifiedAt", plan.modifiedAt)
+                    .put("modifiedByDeviceId", plan.modifiedByDeviceId)
+                    .putNullable("createdDate", plan.createdDate))
+            }
 
+        val installments = JSONArray()
+        database.planQueries.selectAllInstallmentsForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { installment ->
+                installments.put(JSONObject()
+                    .put("id", installment.id)
+                    .put("planId", installment.planId)
+                    .put("sequenceNumber", installment.sequenceNumber)
+                    .put("dueDate", installment.dueDate)
+                    .put("amountMinor", installment.amountMinor)
+                    .put("isPaid", installment.isPaid != 0L)
+                    .put("modifiedAt", installment.modifiedAt)
+                    .put("modifiedByDeviceId", installment.modifiedByDeviceId)
+                    .putNullable("description", installment.description))
+            }
+
+        val payments = JSONArray()
         val paymentBalances = JSONArray()
-        database.financialLedgerQueries.selectAllPaymentsForBackup().executeAsList().forEach { payment ->
-            paymentBalances.put(JSONObject()
-                .put("paymentId", payment.id)
-                .put("unallocatedBalanceMinor", database.financialLedgerQueries
-                    .selectPaymentUnallocatedBalance(payment.id).executeAsOne()))
-        }
+        database.financialLedgerQueries.selectAllPaymentsForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { payment ->
+                payments.put(JSONObject()
+                    .put("id", payment.id)
+                    .put("amountMinor", payment.amountMinor)
+                    .put("currencyCode", payment.currencyCode)
+                    .putNullable("paymentDate", payment.paymentDate)
+                    .put("recordedAt", payment.recordedAt)
+                    .putNullable("methodCode", payment.methodCode)
+                    .putNullable("methodLabel", payment.methodLabel)
+                    .putNullable("transactionReference", payment.transactionReference)
+                    .put("status", payment.status)
+                    .put("source", payment.source)
+                    .putNullable("voidReason", payment.voidReason)
+                    .putNullable("idempotencyScope", payment.idempotencyScope)
+                    .putNullable("idempotencyKey", payment.idempotencyKey)
+                    .put("createdAt", payment.createdAt))
+                paymentBalances.put(JSONObject()
+                    .put("paymentId", payment.id)
+                    .put("unallocatedBalanceMinor", database.financialLedgerQueries
+                        .selectPaymentUnallocatedBalance(payment.id).executeAsOne()))
+            }
+
+        val allocations = JSONArray()
+        database.financialLedgerQueries.selectAllPaymentAllocationsForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { allocation ->
+                allocations.put(JSONObject()
+                    .put("id", allocation.id)
+                    .put("paymentId", allocation.paymentId)
+                    .put("planId", allocation.planId)
+                    .putNullable("installmentId", allocation.installmentId)
+                    .putNullable("chargeId", allocation.chargeId)
+                    .put("allocatedAmountMinor", allocation.allocatedAmountMinor)
+                    .put("createdAt", allocation.createdAt))
+            }
+
+        val refunds = JSONArray()
+        database.financialLedgerQueries.selectAllPaymentRefundsForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { refund ->
+                refunds.put(JSONObject()
+                    .put("id", refund.id)
+                    .put("paymentId", refund.paymentId)
+                    .put("amountMinor", refund.amountMinor)
+                    .put("currencyCode", refund.currencyCode)
+                    .putNullable("refundDate", refund.refundDate)
+                    .put("recordedAt", refund.recordedAt)
+                    .putNullable("referenceNumber", refund.referenceNumber)
+                    .put("status", refund.status)
+                    .putNullable("reason", refund.reason)
+                    .put("createdAt", refund.createdAt))
+            }
+
+        val reversals = JSONArray()
+        database.financialLedgerQueries.selectAllPaymentAllocationReversalsForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { reversal ->
+                reversals.put(JSONObject()
+                    .put("id", reversal.id)
+                    .put("paymentId", reversal.paymentId)
+                    .put("paymentAllocationId", reversal.paymentAllocationId)
+                    .putNullable("refundId", reversal.refundId)
+                    .put("amountMinor", reversal.amountMinor)
+                    .put("reasonCode", reversal.reasonCode)
+                    .put("createdAt", reversal.createdAt)
+                    .put("createdByDeviceId", reversal.createdByDeviceId))
+            }
+
+        val charges = JSONArray()
+        val chargeBalances = JSONArray()
+        database.financialLedgerQueries.selectAllInstallmentChargesForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { charge ->
+                charges.put(JSONObject()
+                    .put("id", charge.id)
+                    .put("planId", charge.planId)
+                    .putNullable("installmentId", charge.installmentId)
+                    .put("type", charge.type)
+                    .put("effect", charge.effect)
+                    .put("title", charge.title)
+                    .put("amountMinor", charge.amountMinor)
+                    .put("effectiveDate", charge.effectiveDate)
+                    .put("status", charge.status)
+                    .putNullable("description", charge.description)
+                    .put("createdAt", charge.createdAt)
+                    .put("modifiedAt", charge.modifiedAt))
+                chargeBalances.put(JSONObject()
+                    .put("chargeId", charge.id)
+                    .put("balanceMinor", database.financialLedgerQueries
+                        .selectChargeFinancialBalance(charge.id).executeAsOne()))
+            }
+
+        val legacyStates = JSONArray()
+        database.financialLedgerQueries.selectAllLegacyInstallmentPaymentStatesForBackup().executeAsList()
+            .sortedBy { it.installmentId }
+            .forEach { legacy ->
+                legacyStates.put(JSONObject()
+                    .put("installmentId", legacy.installmentId)
+                    .put("legacyIsPaid", legacy.legacyIsPaid)
+                    .put("resolutionStatus", legacy.resolutionStatus)
+                    .putNullable("resolvedPaymentId", legacy.resolvedPaymentId))
+            }
 
         val installmentBalances = JSONArray()
-        database.planQueries.selectAllInstallmentsForBackup().executeAsList().forEach { installment ->
-            installmentBalances.put(JSONObject()
-                .put("installmentId", installment.id)
-                .put("balanceMinor", database.financialLedgerQueries
-                    .selectInstallmentFinancialBalance(installment.id).executeAsOne()))
-        }
-
-        val chargeBalances = JSONArray()
-        database.financialLedgerQueries.selectAllInstallmentChargesForBackup().executeAsList().forEach { charge ->
-            chargeBalances.put(JSONObject()
-                .put("chargeId", charge.id)
-                .put("balanceMinor", database.financialLedgerQueries
-                    .selectChargeFinancialBalance(charge.id).executeAsOne()))
-        }
+        database.planQueries.selectAllInstallmentsForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { installment ->
+                installmentBalances.put(JSONObject()
+                    .put("installmentId", installment.id)
+                    .put("balanceMinor", database.financialLedgerQueries
+                        .selectInstallmentFinancialBalance(installment.id).executeAsOne()))
+            }
 
         val planBalances = JSONArray()
-        database.planQueries.selectAllPlansForBackup().executeAsList().forEach { plan ->
-            planBalances.put(JSONObject()
-                .put("planId", plan.id)
-                .put("outstandingMinor", database.financialLedgerQueries
-                    .selectPlanFinancialBalance(plan.id).executeAsOne()))
-        }
+        database.planQueries.selectAllPlansForBackup().executeAsList()
+            .sortedBy { it.id }
+            .forEach { plan ->
+                planBalances.put(JSONObject()
+                    .put("planId", plan.id)
+                    .put("outstandingMinor", database.financialLedgerQueries
+                        .selectPlanFinancialBalance(plan.id).executeAsOne()))
+            }
 
-        snapshot.put("paymentBalances", paymentBalances)
-        snapshot.put("installmentBalances", installmentBalances)
-        snapshot.put("chargeBalances", chargeBalances)
-        snapshot.put("planBalances", planBalances)
+        val snapshot = JSONObject()
+            .put("plans", plans)
+            .put("installments", installments)
+            .put("payments", payments)
+            .put("paymentAllocations", allocations)
+            .put("paymentRefunds", refunds)
+            .put("paymentAllocationReversals", reversals)
+            .put("installmentCharges", charges)
+            .put("legacyInstallmentPaymentStates", legacyStates)
+            .put("paymentBalances", paymentBalances)
+            .put("installmentBalances", installmentBalances)
+            .put("chargeBalances", chargeBalances)
+            .put("planBalances", planBalances)
         return canonicalJson(snapshot)
+    }
+
+    private fun JSONObject.putNullable(key: String, value: Any?): JSONObject {
+        put(key, value ?: JSONObject.NULL)
+        return this
     }
 
     private fun canonicalJson(value: Any?): String = when (value) {
