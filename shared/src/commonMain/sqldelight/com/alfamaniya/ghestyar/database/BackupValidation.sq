@@ -1,0 +1,9 @@
+-- Run after all v5 ledger rows have been restored and before commit.
+selectBackupFinancialValidation:
+SELECT
+    (SELECT COUNT(*) FROM PaymentUnallocatedBalance
+     WHERE unallocatedAmountMinor < 0) AS negativePaymentBalanceCount,
+    (SELECT COUNT(*) FROM InstallmentFinancialBalance
+     WHERE balanceMinor < 0) AS negativeInstallmentBalanceCount,
+    (SELECT COUNT(*) FROM ChargeFinancialBalance
+     WHERE balanceMinor < 0) AS negativeChargeBalanceCount;
