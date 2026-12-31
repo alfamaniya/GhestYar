@@ -182,8 +182,8 @@ class BackupData(private val database: GhestYarDatabase) {
             if (version < 5) {
                 BackupRestoreGuard.requireSafe(database)
             } else {
-                // This marker bypasses only allocation balance checks while gross allocations
-                // are restored before their reversals. FK and CHECK constraints stay enabled.
+                // Historical allocations can reference voided records and can have later reversals.
+                // This marker bypasses only the allocation trigger; FK/CHECK constraints remain on.
                 database.backupRestoreQueries.beginBackupRestore()
                 database.financialLedgerQueries.deleteAllPaymentAllocationReversalsForBackup()
                 database.financialLedgerQueries.deleteAllPaymentAllocationsForBackup()
@@ -301,6 +301,17 @@ class BackupData(private val database: GhestYarDatabase) {
                         it.getString("resolutionStatus"),
                         it.stringOrNull("resolvedPaymentId")
                     )
+                }
+
+                val validation = database.backupValidationQueries
+                    .selectBackupFinancialValidation()
+                    .executeAsOne()
+                require(
+                    validation.negativePaymentBalanceCount == 0L &&
+                        validation.negativeInstallmentBalanceCount == 0L &&
+                        validation.negativeChargeBalanceCount == 0L
+                ) {
+                    "اعتبارسنجی اطلاعات مالی فایل پشتیبان ناموفق بود؛ بازیابی لغو شد."
                 }
                 database.backupRestoreQueries.endBackupRestore()
             }
