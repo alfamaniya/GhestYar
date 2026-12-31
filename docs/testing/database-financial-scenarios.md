@@ -334,6 +334,18 @@ Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را �
 6. **رابط مالی:** تاریخچه، تخصیص دستی/خودکار با بازبینی، پرداخت جزئی، Refund، تفکیک مانده اصل و Charge و اصلاح نمایش وضعیت سررسید.
 7. **Sync:** پیاده‌سازی و آزمون واقعی Outbox/Tombstone روی چند دستگاه، idempotency و حل تعارض.
 
+## ۱۶. تست‌های بکاپ و بازیابی نسخه ۵
+
+یک suite در `composeApp/src/androidUnitTest/kotlin/com/alfamaniya/ghestyar/backup/BackupDataTest.kt` برای رفتار واقعی `BackupData` اضافه شده است:
+
+- round-trip Fixture جامع شامل Plan، قسط، Payment، تخصیص چند مقصدی، Charge ADD، تخفیف REDUCE، Refund، Allocation Reversal و Legacy state؛
+- JSON خراب و حفظ داده موجود؛
+- شناسه تکراری و حفظ داده موجود؛
+- مرجع Foreign Key نامعتبر و حفظ داده موجود؛
+- مانده مالی منفی و حفظ داده موجود.
+
+این suite فقط وقتی اجرای موفق تثبیت می‌کند که همان تست‌های Jdbc SQLite و Oracleهای مانده سبز شوند؛ وجود فایل تست به معنی نتیجه آزمون موفق نیست.
+
 ---
 
 ## جمع‌بندی

@@ -26,6 +26,10 @@ kotlin {
             implementation("androidx.work:work-runtime-ktx:2.10.1")
             implementation("com.squareup.okhttp3:okhttp:4.12.0")
         }
+        androidUnitTest.dependencies {
+            implementation(kotlin("test"))
+            implementation("app.cash.sqldelight:sqlite-driver:2.0.2")
+        }
         androidInstrumentedTest.dependencies {
             implementation("androidx.test:runner:1.6.2")
             implementation("androidx.test:core:1.6.1")
