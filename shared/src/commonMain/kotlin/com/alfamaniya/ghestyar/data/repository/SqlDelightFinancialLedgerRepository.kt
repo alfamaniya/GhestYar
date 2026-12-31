@@ -13,6 +13,8 @@ import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
  * SQLDelight implementation of the financial write contract.
  *
  * Database triggers remain authoritative for cross-record and balance invariants.
+ * Repository prechecks provide clear user-facing validation; database triggers
+ * remain the final protection against stale reads and concurrent changes.
  * Every operation is wrapped in a transaction so a failed write cannot leave a
  * partially recorded financial operation.
  */
