@@ -28,6 +28,8 @@ kotlin {
         }
         androidUnitTest.dependencies {
             implementation(kotlin("test"))
+            implementation("junit:junit:4.13.2")
+            implementation("org.robolectric:robolectric:4.14.1")
             implementation("app.cash.sqldelight:sqlite-driver:2.0.2")
         }
         androidInstrumentedTest.dependencies {

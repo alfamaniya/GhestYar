@@ -9,7 +9,10 @@ import org.json.JSONObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class BackupDataTest {
     @Test
     fun version5RoundTripPreservesFinancialFixtureAndBalances() {

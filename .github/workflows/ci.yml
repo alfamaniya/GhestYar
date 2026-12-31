@@ -57,6 +57,9 @@ jobs:
       - name: Run shared unit tests
         run: gradle :shared:testDebugUnitTest
 
+      - name: Run composeApp Android unit tests
+        run: gradle :composeApp:testStagingDebugUnitTest :composeApp:testProductionDebugUnitTest
+
       - name: Prepare shared signing keystore
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         env:

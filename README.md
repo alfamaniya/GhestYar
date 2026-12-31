@@ -166,7 +166,7 @@ GHESYAR_RELEASE_KEY_PASSWORD
 - Commitهای میانی را بدون این نشانگر ثبت کن؛ در نتیجه Job آزمون و Build اجرا نمی‌شود.
 - روی آخرین Commit مجموعه، نشانگر [run ci] را در پیام Commit قرار بده تا CI یک بار برای وضعیت نهایی اجرا شود.
 - Pull Requestها همچنان به‌طور خودکار CI را اجرا می‌کنند.
-- CI آزمون‌های واحد مشترک، ساخت APKهای Debug و بررسی شناسه/گواهی امضای APKها را اجرا می‌کند؛ برای این مراحل شبیه‌ساز Android لازم نیست.
+- CI آزمون‌های واحد مشترک، تست‌های Android Unit ماژول composeApp و ساخت APKهای Debug را اجرا می‌کند؛ برای این مراحل شبیه‌ساز Android لازم نیست. تست‌های composeApp روی دو flavor Debug با `:composeApp:testStagingDebugUnitTest` و `:composeApp:testProductionDebugUnitTest` اجرا می‌شوند.
 - آزمون Instrumented واقعی SQLCipher در `composeApp/src/androidInstrumentedTest` نگهداری می‌شود و با اتصال دستگاه Android از طریق ADB قابل اجراست؛ این آزمون جزو CI عادی نیست و نتیجه آن تا اجرای موفق روی دستگاه، تأییدشده محسوب نمی‌شود.
 - اجرای دستی از بخش Actions و گردش‌کار CI با گزینه Run workflow نیز فعال است.
 - اگر اجرای جدیدی برای همان شاخه آغاز شود، اجرای قبلی لغو می‌شود و اجرای جدید اولویت می‌گیرد.
@@ -188,6 +188,14 @@ feat: complete backup restore guard [run ci]
 ~~~bash
 gradle :shared:testDebugUnitTest
 ~~~
+
+اجرای آزمون‌های Android Unit ماژول composeApp برای هر دو flavor Debug، بدون Emulator:
+
+~~~bash
+gradle :composeApp:testStagingDebugUnitTest :composeApp:testProductionDebugUnitTest
+~~~
+
+این Taskها مجموعه `composeApp/src/androidUnitTest` را اجرا می‌کنند، از جمله `BackupDataTest.kt`.
 
 اجرای آزمون Instrumented SQLCipher با دستگاه Android متصل و فعال بودن USB debugging:
 

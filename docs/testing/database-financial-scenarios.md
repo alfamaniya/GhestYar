@@ -344,7 +344,7 @@ Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را �
 - مرجع Foreign Key نامعتبر و حفظ داده موجود؛
 - مانده مالی منفی و حفظ داده موجود.
 
-این suite فقط وقتی اجرای موفق تثبیت می‌کند که همان تست‌های Jdbc SQLite و Oracleهای مانده سبز شوند؛ وجود فایل تست به معنی نتیجه آزمون موفق نیست.
+این suite فقط وقتی اجرای موفق تثبیت می‌کند که همان تست‌های Jdbc SQLite و Oracleهای مانده سبز شوند؛ وجود فایل تست به معنی نتیجه آزمون موفق نیست. GitHub Actions هر دو Task Android Unit `:composeApp:testStagingDebugUnitTest` و `:composeApp:testProductionDebugUnitTest` را بدون Emulator اجرا می‌کند.
 
 ---
 

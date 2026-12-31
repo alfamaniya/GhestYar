@@ -14,6 +14,7 @@
 | حوزه | وضعیت تأییدشده |
 |---|---|
 | نسخه دیتابیس | SQLDelight تا نسخه ۸ |
+| آزمون‌های Android Unit composeApp | CI `testStagingDebugUnitTest` و `testProductionDebugUnitTest` را برای اجرای `BackupDataTest` پیکربندی کرده است؛ نتیجه اجرای واقعی هنوز منتظر CI است |
 | دفتر مالی | ۷ جدول هسته شامل Plan، Installment و پنج جدول تراکنشی Payment، Allocation، Refund، Reversal و Charge |
 | Migration | مسیر نسخه ۵ تا ۸؛ Migration شماره ۷ جدول داخلی بازیابی و Trigger نسخه ۸ را اضافه می‌کند |
 | کنترل مانده مقصد | Trigger درج Allocation، بیش‌تخصیص به قسط یا Charge را رد می‌کند |
