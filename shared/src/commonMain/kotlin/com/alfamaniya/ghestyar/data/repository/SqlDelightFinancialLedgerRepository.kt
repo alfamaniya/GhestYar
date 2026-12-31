@@ -11,6 +11,8 @@ import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
 import com.alfamaniya.ghestyar.domain.repository.NewUnallocatedRefund
+import com.alfamaniya.ghestyar.domain.repository.NewRefundReversal
+import com.alfamaniya.ghestyar.domain.repository.RefundableAllocation
 
 class SqlDelightFinancialLedgerRepository(
     private val database: GhestYarDatabase
@@ -118,6 +120,52 @@ class SqlDelightFinancialLedgerRepository(
                 refund.refundDate, refund.recordedAt, refund.referenceNumber,
                 "CONFIRMED", refund.reason, refund.createdAt
             )
+        }
+    }
+
+
+    override fun getRefundableAllocations(paymentId: String): List<RefundableAllocation> =
+        database.financialLedgerQueries.selectRefundableAllocationsForPayment(paymentId).executeAsList().map {
+            RefundableAllocation(it.allocationId, it.netAllocationMinor)
+        }
+
+    override fun recordRefund(refund: NewUnallocatedRefund, reversals: List<NewRefundReversal>) {
+        require(refund.id.isNotBlank())
+        require(refund.amountMinor > 0L) { "مبلغ بازپرداخت باید بیشتر از صفر باشد." }
+        require(refund.currencyCode.isNotBlank())
+        require(reversals.all { it.amountMinor > 0L && it.id.isNotBlank() && it.createdByDeviceId.isNotBlank() })
+        val reversedTotal = reversals.fold(0L) { total, item ->
+            require(item.amountMinor <= Long.MAX_VALUE - total) { "مجموع مبلغ معکوس‌سازی بیش از حد مجاز است." }
+            total + item.amountMinor
+        }
+        require(reversedTotal <= refund.amountMinor) { "مجموع معکوس‌سازی نمی‌تواند از مبلغ بازپرداخت بیشتر باشد." }
+        database.transaction {
+            val payment = database.financialLedgerQueries
+                .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
+                ?: error("پرداخت موردنظر پیدا نشد.")
+            val refundable = database.financialLedgerQueries
+                .selectRefundableAllocationsForPayment(refund.paymentId).executeAsList()
+                .associate { it.allocationId to it.netAllocationMinor }
+            require(reversedTotal <= refund.amountMinor) 
+            reversals.forEach { reversal ->
+                val remaining = refundable[reversal.allocationId]
+                    ?: error("تخصیص موردنظر برای این پرداخت قابل بازپرداخت نیست.")
+                require(reversal.amountMinor <= remaining) { "مبلغ معکوس‌سازی از مانده تخصیص بیشتر است." }
+            }
+            require(refund.amountMinor - reversedTotal <= payment) {
+                "بخش تخصیص‌نیافته بازپرداخت از مانده آزاد پرداخت بیشتر است."
+            }
+            database.financialLedgerQueries.insertPaymentRefund(
+                refund.id, refund.paymentId, refund.amountMinor, refund.currencyCode,
+                refund.refundDate, refund.recordedAt, refund.referenceNumber,
+                "CONFIRMED", refund.reason, refund.createdAt
+            )
+            reversals.forEach { reversal ->
+                database.financialLedgerQueries.insertPaymentAllocationReversal(
+                    reversal.id, refund.paymentId, reversal.allocationId, refund.id,
+                    reversal.amountMinor, "REFUND", reversal.createdAt, reversal.createdByDeviceId
+                )
+            }
         }
     }
 
