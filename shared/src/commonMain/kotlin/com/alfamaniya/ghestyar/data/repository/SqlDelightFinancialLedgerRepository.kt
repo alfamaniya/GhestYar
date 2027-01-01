@@ -18,6 +18,17 @@ import com.alfamaniya.ghestyar.domain.repository.NewUnallocatedRefund
 import com.alfamaniya.ghestyar.domain.repository.NewRefundReversal
 import com.alfamaniya.ghestyar.domain.repository.RefundableAllocation
 
+private fun normalizeOptionalJalaliDate(value: String?, fieldLabel: String): String? {
+    val normalized = value
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let(::normalizeJalaliDate)
+    require(normalized == null || isValidJalaliDate(normalized)) {
+        "تاریخ $fieldLabel شمسی معتبر نیست."
+    }
+    return normalized
+}
+
 class SqlDelightFinancialLedgerRepository(
     private val database: GhestYarDatabase
 ) : FinancialLedgerRepository {
@@ -104,9 +115,10 @@ class SqlDelightFinancialLedgerRepository(
         require(payment.id.isNotBlank())
         require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
         require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+        val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
         database.transaction {
             database.financialLedgerQueries.insertPayment(
-                payment.id, payment.amountMinor, payment.currencyCode, payment.paymentDate,
+                payment.id, payment.amountMinor, payment.currencyCode, normalizedPaymentDate,
                 payment.recordedAt, payment.methodCode, payment.methodLabel,
                 payment.transactionReference, "CONFIRMED", "MANUAL", null, null, null,
                 payment.createdAt
@@ -128,13 +140,7 @@ class SqlDelightFinancialLedgerRepository(
             "تمام مبلغ پرداخت باید به قسط انتخاب‌شده تخصیص یابد."
         }
         require(allocation.amountMinor > 0L) { "مبلغ تخصیص باید بیشتر از صفر باشد." }
-        val normalizedPaymentDate = payment.paymentDate
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.let(::normalizeJalaliDate)
-        require(normalizedPaymentDate == null || isValidJalaliDate(normalizedPaymentDate)) {
-            "تاریخ پرداخت شمسی معتبر نیست."
-        }
+        val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
 
         database.transaction {
             val plan = database.planQueries.selectPlans().executeAsList()
@@ -309,6 +315,7 @@ class SqlDelightFinancialLedgerRepository(
         require(refund.id.isNotBlank())
         require(refund.amountMinor > 0L) { "مبلغ بازپرداخت باید بیشتر از صفر باشد." }
         require(refund.currencyCode.isNotBlank())
+        val normalizedRefundDate = normalizeOptionalJalaliDate(refund.refundDate, "بازپرداخت")
         database.transaction {
             val available = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
@@ -318,7 +325,7 @@ class SqlDelightFinancialLedgerRepository(
             }
             database.financialLedgerQueries.insertPaymentRefund(
                 refund.id, refund.paymentId, refund.amountMinor, refund.currencyCode,
-                refund.refundDate, refund.recordedAt, refund.referenceNumber,
+                normalizedRefundDate, refund.recordedAt, refund.referenceNumber,
                 "CONFIRMED", refund.reason, refund.createdAt
             )
         }
@@ -344,6 +351,7 @@ class SqlDelightFinancialLedgerRepository(
         require(reversedTotal <= refund.amountMinor) {
             "مجموع معکوس‌سازی نمی‌تواند از مبلغ بازپرداخت بیشتر باشد."
         }
+        val normalizedRefundDate = normalizeOptionalJalaliDate(refund.refundDate, "بازپرداخت")
         database.transaction {
             val unallocated = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
@@ -363,7 +371,7 @@ class SqlDelightFinancialLedgerRepository(
             }
             database.financialLedgerQueries.insertPaymentRefund(
                 refund.id, refund.paymentId, refund.amountMinor, refund.currencyCode,
-                refund.refundDate, refund.recordedAt, refund.referenceNumber,
+                normalizedRefundDate, refund.recordedAt, refund.referenceNumber,
                 "CONFIRMED", refund.reason, refund.createdAt
             )
             reversals.forEach { reversal ->
