@@ -146,14 +146,35 @@ class InstallmentUseCasesTest {
     }
 
     @Test
-    fun updatePlanCanClearBankNameWithoutChangingOtherFields() {
+    fun updatePlanCanClearOptionalMetadataWithoutChangingInstallments() {
         val repository = FakeInstallmentRepository().apply {
-            storedPlans += plan.copy(bankName = "بانک قبلی")
+            storedPlans += plan.copy(
+                bankName = "بانک قبلی",
+                accountIdentifier = "account-old",
+                createdDate = "1404/12/01",
+                installmentCount = 12L,
+                defaultAmountMinor = 900L
+            )
             installments += installment
         }
-        UpdatePlan(repository)(plan.copy(bankName = "   "))
-        assertEquals(null, repository.storedPlans.single().bankName)
-        assertEquals(plan.title, repository.storedPlans.single().title)
+        UpdatePlan(
+            repository
+        )(
+            plan.copy(
+                bankName = "   ",
+                accountIdentifier = "   ",
+                createdDate = "   ",
+                installmentCount = null,
+                defaultAmountMinor = null
+            )
+        )
+        val stored = repository.storedPlans.single()
+        assertEquals(null, stored.bankName)
+        assertEquals(null, stored.accountIdentifier)
+        assertEquals(null, stored.createdDate)
+        assertEquals(null, stored.installmentCount)
+        assertEquals(null, stored.defaultAmountMinor)
+        assertEquals(plan.title, stored.title)
         assertEquals(listOf(installment), repository.installments)
     }
 
