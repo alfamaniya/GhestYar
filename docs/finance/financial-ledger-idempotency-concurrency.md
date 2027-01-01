@@ -2,7 +2,8 @@
 
 **تاریخ:** ۲۰۲۷-۰۱-۰۱  
 **شاخه:** `feat/financial-ledger-idempotency-concurrency-2027-01-01`  
-**مبنای تغییر:** `main` در Commit `7dc5248d4340477ddb1e6dd7ba8615aee91516f4`
+**مبنای تغییر:** `main` در Commit `7dc5248d4340477ddb1e6dd7ba8615aee91516f4`  
+**Commit ادغام PR #26:** `593327900394bdd9dc1c2002dfe3663510a3ba3f`
 
 ## ۱. هدف
 
@@ -57,4 +58,7 @@ Repository اکنون Replay همان شناسه/کلید و payload را پس �
 - Ledger همچنان append-only باقی می‌ماند؛ Replay موفق هیچ رکورد مالی جدیدی ایجاد نمی‌کند.
 - Payment چندمقصدی، تخصیص چندمرحله‌ای، Refund ترکیبی و اصلاح/انتقال تخصیص حفظ شده‌اند.
 - SQLCipher، Android Keystore، Backup JSON v5، Google Drive، Sync و Signing Guard تغییر نکرده‌اند.
-- نتیجه CI باید پیش از اعلام تکمیل ثبت شود. تست دستگاهی SQLCipher و بازبینی دستی UI همچنان مستقل هستند.
+- PR شماره ۲۶ با Commit `593327900394bdd9dc1c2002dfe3663510a3ba3f` در `main` ادغام شد.
+- [CI نهایی شماره 53187765483](https://github.com/alfamaniya/GhestYar/actions/runs/53187765483) موفق شد: Shared Unit و Android Unit هر دو موفق بودند؛ Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow اجرا نشد.
+- [CI اولیه شماره 53187534281](https://github.com/alfamaniya/GhestYar/actions/runs/53187534281) یک assertion با انتظار مانده نادرست بعد از انتقال تخصیص را رد کرد. محاسبه تست اصلاح شد؛ منطق مالی تغییر نکرد و اجرای نهایی موفق شد.
+- تست دستگاهی SQLCipher و بازبینی دستی UI همچنان مستقل هستند.
