@@ -5,6 +5,7 @@ import com.alfamaniya.ghestyar.data.local.InstallmentLocalDataSource
 import com.alfamaniya.ghestyar.data.repository.SqlDelightInstallmentRepository
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
+import com.alfamaniya.ghestyar.domain.usecase.AddPlan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -44,7 +45,7 @@ class InstallmentPlanRepositoryTest {
                 )
             )
 
-            repository.addPlan(plan, initialInstallments)
+            AddPlan(repository)(plan, initialInstallments)
 
             assertEquals(plan, repository.getPlans().single())
             assertEquals(initialInstallments, repository.getInstallments(plan.id))
@@ -69,7 +70,7 @@ class InstallmentPlanRepositoryTest {
                 defaultAmountMinor = null
             )
 
-            repository.addPlan(plan, emptyList())
+            AddPlan(repository)(plan, emptyList())
 
             assertEquals(plan, repository.getPlans().single())
             assertNull(repository.getPlans().single().defaultAmountMinor)
