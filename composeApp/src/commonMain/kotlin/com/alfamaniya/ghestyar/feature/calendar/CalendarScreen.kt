@@ -14,7 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,7 +51,7 @@ import com.alfamaniya.ghestyar.domain.date.saturdayBasedWeekday
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
+import kotlinx.datetime.toLocalDateTime
 
 private val monthNames = listOf(
     "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
@@ -70,7 +71,7 @@ fun CalendarScreen(
     modifier: Modifier = Modifier
 ) {
     val today = remember {
-        jalaliFromEpochDay(Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays().toLong())
+        jalaliFromEpochDay(Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toEpochDays().toLong())
     }
     val todayString = remember(today) { formatJalaliDate(today.year, today.month, today.day) }
     val activeSelection = selectedDate
@@ -90,7 +91,6 @@ fun CalendarScreen(
 
     val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
     val monthLength = jalaliMonthLength(year, month)
-    val monthEnd = formatJalaliDate(year, month, monthLength)
     val installmentGroups = remember(installments) {
         installments.groupBy { item ->
             runCatching { normalizeJalaliDate(item.dueDate) }.getOrDefault(item.dueDate)
