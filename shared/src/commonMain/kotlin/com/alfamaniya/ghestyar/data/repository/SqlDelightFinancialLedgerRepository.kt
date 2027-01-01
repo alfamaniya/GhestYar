@@ -22,6 +22,72 @@ class SqlDelightFinancialLedgerRepository(
     private val database: GhestYarDatabase
 ) : FinancialLedgerRepository {
 
+    private data class PaymentReplayRecord(
+        val id: String,
+        val amountMinor: Long,
+        val currencyCode: String,
+        val paymentDate: String?,
+        val recordedAt: Long,
+        val methodCode: String?,
+        val methodLabel: String?,
+        val transactionReference: String?,
+        val status: String,
+        val source: String,
+        val voidReason: String?,
+        val idempotencyScope: String?,
+        val idempotencyKey: String?,
+        val createdAt: Long
+    )
+
+    private fun readPaymentReplayRecord(paymentId: String): PaymentReplayRecord? =
+        database.financialLedgerQueries.selectPaymentById(paymentId).executeAsOneOrNull()?.let { row ->
+            PaymentReplayRecord(
+                row.id, row.amountMinor, row.currencyCode, row.paymentDate, row.recordedAt,
+                row.methodCode, row.methodLabel, row.transactionReference, row.status,
+                row.source, row.voidReason, row.idempotencyScope, row.idempotencyKey, row.createdAt
+            )
+        }
+
+    private fun readPaymentReplayRecord(scope: String, key: String): PaymentReplayRecord? =
+        database.financialLedgerQueries.selectPaymentByIdempotencyKey(scope, key)
+            .executeAsOneOrNull()?.let { row ->
+                PaymentReplayRecord(
+                    row.id, row.amountMinor, row.currencyCode, row.paymentDate, row.recordedAt,
+                    row.methodCode, row.methodLabel, row.transactionReference, row.status,
+                    row.source, row.voidReason, row.idempotencyScope, row.idempotencyKey, row.createdAt
+                )
+            }
+
+    private fun validatePaymentIdempotency(payment: NewPayment) {
+        require(
+            (payment.idempotencyScope == null && payment.idempotencyKey == null) ||
+                (!payment.idempotencyScope.isNullOrBlank() && !payment.idempotencyKey.isNullOrBlank())
+        ) { "کلید تکرارپذیری پرداخت باید همراه Scope غیرخالی ارائه شود." }
+    }
+
+    private fun requireMatchingPaymentReplay(
+        existing: PaymentReplayRecord,
+        payment: NewPayment,
+        normalizedPaymentDate: String?
+    ) {
+        require(
+            existing.id == payment.id &&
+                existing.amountMinor == payment.amountMinor &&
+                existing.currencyCode == payment.currencyCode &&
+                existing.paymentDate == normalizedPaymentDate &&
+                existing.recordedAt == payment.recordedAt &&
+                existing.methodCode == payment.methodCode &&
+                existing.methodLabel == payment.methodLabel &&
+                existing.transactionReference == payment.transactionReference &&
+                existing.status == "CONFIRMED" &&
+                existing.source == "MANUAL" &&
+                existing.voidReason == null &&
+                existing.idempotencyScope == payment.idempotencyScope &&
+                existing.idempotencyKey == payment.idempotencyKey &&
+                existing.createdAt == payment.createdAt
+        ) { "شناسه یا کلید پرداخت قبلاً با اطلاعات متفاوت استفاده شده است." }
+    }
+
     override fun getPayments(): List<FinancialPaymentSummary> {
         val detailsById = database.financialPaymentDetailsQueries
             .selectFinancialPaymentDetails()
@@ -191,13 +257,28 @@ class SqlDelightFinancialLedgerRepository(
         require(payment.id.isNotBlank()) { "شناسه پرداخت معتبر نیست." }
         require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
         require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+        validatePaymentIdempotency(payment)
         val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
         database.transaction {
+            val existingById = readPaymentReplayRecord(payment.id)
+            val existingByKey = if (payment.idempotencyScope != null && payment.idempotencyKey != null) {
+                readPaymentReplayRecord(payment.idempotencyScope, payment.idempotencyKey)
+            } else {
+                null
+            }
+            require(existingById == null || existingByKey == null || existingById.id == existingByKey.id) {
+                "شناسه و کلید تکرارپذیری به دو پرداخت متفاوت اشاره می‌کنند."
+            }
+            val existing = existingByKey ?: existingById
+            if (existing != null) {
+                requireMatchingPaymentReplay(existing, payment, normalizedPaymentDate)
+                return@transaction
+            }
             database.financialLedgerQueries.insertPayment(
                 payment.id, payment.amountMinor, payment.currencyCode, normalizedPaymentDate,
                 payment.recordedAt, payment.methodCode, payment.methodLabel,
-                payment.transactionReference, "CONFIRMED", "MANUAL", null, null, null,
-                payment.createdAt
+                payment.transactionReference, "CONFIRMED", "MANUAL", null,
+                payment.idempotencyScope, payment.idempotencyKey, payment.createdAt
             )
         }
     }
