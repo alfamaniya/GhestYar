@@ -10,6 +10,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,6 +74,7 @@ fun AppScreenContent(
     val row = installmentState.selectedInstallment
     var showAddInstallmentsDialog by remember(plan?.id) { mutableStateOf(false) }
     var showInstallmentPaymentDialog by remember(plan?.id) { mutableStateOf(false) }
+    var ledgerRefreshKey by remember(plan?.id) { mutableIntStateOf(0) }
 
     when (screen) {
         AppScreen.MANAGEMENT -> InstallmentManagementScreen(
@@ -125,24 +128,26 @@ fun AppScreenContent(
         }
         AppScreen.ROWS -> {
             Box(modifier = modifier.fillMaxSize()) {
-                RowsPage(
-                    plan = plan,
-                    rows = rows,
-                    financialLedgerRepository = financialLedgerRepository,
-                    modifier = Modifier.fillMaxSize(),
-                    onUpdateDescription = { id, value ->
-                        installmentState.updateInstallmentDescription(id, value)
-                        onLocalDataChanged()
-                    },
-                    onUpdateAmount = { id, value ->
-                        installmentState.updateInstallmentAmount(id, value)
-                        onLocalDataChanged()
-                    },
-                    onUpdateDueDate = { id, value ->
-                        installmentState.updateInstallmentDueDate(id, value)
-                        onLocalDataChanged()
-                    }
-                )
+                key(ledgerRefreshKey) {
+                    RowsPage(
+                        plan = plan,
+                        rows = rows,
+                        financialLedgerRepository = financialLedgerRepository,
+                        modifier = Modifier.fillMaxSize(),
+                        onUpdateDescription = { id, value ->
+                            installmentState.updateInstallmentDescription(id, value)
+                            onLocalDataChanged()
+                        },
+                        onUpdateAmount = { id, value ->
+                            installmentState.updateInstallmentAmount(id, value)
+                            onLocalDataChanged()
+                        },
+                        onUpdateDueDate = { id, value ->
+                            installmentState.updateInstallmentDueDate(id, value)
+                            onLocalDataChanged()
+                        }
+                    )
+                }
                 if (plan != null) {
                     Column(
                         modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -178,6 +183,7 @@ fun AppScreenContent(
                         onDismiss = { showInstallmentPaymentDialog = false },
                         onSuccess = {
                             installmentState.refresh()
+                            ledgerRefreshKey++
                             onLocalDataChanged()
                         }
                     )
