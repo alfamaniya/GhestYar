@@ -5,13 +5,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteFullException
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.SystemClock
-import android.database.sqlite.SQLiteDatabase
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
@@ -32,6 +33,7 @@ import java.io.FileOutputStream
 import java.security.SecureRandom
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class PlaintextDatabaseMigratorTest {
@@ -41,7 +43,7 @@ class PlaintextDatabaseMigratorTest {
 
     @Before
     fun setUp() {
-        context = ApplicationProvider.getApplicationContext()
+        context = InstrumentationRegistry.getInstrumentation().context
         source = context.getDatabasePath(DATABASE_NAME)
         staging = File(source.parentFile, source.name + STAGING_SUFFIX)
         deleteDatabaseFiles(source)
@@ -245,21 +247,34 @@ class PlaintextDatabaseMigratorTest {
     @Test
     fun killingDedicatedWorkerProcessDuringMigrationLeavesSourceUntouched() {
         val testContext = InstrumentationRegistry.getInstrumentation().context
-        val targetPackage = context.packageName
-        val testSource = context.getDatabasePath(DATABASE_NAME)
+        val testSource = testContext.getDatabasePath(DATABASE_NAME)
         val testStaging = File(testSource.parentFile, testSource.name + STAGING_SUFFIX)
         deleteDatabaseFiles(testSource)
         deleteDatabaseFiles(testStaging)
         createLegacyDatabase(testSource)
 
-        val preferences = testContext.getSharedPreferences(
-            MigrationProcessDeathService.PREFERENCES_NAME,
-            Context.MODE_PRIVATE
-        )
-        preferences.edit().clear().commit()
         val originalHeader = readHeader(testSource)
         val key = validKey()
         val connected = CountDownLatch(1)
+        val startAccepted = CountDownLatch(1)
+        val checkpointReached = CountDownLatch(1)
+        val workerFailure = AtomicReference<String?>()
+        val callbackMessenger = Messenger(object : Handler(Looper.getMainLooper()) {
+            override fun handleMessage(message: Message) {
+                when (message.what) {
+                    MigrationProcessDeathService.MESSAGE_START_ACCEPTED -> startAccepted.countDown()
+                    MigrationProcessDeathService.MESSAGE_CHECKPOINT_REACHED -> checkpointReached.countDown()
+                    MigrationProcessDeathService.MESSAGE_MIGRATION_FAILED -> {
+                        workerFailure.set(
+                            message.data.getString(MigrationProcessDeathService.EXTRA_ERROR_TYPE)
+                        )
+                        startAccepted.countDown()
+                        checkpointReached.countDown()
+                    }
+                    else -> super.handleMessage(message)
+                }
+            }
+        })
         var workerMessenger: Messenger? = null
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: android.os.IBinder?) {
@@ -292,23 +307,23 @@ class PlaintextDatabaseMigratorTest {
                 null,
                 MigrationProcessDeathService.MESSAGE_START
             ).apply {
+                replyTo = callbackMessenger
                 data = Bundle().apply {
                     putByteArray(MigrationProcessDeathService.EXTRA_KEY, key)
-                    putString(MigrationProcessDeathService.EXTRA_TARGET_PACKAGE, targetPackage)
                 }
             }
             worker.send(startMessage)
 
-            val checkpointDeadline = SystemClock.elapsedRealtime() + PROCESS_TIMEOUT_MS
-            while (!preferences.getBoolean(MigrationProcessDeathService.KEY_CHECKPOINT_REACHED, false) &&
-                SystemClock.elapsedRealtime() < checkpointDeadline
-            ) {
-                SystemClock.sleep(50)
-            }
             assertTrue(
-                "Worker process did not reach the encrypted staging checkpoint.",
-                preferences.getBoolean(MigrationProcessDeathService.KEY_CHECKPOINT_REACHED, false)
+                "Worker did not acknowledge MESSAGE_START. Failure: ${workerFailure.get()}",
+                startAccepted.await(PROCESS_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             )
+            assertNull("Migration worker failed: ${workerFailure.get()}", workerFailure.get())
+            assertTrue(
+                "Worker did not reach the encrypted staging checkpoint. Failure: ${workerFailure.get()}",
+                checkpointReached.await(PROCESS_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            )
+            assertNull("Migration worker failed: ${workerFailure.get()}", workerFailure.get())
             assertTrue("The staging file should exist before the worker is killed.", testStaging.exists())
 
             worker.send(Message.obtain(null, MigrationProcessDeathService.MESSAGE_KILL))
@@ -342,7 +357,6 @@ class PlaintextDatabaseMigratorTest {
             }
             deleteDatabaseFiles(testSource)
             deleteDatabaseFiles(testStaging)
-            preferences.edit().clear().commit()
         }
     }
 

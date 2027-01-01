@@ -133,6 +133,29 @@ android {
     }
 }
 
+val sqlCipherAndroidTestJniDir =
+    layout.buildDirectory.dir("generated/androidTest/jniLibs")
+val extractSqlCipherAndroidTestJni =
+    tasks.register<Sync>("extractSqlCipherAndroidTestJni") {
+        from({
+            configurations.getByName("stagingDebugAndroidTestRuntimeClasspath")
+                .filter { it.name.startsWith("sqlcipher-android-") && it.extension == "aar" }
+                .map { zipTree(it) }
+        }) {
+            include("jni/**/*.so")
+            eachFile {
+                path = path.removePrefix("jni/")
+            }
+            includeEmptyDirs = false
+        }
+        into(sqlCipherAndroidTestJniDir)
+    }
+
+android.sourceSets.getByName("androidTest").jniLibs.srcDir(sqlCipherAndroidTestJniDir)
+tasks.matching { it.name.endsWith("AndroidTestJniLibFolders") }.configureEach {
+    dependsOn(extractSqlCipherAndroidTestJni)
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // AGP omits the KMP stdlib module artifact from the isolated Android test APK.
