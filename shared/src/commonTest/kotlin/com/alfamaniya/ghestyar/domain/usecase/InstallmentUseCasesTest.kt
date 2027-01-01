@@ -24,6 +24,11 @@ class InstallmentUseCasesTest {
             this.installments += installments
         }
 
+        override fun addInstallments(planId: String, installments: List<InstallmentItem>) {
+            require(storedPlans.any { it.id == planId && !it.isArchived })
+            this.installments += installments
+        }
+
         override fun updatePlan(plan: PlanItem) {
             val index = storedPlans.indexOfFirst { it.id == plan.id }
             if (index >= 0) storedPlans[index] = storedPlans[index].copy(
