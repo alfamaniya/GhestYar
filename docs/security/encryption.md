@@ -1,19 +1,19 @@
 # امنیت دیتابیس و پشتیبان‌گیری قسط‌یار
 
-- **وضعیت:** دیتابیس محلی با SQLCipher رمزنگاری می‌شود؛ فایل Google Drive یک JSON خوانا و بدون رمزنگاری مستقل است.
+- **وضعیت:** دیتابیس محلی Android با SQLCipher رمزنگاری می‌شود؛ کلید آن با Android Keystore محافظت می‌شود. فایل Google Drive یک JSON خوانا و بدون رمزنگاری مستقل برنامه است.
 - **نسخه فعلی بکاپ در کد:** ۵
 - **نسخه فعلی دیتابیس در کد:** ۸
 - **محدوده بکاپ:** Plan، Installment و شش جدول دفتر مالی.
 - **تصمیم محصول:** رمز جداگانه یا لایه رمزنگاری اختصاصی برای فایل بکاپ اضافه نمی‌شود. مسئولیت نگهداری و امنیت حساب Google با کاربر است.
-- **وضعیت اعتبارسنجی:** CI شماره ۳۳۴ موفق بوده است؛ Suiteهای BackupData/Android Unit و ساخت APK را پوشش می‌دهد، نه آزمون Instrumented SQLCipher روی دستگاه یا تکمیل جریان‌های UI.
+- **وضعیت CI/Release در ۲۰۲۷-۰۱-۰۱:** ساخت و اعتبارسنجی Production Release APK/AAB و ایجاد Draft نسخه v0.1.0 موفق بوده است؛ آزمون SQLCipher روی دستگاه Android و انتشار عمومی هنوز انجام نشده‌اند.
 
-این سند رفتار پیاده‌سازی فعلی مخزن را توضیح می‌دهد. موفقیت ساخت یا آزمون تا پیش از دریافت نتیجه CI ادعا نمی‌شود.
+این سند رفتار پیاده‌سازی فعلی مخزن را توضیح می‌دهد. موفقیت هر Build یا آزمون فقط بر اساس اجرای واقعی و شواهد ثبت‌شده اعلام می‌شود.
 
 ## ۱. معماری کلی
 
 قسط‌یار دو مسیر جداگانه دارد:
 
-1. **دیتابیس محلی:** فایل دیتابیس با SQLCipher رمزنگاری می‌شود و کلید تصادفی آن با کلید AES ذخیره‌شده در Android Keystore محافظت می‌شود.
+1. **دیتابیس محلی:** فایل دیتابیس Android با SQLCipher رمزنگاری می‌شود و کلید تصادفی آن با کلید AES ذخیره‌شده در Android Keystore محافظت می‌شود.
 2. **پشتیبان Google Drive:** داده‌های انتخاب‌شده از دیتابیس به JSON تبدیل و در فضای اختصاصی برنامه یعنی appDataFolder ذخیره می‌شوند. خود فایل JSON رمزنگاری مستقل قسط‌یار ندارد.
 
 رمزنگاری دیتابیس محلی مستقل از فرمت بکاپ است. حفاظت SQLCipher شامل فایل JSON ذخیره‌شده در Drive نمی‌شود. قسط‌یار رمز عبور یا رمزنگاری موازی برای بکاپ اضافه نمی‌کند؛ امنیت حساب و تنظیمات آن بر عهده کاربر و سازوکارهای Google است.
@@ -117,24 +117,32 @@ https://www.googleapis.com/auth/drive.appdata
 - دسترسی غیرمجاز به حساب Google یا مجوز معتبر برنامه می‌تواند محتوای JSON خوانا را در معرض افشا قرار دهد.
 - حفاظت از حساب Google و انتخاب تنظیمات امنیتی آن بر عهده کاربر است؛ برنامه رمز جداگانه یا سامانه امنیتی موازی برای بکاپ ارائه نمی‌کند.
 
-## ۷. محدودیت‌ها و کارهای باقیمانده
+## ۷. وضعیت اعتبارسنجی و کارهای باقیمانده
 
-1. **اعتبارسنجی CI:** تست‌های Shared و Android Unit و ساخت APKهای Debug در CI شماره ۳۳۴ موفق شده‌اند؛ Release نساخته شده و اجرای دستگاهی SQLCipher همچنان باز است.
-2. **آزمون رفت‌وبرگشت Android Unit:** suite Android app برای Fixture مالی، JSON خراب، شناسه تکراری، مرجع نامعتبر و مانده منفی در CI شماره ۳۳۴ موفق شده است؛ Restore واقعی SQLCipher روی دستگاه Android و سناریوهای خارجی Google Drive همچنان جداگانه باقی‌اند.
-3. **آزمون Rollback:** فایل‌های خراب، مرجع نامعتبر، شناسه تکراری و مانده منفی در Android Unit و CI شماره ۳۳۴ پوشش داده شده‌اند؛ اثبات Restore واقعی در میانه Import روی SQLCipher دستگاه هنوز باقی است.
-4. **آزمون Instrumented:** مهاجرت SQLCipher نسخه ۶ تا ۸ و مسیر واقعی Restore روی دستگاه Android واقعی اجرا شود.
-5. **بازبینی UI و مسیر دستگاهی:** بکاپ/بازیابی در مسیر Google Drive و جریان‌های اصلی مالی در UI پیاده‌سازی شده‌اند؛ بازبینی تعاملی، Restore واقعی SQLCipher و سناریوهای خارجی روی دستگاه همچنان باقی‌اند.
+### شواهد جاری
+
+- [Android Test APK run 53157050491](https://github.com/alfamaniya/GhestYar/actions/runs/53157050491) موفق بوده است؛ Shared Unit اجرا، APK امضاشده Staging Debug ساخته و بررسی هویت/گواهی شده و Artifact بارگذاری شده است.
+- [Android Signed Draft Release run 53157069981](https://github.com/alfamaniya/GhestYar/actions/runs/53157069981) موفق بوده است؛ Shared Unit، ساخت Production Release APK/AAB، بررسی هویت، SHA-1 گواهی رسمی، zipalign و امضای AAB موفق شده‌اند و Draft همراه SHA256SUMS ایجاد شده است.
+- [CI مربوط به PR شماره ۸](https://github.com/alfamaniya/GhestYar/actions/runs/53156417004) Shared Unit و هر دو Android Unit Task را موفق اجرا کرده است.
+- CI Push شماره 53156884874 روی main به‌دلیل نبودن نشانگر `[run ci]` در پیام Commit به‌صورت `skipped` پایان یافت؛ این نتیجه شکست آزمون نیست.
+- Draft Release برابر انتشار عمومی نیست. در مخزن دو Draft با نام نسخه v0.1.0 وجود دارند؛ قبل از انتشار باید یک Draft نهایی انتخاب و از انتشار تکراری جلوگیری شود.
+
+### کارهای باز
+
+1. **آزمون Instrumented:** مهاجرت SQLCipher نسخه ۶ تا ۸ و مسیر واقعی Restore روی دستگاه Android واقعی اجرا شود.
+2. **Restore روی دستگاه:** round-trip و Rollback نسخه ۵ با SQLCipher و داده واقعی روی دستگاه آزموده شود؛ سناریوهای خارجی Google Drive نیز بررسی شوند.
+3. **آزمون‌های UI:** بازبینی تعاملی Backup/Restore، خطاها و جریان‌های مالی روی دستگاه واقعی انجام شود.
+4. **آزمون‌های مالی:** تست رقابت چند writer، retry و Sync چنددستگاهی همچنان باقی است.
 
 ## ۸. اجرای آزمون Instrumented روی دستگاه واقعی
 
 شبیه‌ساز برای این پروژه لازم نیست. برای اجرای آزمون SQLCipher، یک دستگاه Android واقعی را با USB debugging به محیط توسعه متصل و سپس دستور زیر را اجرا کنید:
 
 ~~~bash
-gradle :composeApp:connectedStagingDebugAndroidTest
+./gradlew :composeApp:connectedStagingDebugAndroidTest
 ~~~
 
 این آزمون به‌صورت خودکار در CI عادی اجرا نمی‌شود؛ نتیجه آن باید جداگانه از گزارش آزمون دستگاه ثبت شود.
-
 
 ## ۹. امضای Android و Secrets در GitHub Actions
 
@@ -152,3 +160,20 @@ gradle :composeApp:connectedStagingDebugAndroidTest
 SHA-1 گواهی مورد انتظار پروژه `15814ffd344e272549c4c31830fbc6aa5e6c2ebf` است و Workflowهای ساخت APK/Release آن را روی Artifact خروجی کنترل می‌کنند.
 
 CI آزمون‌های Shared و Android Unit را بدون Secrets اجرا می‌کند. ساخت APK امضاشده در Pull Requestها عمداً Skip می‌شود، زیرا Secrets نباید در اختیار کد PR، به‌ویژه Forkها، قرار گیرند. APKهای Debug مربوط به هر دو Flavor فقط پس از موفقیت آزمون‌ها و در Push به `main` یا `develop`، یا اجرای دستی روی همین شاخه‌ها، با Environment رسمی ساخته می‌شوند. در نتیجه Fork PR بدون Secret می‌تواند آزمون‌ها را اجرا کند، اما Artifact امضاشده تولید نمی‌کند.
+
+### مسیر artifactهای Production Release
+
+Workflow انتشار فقط Variant تولیدی را می‌سازد:
+
+~~~bash
+./gradlew :composeApp:assembleProductionRelease :composeApp:bundleProductionRelease
+~~~
+
+خروجی‌های مورد انتظار:
+
+~~~text
+composeApp/build/outputs/apk/production/release/composeApp-production-release.apk
+composeApp/build/outputs/bundle/productionRelease/composeApp-production-release.aab
+~~~
+
+این مسیرها با اجرای موفق Workflow شماره 53157069981 در ۱ ژانویه ۲۰۲۷ تأیید شده‌اند.
