@@ -207,7 +207,7 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "مبلغ اقساط اولیه (ریال، اختیاری)") { fieldModifier ->
+                FormInputRow(label = "مبلغ اولیه (ریال)") { fieldModifier ->
                     CenteredTextField(
                         value = amount,
                         onValueChange = {
@@ -224,7 +224,7 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "مبلغ پیش‌فرض اقساط بعدی (ریال، اختیاری)") { fieldModifier ->
+                FormInputRow(label = "پیش‌فرض اقساط بعدی") { fieldModifier ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         CenteredTextField(
                             value = defaultAmount,
