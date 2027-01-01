@@ -1,0 +1,11 @@
+-- User-entered payment metadata and the reason for a voided record.
+-- System identity, idempotency and timestamps remain internal.
+selectFinancialPaymentDetails:
+SELECT
+    id AS paymentId,
+    methodCode,
+    methodLabel,
+    transactionReference,
+    voidReason
+FROM Payment
+ORDER BY recordedAt DESC, id;
