@@ -194,6 +194,9 @@ class InstallmentUseCasesTest {
             update(plan.copy(firstDueDate = "1405/13/01"))
         }
         assertFailsWith<IllegalArgumentException> {
+            update(plan.copy(createdDate = "1405/13/01"))
+        }
+        assertFailsWith<IllegalArgumentException> {
             update(plan.copy(installmentCount = 0L))
         }
         assertFailsWith<IllegalArgumentException> {
