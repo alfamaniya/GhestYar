@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.calendar.FinancialCalendarScreen
+import com.alfamaniya.ghestyar.feature.calendar.CalendarDayScreen
 import com.alfamaniya.ghestyar.feature.help.HelpScreen
 import com.alfamaniya.ghestyar.feature.finance.FinancialLedgerScreen
 import com.alfamaniya.ghestyar.feature.finance.InstallmentPaymentDialog
@@ -202,6 +203,21 @@ fun AppScreenContent(
             installments = allInstallments,
             plans = installmentState.plans,
             financialLedgerRepository = financialLedgerRepository,
+            selectedDate = navigationState.selectedCalendarDate,
+            onSelectedDateChange = navigationState::updateCalendarDate,
+            onOpenDay = navigationState::openCalendarDay,
+            modifier = modifier
+        )
+        AppScreen.CALENDAR_DAY -> CalendarDayScreen(
+            date = navigationState.selectedCalendarDayDate,
+            installments = allInstallments,
+            plans = installmentState.plans,
+            financialLedgerRepository = financialLedgerRepository,
+            onBack = navigationState::goBack,
+            onOpenPlan = { planId ->
+                installmentState.selectPlan(planId)
+                navigationState.navigateTo(AppScreen.ROWS)
+            },
             modifier = modifier
         )
         AppScreen.SETTINGS -> SettingsScreen(
