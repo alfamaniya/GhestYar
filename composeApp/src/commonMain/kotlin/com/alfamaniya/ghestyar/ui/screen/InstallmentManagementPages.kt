@@ -131,7 +131,7 @@ fun RowsPage(
                 .associateBy { it.installmentId }
         } ?: emptyMap()
     }
-    val balances = remember(plan?.id, rows) {
+    val balances = remember(plan?.id, rows, legacyRefreshKey) {
         plan?.let { selectedPlan ->
             financialLedgerRepository
                 .getInstallmentBalances(selectedPlan.id)
