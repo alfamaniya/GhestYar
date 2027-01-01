@@ -1,8 +1,7 @@
 package com.alfamaniya.ghestyar.data.repository
 
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
-import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
-import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeOptionalJalaliDate
 import com.alfamaniya.ghestyar.domain.repository.FinancialChargeSummary
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
@@ -101,12 +100,13 @@ class SqlDelightFinancialLedgerRepository(
     }
 
     override fun recordPayment(payment: NewPayment) {
-        require(payment.id.isNotBlank())
+        require(payment.id.isNotBlank()) { "شناسه پرداخت معتبر نیست." }
         require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
         require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+        val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
         database.transaction {
             database.financialLedgerQueries.insertPayment(
-                payment.id, payment.amountMinor, payment.currencyCode, payment.paymentDate,
+                payment.id, payment.amountMinor, payment.currencyCode, normalizedPaymentDate,
                 payment.recordedAt, payment.methodCode, payment.methodLabel,
                 payment.transactionReference, "CONFIRMED", "MANUAL", null, null, null,
                 payment.createdAt
@@ -128,13 +128,7 @@ class SqlDelightFinancialLedgerRepository(
             "تمام مبلغ پرداخت باید به قسط انتخاب‌شده تخصیص یابد."
         }
         require(allocation.amountMinor > 0L) { "مبلغ تخصیص باید بیشتر از صفر باشد." }
-        val normalizedPaymentDate = payment.paymentDate
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.let(::normalizeJalaliDate)
-        require(normalizedPaymentDate == null || isValidJalaliDate(normalizedPaymentDate)) {
-            "تاریخ پرداخت شمسی معتبر نیست."
-        }
+        val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
 
         database.transaction {
             val plan = database.planQueries.selectPlans().executeAsList()
@@ -306,9 +300,10 @@ class SqlDelightFinancialLedgerRepository(
     }
 
     override fun recordUnallocatedRefund(refund: NewUnallocatedRefund) {
-        require(refund.id.isNotBlank())
+        require(refund.id.isNotBlank()) { "شناسه بازپرداخت معتبر نیست." }
         require(refund.amountMinor > 0L) { "مبلغ بازپرداخت باید بیشتر از صفر باشد." }
-        require(refund.currencyCode.isNotBlank())
+        require(refund.currencyCode.isNotBlank()) { "واحد پول بازپرداخت مشخص نشده است." }
+        val normalizedRefundDate = normalizeOptionalJalaliDate(refund.refundDate, "بازپرداخت")
         database.transaction {
             val available = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
@@ -318,7 +313,7 @@ class SqlDelightFinancialLedgerRepository(
             }
             database.financialLedgerQueries.insertPaymentRefund(
                 refund.id, refund.paymentId, refund.amountMinor, refund.currencyCode,
-                refund.refundDate, refund.recordedAt, refund.referenceNumber,
+                normalizedRefundDate, refund.recordedAt, refund.referenceNumber,
                 "CONFIRMED", refund.reason, refund.createdAt
             )
         }
@@ -330,9 +325,10 @@ class SqlDelightFinancialLedgerRepository(
         }
 
     override fun recordRefund(refund: NewUnallocatedRefund, reversals: List<NewRefundReversal>) {
-        require(refund.id.isNotBlank())
+        require(refund.id.isNotBlank()) { "شناسه بازپرداخت معتبر نیست." }
         require(refund.amountMinor > 0L) { "مبلغ بازپرداخت باید بیشتر از صفر باشد." }
-        require(refund.currencyCode.isNotBlank())
+        require(refund.currencyCode.isNotBlank()) { "واحد پول بازپرداخت مشخص نشده است." }
+        val normalizedRefundDate = normalizeOptionalJalaliDate(refund.refundDate, "بازپرداخت")
         require(reversals.all { it.amountMinor > 0L && it.id.isNotBlank() && it.createdByDeviceId.isNotBlank() })
         require(reversals.map { it.allocationId }.distinct().size == reversals.size) {
             "هر تخصیص فقط یک‌بار در فهرست معکوس‌سازی وارد شود."
@@ -363,7 +359,7 @@ class SqlDelightFinancialLedgerRepository(
             }
             database.financialLedgerQueries.insertPaymentRefund(
                 refund.id, refund.paymentId, refund.amountMinor, refund.currencyCode,
-                refund.refundDate, refund.recordedAt, refund.referenceNumber,
+                normalizedRefundDate, refund.recordedAt, refund.referenceNumber,
                 "CONFIRMED", refund.reason, refund.createdAt
             )
             reversals.forEach { reversal ->
