@@ -3,12 +3,13 @@ package com.alfamaniya.ghestyar.ui.screen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.domain.date.addJalaliMonths
@@ -29,7 +29,7 @@ fun AddInstallmentsToPlanDialog(
     plan: PlanItem,
     existingInstallments: List<InstallmentItem>,
     onDismiss: () -> Unit,
-    onConfirm: (count: Int, amountMinor: Long?) -> Unit
+    onConfirm: (count: Int, amountMinor: Long?) -> Boolean
 ) {
     var countDraft by remember(plan.id) { mutableStateOf("") }
     var amountDraft by remember(plan.id) { mutableStateOf(plan.defaultAmountMinor?.toString().orEmpty()) }
@@ -104,7 +104,7 @@ fun AddInstallmentsToPlanDialog(
                     amountDraft.isNotBlank() && amount == null -> errorMessage = "مبلغ واردشده معتبر نیست."
                     else -> {
                         try {
-                            onConfirm(count, amount)
+                            if (onConfirm(count, amount)) onDismiss()
                         } catch (error: Exception) {
                             errorMessage = error.message ?: "افزودن اقساط انجام نشد."
                         }
