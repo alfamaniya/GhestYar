@@ -145,6 +145,11 @@ fun AppScreenContent(
                         onUpdateDueDate = { id, value ->
                             installmentState.updateInstallmentDueDate(id, value)
                             onLocalDataChanged()
+                        },
+                        onFinancialDataChanged = {
+                            installmentState.refresh()
+                            ledgerRefreshKey++
+                            onLocalDataChanged()
                         }
                     )
                 }
