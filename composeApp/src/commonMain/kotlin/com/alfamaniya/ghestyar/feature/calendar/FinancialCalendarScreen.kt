@@ -8,30 +8,32 @@ import com.alfamaniya.ghestyar.data.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 
 /**
- * Adapts the existing calendar presentation to financial-ledger balances.
- * The legacy isPaid flag is never used as a source of current settlement state.
+ * Supplies ledger-derived balances directly to the calendar.
+ * The legacy Installment.isPaid flag is not copied or read for calendar status.
  */
 @Composable
 fun FinancialCalendarScreen(
     installments: List<InstallmentItem>,
     plans: List<PlanItem>,
     financialLedgerRepository: FinancialLedgerRepository,
+    selectedDate: String?,
+    onSelectedDateChange: (String) -> Unit,
+    onOpenDay: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val financialInstallments = remember(installments, plans) {
-        val balances = plans
-            .flatMap { plan -> financialLedgerRepository.getInstallmentBalances(plan.id) }
-            .associate { it.installmentId to it.balanceMinor }
-
-        installments.map { installment ->
-            val balance = balances[installment.id] ?: installment.amountMinor
-            installment.copy(isPaid = balance <= 0L)
-        }
+    val balancesByInstallment = remember(installments, plans, financialLedgerRepository) {
+        plans.flatMap { plan ->
+            financialLedgerRepository.getInstallmentBalances(plan.id)
+        }.associate { it.installmentId to it.balanceMinor }
     }
 
     CalendarScreen(
-        installments = financialInstallments,
+        installments = installments,
         plans = plans,
+        balancesByInstallment = balancesByInstallment,
+        selectedDate = selectedDate,
+        onSelectedDateChange = onSelectedDateChange,
+        onOpenDay = onOpenDay,
         modifier = modifier
     )
 }
