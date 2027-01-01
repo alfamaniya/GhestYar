@@ -5,6 +5,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val androidTestKotlinStdlib by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
 kotlin {
     androidTarget()
     sourceSets {
@@ -33,7 +39,6 @@ kotlin {
             implementation("app.cash.sqldelight:sqlite-driver:2.0.2")
         }
         androidInstrumentedTest.dependencies {
-            implementation(kotlin("stdlib"))
             implementation("androidx.test:runner:1.6.2")
             implementation("androidx.test:core:1.6.1")
             implementation("androidx.test.ext:junit:1.2.1")
@@ -129,4 +134,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // AGP omits the KMP stdlib module artifact from the isolated Android test APK.
+    add(androidTestKotlinStdlib.name, kotlin("stdlib"))
+    androidTestImplementation(files(androidTestKotlinStdlib))
 }
