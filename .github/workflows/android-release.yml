@@ -98,7 +98,7 @@ jobs:
       - name: Run shared unit tests
         run: gradle :shared:testDebugUnitTest
 
-      - name: Build signed release APK and AAB
+      - name: Build signed production release APK and AAB
         env:
           GHESYAR_RELEASE_STORE_PASSWORD: ${{ secrets.GHESYAR_RELEASE_STORE_PASSWORD }}
           GHESYAR_RELEASE_KEY_ALIAS: ${{ secrets.GHESYAR_RELEASE_KEY_ALIAS }}
@@ -107,18 +107,26 @@ jobs:
           test -n "$GHESYAR_RELEASE_STORE_PASSWORD"
           test -n "$GHESYAR_RELEASE_KEY_ALIAS"
           test -n "$GHESYAR_RELEASE_KEY_PASSWORD"
-          gradle :composeApp:assembleRelease :composeApp:bundleRelease
+          gradle :composeApp:assembleProductionRelease :composeApp:bundleProductionRelease
 
-      - name: Verify signed release identity and artifacts
+      - name: Verify signed production release identity and artifacts
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
-          APK="composeApp/build/outputs/apk/release/composeApp-release.apk"
-          AAB="composeApp/build/outputs/bundle/release/composeApp-release.aab"
+          APK="composeApp/build/outputs/apk/production/release/composeApp-production-release.apk"
+          AAB="composeApp/build/outputs/bundle/productionRelease/composeApp-production-release.aab"
           EXPECTED_SHA1="15814ffd344e272549c4c31830fbc6aa5e6c2ebf"
-          test -s "$APK"
-          test -s "$AAB"
+          test -s "$APK" || {
+            echo "Missing production APK: $APK"
+            find composeApp/build/outputs/apk -maxdepth 3 -type f -print 2>/dev/null || true
+            exit 1
+          }
+          test -s "$AAB" || {
+            echo "Missing production AAB: $AAB"
+            find composeApp/build/outputs/bundle -maxdepth 3 -type f -print 2>/dev/null || true
+            exit 1
+          }
 
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
