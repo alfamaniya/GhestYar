@@ -92,6 +92,112 @@ class SqlDelightFinancialLedgerRepository(
         ) { "شناسه تخصیص قبلاً با اطلاعات متفاوت استفاده شده است." }
     }
 
+    private data class RefundReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val amountMinor: Long,
+        val currencyCode: String,
+        val refundDate: String?,
+        val recordedAt: Long,
+        val referenceNumber: String?,
+        val status: String,
+        val reason: String?,
+        val createdAt: Long
+    )
+
+    private data class RefundReversalReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val paymentAllocationId: String,
+        val refundId: String?,
+        val amountMinor: Long,
+        val reasonCode: String,
+        val createdAt: Long,
+        val createdByDeviceId: String
+    )
+
+    private data class ChargeReplayRecord(
+        val id: String,
+        val planId: String,
+        val installmentId: String?,
+        val type: String,
+        val effect: String,
+        val title: String,
+        val amountMinor: Long,
+        val effectiveDate: String,
+        val status: String,
+        val description: String?,
+        val createdAt: Long,
+        val modifiedAt: Long
+    )
+
+    private fun readRefundReplayRecord(refundId: String): RefundReplayRecord? =
+        database.financialLedgerQueries.selectPaymentRefundById(refundId)
+            .executeAsOneOrNull()?.let { row ->
+                RefundReplayRecord(
+                    row.id, row.paymentId, row.amountMinor, row.currencyCode, row.refundDate,
+                    row.recordedAt, row.referenceNumber, row.status, row.reason, row.createdAt
+                )
+            }
+
+    private fun readRefundReversalReplayRecords(refundId: String): List<RefundReversalReplayRecord> =
+        database.financialLedgerQueries.selectPaymentRefundReversals(refundId)
+            .executeAsList().map { row ->
+                RefundReversalReplayRecord(
+                    row.id, row.paymentId, row.paymentAllocationId, row.refundId,
+                    row.amountMinor, row.reasonCode, row.createdAt, row.createdByDeviceId
+                )
+            }
+
+    private fun requireMatchingRefundReplay(
+        existing: RefundReplayRecord,
+        refund: NewUnallocatedRefund,
+        normalizedRefundDate: String?
+    ) {
+        require(
+            existing.id == refund.id &&
+                existing.paymentId == refund.paymentId &&
+                existing.amountMinor == refund.amountMinor &&
+                existing.currencyCode == refund.currencyCode &&
+                existing.refundDate == normalizedRefundDate &&
+                existing.recordedAt == refund.recordedAt &&
+                existing.referenceNumber == refund.referenceNumber &&
+                existing.status == "CONFIRMED" &&
+                existing.reason == refund.reason &&
+                existing.createdAt == refund.createdAt
+        ) { "شناسه بازپرداخت قبلاً با اطلاعات متفاوت استفاده شده است." }
+    }
+
+    private data class AllocationReversalReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val paymentAllocationId: String,
+        val refundId: String?,
+        val amountMinor: Long,
+        val reasonCode: String,
+        val createdAt: Long,
+        val createdByDeviceId: String
+    )
+
+    private fun readAllocationReversalReplayRecord(reversalId: String): AllocationReversalReplayRecord? =
+        database.financialLedgerQueries.selectPaymentAllocationReversalById(reversalId)
+            .executeAsOneOrNull()?.let { row ->
+                AllocationReversalReplayRecord(
+                    row.id, row.paymentId, row.paymentAllocationId, row.refundId,
+                    row.amountMinor, row.reasonCode, row.createdAt, row.createdByDeviceId
+                )
+            }
+
+    private fun readChargeReplayRecord(chargeId: String): ChargeReplayRecord? =
+        database.financialLedgerQueries.selectInstallmentChargeById(chargeId)
+            .executeAsOneOrNull()?.let { row ->
+                ChargeReplayRecord(
+                    row.id, row.planId, row.installmentId, row.type, row.effect, row.title,
+                    row.amountMinor, row.effectiveDate, row.status, row.description,
+                    row.createdAt, row.modifiedAt
+                )
+            }
+
     private fun validatePaymentIdempotency(payment: NewPayment) {
         require(
             (payment.idempotencyScope == null && payment.idempotencyKey == null) ||
