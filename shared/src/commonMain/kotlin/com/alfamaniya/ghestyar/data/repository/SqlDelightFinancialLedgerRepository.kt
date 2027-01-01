@@ -572,6 +572,33 @@ class SqlDelightFinancialLedgerRepository(
         }
 
         database.transaction {
+            val existingReversal = readAllocationReversalReplayRecord(correction.reversalId)
+            if (existingReversal != null) {
+                require(
+                    existingReversal.id == correction.reversalId &&
+                        existingReversal.paymentAllocationId == correction.allocationId &&
+                        existingReversal.refundId == null &&
+                        existingReversal.amountMinor == correction.amountMinor &&
+                        existingReversal.reasonCode == correction.reasonCode &&
+                        existingReversal.createdAt == correction.createdAt &&
+                        existingReversal.createdByDeviceId == correction.createdByDeviceId
+                ) { "شناسه اصلاح تخصیص قبلاً با اطلاعات متفاوت استفاده شده است." }
+
+                if (correction.reasonCode == "REALLOCATION") {
+                    val replacement = readAllocationReplayRecord(
+                        requireNotNull(correction.replacementAllocationId)
+                    ) ?: error("معکوس‌سازی قبلی بدون تخصیص جایگزین مورد انتظار پیدا شد.")
+                    require(
+                        replacement.paymentId == existingReversal.paymentId &&
+                            replacement.installmentId == correction.targetInstallmentId &&
+                            replacement.chargeId == null &&
+                            replacement.amountMinor == correction.amountMinor &&
+                            replacement.createdAt == correction.createdAt
+                    ) { "تخصیص جایگزین قبلی با درخواست تکراری مطابقت ندارد." }
+                }
+                return@transaction
+            }
+
             val source = database.financialLedgerQueries
                 .selectAllocationForCorrection(correction.allocationId)
                 .executeAsOneOrNull()
