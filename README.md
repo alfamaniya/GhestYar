@@ -132,7 +132,7 @@ GHESYAR_RELEASE_KEY_ALIAS
 GHESYAR_RELEASE_KEY_PASSWORD
 ~~~
 
-در GitHub Actions نیز این چهار Repository Secret باید تنظیم باشند؛ مقادیر آن‌ها نباید در مخزن یا فایل متنی ثبت شوند:
+در GitHub Actions، هر چهار مقدار باید به‌صورت **Environment Secrets** در Environment با نام دقیق `ghestyar-release` ذخیره شوند؛ این Environment در هر سه Workflow ساخت APK و انتشار استفاده می‌شود. از ثبت این مقادیر در Repository Secrets، فایل‌های مخزن یا خروجی لاگ خودداری کن:
 
 ~~~text
 GHESYAR_RELEASE_KEYSTORE_BASE64
@@ -166,7 +166,7 @@ GHESYAR_RELEASE_KEY_PASSWORD
 - Commitهای میانی را بدون این نشانگر ثبت کن؛ در نتیجه Job آزمون و Build اجرا نمی‌شود.
 - روی آخرین Commit مجموعه، نشانگر [run ci] را در پیام Commit قرار بده تا CI یک بار برای وضعیت نهایی اجرا شود.
 - Pull Requestها همچنان به‌طور خودکار CI را اجرا می‌کنند.
-- CI شماره ۳۳۴ آزمون‌های Shared و هر دو تست Android Unit composeApp را در flavorهای Staging و Production موفق کرده و APKهای Debug امضاشده را نیز ساخته و امضا/هویت آن‌ها را بررسی کرده است. تست‌ها نیازی به Emulator ندارند. Guard امضای Android نام‌های صریح Taskهای `assemble*` و `bundle*` را بررسی می‌کند؛ Keystore Release فقط برای Artifactهای واقعی الزامی است، نه Unit Testها.
+- Job آزمون CI مستقل از Secrets است و فقط آزمون‌های Shared و Android Unit هر دو flavor را اجرا می‌کند. Job جداگانه ساخت APK امضاشده فقط پس از موفقیت آزمون‌ها و روی Push شاخه‌های `main`/`develop` یا اجرای دستی روی همین شاخه‌ها فعال می‌شود؛ هر دو APK Staging و Production را با Keystore رسمی می‌سازد و SHA-1 گواهی را کنترل می‌کند. در تمام Pull Requestها، از جمله Forkها، ساخت APK امضاشده Skip می‌شود و علت در گزارش Job آزمون اعلام می‌شود. Unit Testها به Keystore نیاز ندارند. Guard Gradle برای همه Taskهای `assemble*` و `bundle*` همچنان فعال است و هیچ fallback به Debug key وجود ندارد.
 - آزمون Instrumented واقعی SQLCipher در `composeApp/src/androidInstrumentedTest` نگهداری می‌شود و با اتصال دستگاه Android از طریق ADB قابل اجراست؛ این آزمون جزو CI عادی نیست و نتیجه آن تا اجرای موفق روی دستگاه، تأییدشده محسوب نمی‌شود. تست Process Death از `MigrationProcessDeathService` test-only استفاده می‌کند؛ signature permission توسط manifest برنامه اصلی تعریف و توسط androidTest manifest با همان نام درخواست می‌شود، سرویس فقط در manifest تست export شده و در APK تولیدی وجود ندارد.
 - اجرای دستی از بخش Actions و گردش‌کار CI با گزینه Run workflow نیز فعال است.
 - اگر اجرای جدیدی برای همان شاخه آغاز شود، اجرای قبلی لغو می‌شود و اجرای جدید اولویت می‌گیرد.
@@ -181,12 +181,12 @@ feat: complete backup restore guard [run ci]
 
 ## دستورات متداول
 
-مخزن در حال حاضر فایل Gradle Wrapper (gradlew) ندارد؛ دستورات زیر به نصب Gradle در محیط اجرا نیاز دارند. برای ساخت APK/AAB باید Keystore و متغیرهای محیطی امضا در همان محیط حاضر باشند.
+مخزن فایل Gradle Wrapper دارد؛ در محیط محلی از `./gradlew` (یا `gradlew.bat` در Windows) استفاده کن. برای ساخت هر APK/AAB، فایل `composeApp/ghestyar-release.keystore` و سه متغیر محیطی امضا باید حاضر باشند. GitHub Actions فایل Keystore را از Environment Secret با نام `GHESYAR_RELEASE_KEYSTORE_BASE64` در Environment `ghestyar-release` بازسازی می‌کند.
 
 اجرای آزمون‌های واحد ماژول مشترک:
 
 ~~~bash
-gradle :shared:testDebugUnitTest
+./gradlew :shared:testDebugUnitTest
 ~~~
 
 اجرای آزمون‌های Android Unit ماژول composeApp برای هر دو flavor Debug، بدون Emulator:
