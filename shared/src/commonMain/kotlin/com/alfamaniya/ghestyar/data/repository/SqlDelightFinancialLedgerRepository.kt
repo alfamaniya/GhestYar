@@ -9,6 +9,8 @@ import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
 import com.alfamaniya.ghestyar.domain.repository.FinancialRefundSummary
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
 import com.alfamaniya.ghestyar.domain.repository.FinancialChargeBalance
+import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentHistoryEntry
+import com.alfamaniya.ghestyar.domain.repository.NewInstallmentAllocationCorrection
 import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
@@ -73,6 +75,30 @@ class SqlDelightFinancialLedgerRepository(
         database.financialLedgerQueries.selectFinancialChargeBalances(planId).executeAsList().map {
             FinancialChargeBalance(it.chargeId, it.planId, it.installmentId, it.balanceMinor)
         }
+
+    override fun getInstallmentHistory(installmentId: String): List<FinancialInstallmentHistoryEntry> {
+        require(installmentId.isNotBlank()) { "شناسه قسط معتبر نیست." }
+        return database.financialLedgerQueries
+            .selectInstallmentFinancialHistory(installmentId, installmentId, installmentId)
+            .executeAsList()
+            .map { event ->
+                FinancialInstallmentHistoryEntry(
+                    eventId = event.eventId,
+                    eventType = event.eventType,
+                    amountMinor = event.amountMinor,
+                    currencyCode = event.currencyCode,
+                    eventDate = event.eventDate,
+                    recordedAt = event.recordedAt,
+                    status = event.status,
+                    title = event.title,
+                    description = event.description,
+                    referenceNumber = event.referenceNumber,
+                    paymentId = event.paymentId,
+                    allocationId = event.allocationId,
+                    remainingAmountMinor = event.remainingAmountMinor
+                )
+            }
+    }
 
     override fun recordPayment(payment: NewPayment) {
         require(payment.id.isNotBlank())
@@ -193,6 +219,89 @@ class SqlDelightFinancialLedgerRepository(
                 allocation.id, allocation.paymentId, allocation.planId, allocation.installmentId,
                 allocation.chargeId, allocation.amountMinor, allocation.createdAt
             )
+        }
+    }
+
+    /**
+     * Appends a correction reversal. A REALLOCATION also inserts its replacement allocation
+     * in the same transaction, so a partially moved amount is never left in an intermediate state.
+     */
+    override fun correctInstallmentAllocation(correction: NewInstallmentAllocationCorrection) {
+        require(correction.reversalId.isNotBlank()) { "شناسه اصلاح تخصیص معتبر نیست." }
+        require(correction.allocationId.isNotBlank()) { "شناسه تخصیص معتبر نیست." }
+        require(correction.amountMinor > 0L) { "مبلغ اصلاح باید بیشتر از صفر باشد." }
+        require(correction.createdByDeviceId.isNotBlank()) { "شناسه دستگاه معتبر نیست." }
+        require(correction.reasonCode in setOf("CORRECTION", "REALLOCATION")) {
+            "نوع اصلاح تخصیص معتبر نیست."
+        }
+        when (correction.reasonCode) {
+            "CORRECTION" -> require(
+                correction.targetInstallmentId == null && correction.replacementAllocationId == null
+            ) { "اصلاح ساده نباید مقصد جدید داشته باشد." }
+            "REALLOCATION" -> require(
+                !correction.targetInstallmentId.isNullOrBlank() &&
+                    !correction.replacementAllocationId.isNullOrBlank()
+            ) { "برای انتقال تخصیص، قسط مقصد و شناسه تخصیص جدید لازم است." }
+        }
+
+        database.transaction {
+            val source = database.financialLedgerQueries
+                .selectAllocationForCorrection(correction.allocationId)
+                .executeAsOneOrNull()
+                ?: error("تخصیص موردنظر پیدا نشد.")
+            require(source.paymentStatus == "CONFIRMED") {
+                "فقط تخصیص پرداخت تأییدشده قابل اصلاح است."
+            }
+            require(source.installmentId != null) {
+                "فقط تخصیص متصل به قسط از این صفحه قابل اصلاح است."
+            }
+            require(correction.amountMinor <= source.netAllocationMinor) {
+                "مبلغ اصلاح از مانده فعلی تخصیص بیشتر است."
+            }
+
+            if (correction.reasonCode == "REALLOCATION") {
+                val targetInstallmentId = requireNotNull(correction.targetInstallmentId)
+                require(targetInstallmentId != source.installmentId) {
+                    "قسط مقصد باید با قسط مبدأ متفاوت باشد."
+                }
+                val targetPlanId = database.financialLedgerQueries
+                    .selectInstallmentPlanForCorrection(targetInstallmentId)
+                    .executeAsOneOrNull()
+                    ?: error("قسط مقصد پیدا نشد.")
+                require(targetPlanId == source.planId) {
+                    "انتقال تخصیص فقط داخل همان برنامه اقساط مجاز است."
+                }
+                val destinationBalance = database.financialLedgerQueries
+                    .selectInstallmentBalanceForUpdate(targetInstallmentId)
+                    .executeAsOneOrNull()
+                    ?: error("مانده قسط مقصد پیدا نشد.")
+                require(correction.amountMinor <= destinationBalance) {
+                    "مبلغ انتقال از مانده قسط مقصد بیشتر است."
+                }
+            }
+
+            database.financialLedgerQueries.insertPaymentAllocationReversal(
+                correction.reversalId,
+                source.paymentId,
+                correction.allocationId,
+                null,
+                correction.amountMinor,
+                correction.reasonCode,
+                correction.createdAt,
+                correction.createdByDeviceId
+            )
+
+            if (correction.reasonCode == "REALLOCATION") {
+                database.financialLedgerQueries.insertPaymentAllocation(
+                    requireNotNull(correction.replacementAllocationId),
+                    source.paymentId,
+                    source.planId,
+                    requireNotNull(correction.targetInstallmentId),
+                    null,
+                    correction.amountMinor,
+                    correction.createdAt
+                )
+            }
         }
     }
 
