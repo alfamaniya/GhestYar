@@ -58,6 +58,40 @@ class SqlDelightFinancialLedgerRepository(
                 )
             }
 
+    private data class AllocationReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val planId: String,
+        val installmentId: String?,
+        val chargeId: String?,
+        val amountMinor: Long,
+        val createdAt: Long
+    )
+
+    private fun readAllocationReplayRecord(allocationId: String): AllocationReplayRecord? =
+        database.financialLedgerQueries.selectPaymentAllocationById(allocationId)
+            .executeAsOneOrNull()?.let { row ->
+                AllocationReplayRecord(
+                    row.id, row.paymentId, row.planId, row.installmentId,
+                    row.chargeId, row.allocatedAmountMinor, row.createdAt
+                )
+            }
+
+    private fun requireMatchingAllocationReplay(
+        existing: AllocationReplayRecord,
+        allocation: NewPaymentAllocation
+    ) {
+        require(
+            existing.id == allocation.id &&
+                existing.paymentId == allocation.paymentId &&
+                existing.planId == allocation.planId &&
+                existing.installmentId == allocation.installmentId &&
+                existing.chargeId == allocation.chargeId &&
+                existing.amountMinor == allocation.amountMinor &&
+                existing.createdAt == allocation.createdAt
+        ) { "شناسه تخصیص قبلاً با اطلاعات متفاوت استفاده شده است." }
+    }
+
     private fun validatePaymentIdempotency(payment: NewPayment) {
         require(
             (payment.idempotencyScope == null && payment.idempotencyKey == null) ||
@@ -288,6 +322,7 @@ class SqlDelightFinancialLedgerRepository(
         require(payment.id.isNotBlank()) { "شناسه پرداخت معتبر نیست." }
         require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
         require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+        validatePaymentIdempotency(payment)
         require(allocation.id.isNotBlank()) { "شناسه تخصیص معتبر نیست." }
         require(allocation.paymentId == payment.id) { "تخصیص باید به همین پرداخت متصل باشد." }
         require(allocation.installmentId.isNullOrBlank().not() && allocation.chargeId == null) {
@@ -300,6 +335,24 @@ class SqlDelightFinancialLedgerRepository(
         val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
 
         database.transaction {
+            val existingById = readPaymentReplayRecord(payment.id)
+            val existingByKey = if (payment.idempotencyScope != null && payment.idempotencyKey != null) {
+                readPaymentReplayRecord(payment.idempotencyScope, payment.idempotencyKey)
+            } else {
+                null
+            }
+            require(existingById == null || existingByKey == null || existingById.id == existingByKey.id) {
+                "شناسه و کلید تکرارپذیری به دو پرداخت متفاوت اشاره می‌کنند."
+            }
+            val existingPayment = existingByKey ?: existingById
+            if (existingPayment != null) {
+                requireMatchingPaymentReplay(existingPayment, payment, normalizedPaymentDate)
+                val existingAllocation = readAllocationReplayRecord(allocation.id)
+                    ?: error("پرداخت قبلی بدون تخصیص اتمیک مورد انتظار پیدا شد؛ تکرار درخواست امن نیست.")
+                requireMatchingAllocationReplay(existingAllocation, allocation)
+                return@transaction
+            }
+
             val plan = database.planQueries.selectPlans().executeAsList()
                 .firstOrNull { it.id == allocation.planId }
                 ?: error("برنامه قسط پیدا نشد.")
@@ -328,8 +381,8 @@ class SqlDelightFinancialLedgerRepository(
                 "CONFIRMED",
                 "MANUAL",
                 null,
-                null,
-                null,
+                payment.idempotencyScope,
+                payment.idempotencyKey,
                 payment.createdAt
             )
 
