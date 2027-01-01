@@ -1,7 +1,11 @@
 package com.alfamaniya.ghestyar.ui.navigation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,11 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
 import com.alfamaniya.ghestyar.feature.calendar.FinancialCalendarScreen
 import com.alfamaniya.ghestyar.feature.help.HelpScreen
 import com.alfamaniya.ghestyar.feature.finance.FinancialLedgerScreen
+import com.alfamaniya.ghestyar.feature.finance.InstallmentPaymentDialog
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.feature.home.FinancialHomeScreen
 import com.alfamaniya.ghestyar.feature.installments.AllInstallmentsScreen
@@ -65,6 +71,7 @@ fun AppScreenContent(
     val plan = installmentState.selectedPlan
     val row = installmentState.selectedInstallment
     var showAddInstallmentsDialog by remember(plan?.id) { mutableStateOf(false) }
+    var showInstallmentPaymentDialog by remember(plan?.id) { mutableStateOf(false) }
 
     when (screen) {
         AppScreen.MANAGEMENT -> InstallmentManagementScreen(
@@ -137,10 +144,19 @@ fun AppScreenContent(
                     }
                 )
                 if (plan != null) {
-                    FloatingActionButton(
-                        onClick = { showAddInstallmentsDialog = true },
-                        modifier = Modifier.align(Alignment.BottomEnd)
-                    ) { Text("+") }
+                    Column(
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ExtendedFloatingActionButton(
+                            onClick = { showInstallmentPaymentDialog = true },
+                            text = { Text("ثبت پرداخت") }
+                        )
+                        FloatingActionButton(onClick = { showAddInstallmentsDialog = true }) {
+                            Text("+")
+                        }
+                    }
                 }
                 if (showAddInstallmentsDialog && plan != null) {
                     AddInstallmentsToPlanDialog(
@@ -151,6 +167,18 @@ fun AppScreenContent(
                             installmentState.addInstallmentsToSelectedPlan(plan.id, count, amountMinor)
                             onLocalDataChanged()
                             true
+                        }
+                    )
+                }
+                if (showInstallmentPaymentDialog && plan != null) {
+                    InstallmentPaymentDialog(
+                        plan = plan,
+                        installments = rows,
+                        repository = financialLedgerRepository,
+                        onDismiss = { showInstallmentPaymentDialog = false },
+                        onSuccess = {
+                            installmentState.refresh()
+                            onLocalDataChanged()
                         }
                     )
                 }
