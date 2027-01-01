@@ -70,7 +70,7 @@ fun PlansPage(
                             Text("شناسه حساب: ${plan.accountIdentifier?.takeIf { it.isNotBlank() }?.let(::toPersianDigits) ?: "ثبت نشده"}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("اولین سررسید: ${formatPersianDate(plan.firstDueDate)}")
-                            Text("تعداد اقساط: ${toPersianDigits((plan.installmentCount ?: rows.size).toString())}  •  ثبت‌شده: ${toPersianDigits(rows.size.toString())}")
+                            Text("برنامه‌ریزی‌شده: ${toPersianDigits((plan.installmentCount ?: rows.size).toString())}  •  تعداد واقعی: ${toPersianDigits(rows.size.toString())}")
                             Text("مجموع مبالغ: ${formatGroupedNumber(totalAmount)} ${plan.currencyCode}")
                             Text("پرداخت‌شده: ${toPersianDigits(paidCount.toString())}  •  باقی‌مانده: ${toPersianDigits((rows.size - paidCount).toString())}",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
