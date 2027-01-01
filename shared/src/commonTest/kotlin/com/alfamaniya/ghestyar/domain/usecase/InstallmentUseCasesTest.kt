@@ -173,6 +173,76 @@ class InstallmentUseCasesTest {
     }
 
     @Test
+    fun appendingBatchUsesDefaultAmountAndContinuesSequenceAndDates() {
+        val existingSecond = installment.copy(
+            id = "installment-2",
+            sequenceNumber = 2,
+            dueDate = "1405/03/15",
+            amountMinor = 1700L
+        )
+        val planWithDefault = plan.copy(defaultAmountMinor = 4500L)
+        val repository = FakeInstallmentRepository().apply {
+            storedPlans += planWithDefault
+            installments += listOf(installment, existingSecond)
+        }
+
+        val added = AddInstallmentsToPlan(repository)(plan.id, count = 2)
+
+        assertEquals(listOf(3L, 4L), added.map { it.sequenceNumber })
+        assertEquals(listOf("1405/04/15", "1405/05/15"), added.map { it.dueDate })
+        assertEquals(listOf(4500L, 4500L), added.map { it.amountMinor })
+        assertEquals(listOf(installment, existingSecond) + added, repository.installments)
+        assertEquals(planWithDefault, repository.storedPlans.single())
+        assertEquals(false, added.any { it.isPaid })
+    }
+
+    @Test
+    fun emptyPlanStartsAtItsConfiguredFirstDueDate() {
+        val planWithDefault = plan.copy(defaultAmountMinor = 3000L)
+        val repository = FakeInstallmentRepository().apply { storedPlans += planWithDefault }
+
+        val added = AddInstallmentsToPlan(repository)(plan.id, count = 2)
+
+        assertEquals(listOf(1L, 2L), added.map { it.sequenceNumber })
+        assertEquals(listOf("1405/01/01", "1405/02/01"), added.map { it.dueDate })
+        assertEquals(listOf(3000L, 3000L), added.map { it.amountMinor })
+    }
+
+    @Test
+    fun explicitAmountOverridesPlanDefault() {
+        val repository = FakeInstallmentRepository().apply {
+            storedPlans += plan.copy(defaultAmountMinor = 3000L)
+        }
+
+        val added = AddInstallmentsToPlan(repository)(plan.id, count = 1, amountMinor = 7000L)
+
+        assertEquals(7000L, added.single().amountMinor)
+    }
+
+    @Test
+    fun appendingRejectsArchivedPlanMissingAmountAndLimitOverflow() {
+        val archivedRepository = FakeInstallmentRepository().apply {
+            storedPlans += plan.copy(isArchived = true, defaultAmountMinor = 1000L)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            AddInstallmentsToPlan(archivedRepository)(plan.id, count = 1)
+        }
+
+        val missingAmountRepository = FakeInstallmentRepository().apply { storedPlans += plan }
+        assertFailsWith<IllegalArgumentException> {
+            AddInstallmentsToPlan(missingAmountRepository)(plan.id, count = 1)
+        }
+
+        val fullRepository = FakeInstallmentRepository().apply {
+            storedPlans += plan.copy(defaultAmountMinor = 1000L)
+            installments += installment.copy(sequenceNumber = 600L)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            AddInstallmentsToPlan(fullRepository)(plan.id, count = 1)
+        }
+    }
+
+    @Test
     fun writeUseCasesDelegatePlanAndInstallmentOperations() {
         val repository = FakeInstallmentRepository()
         AddPlan(repository)(plan, listOf(installment))
