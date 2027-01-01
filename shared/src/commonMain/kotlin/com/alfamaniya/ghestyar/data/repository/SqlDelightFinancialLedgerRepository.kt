@@ -412,6 +412,11 @@ class SqlDelightFinancialLedgerRepository(
             "تخصیص باید دقیقاً به یک قسط یا یک هزینه متصل باشد."
         }
         database.transaction {
+            val existingAllocation = readAllocationReplayRecord(allocation.id)
+            if (existingAllocation != null) {
+                requireMatchingAllocationReplay(existingAllocation, allocation)
+                return@transaction
+            }
             val status = database.financialLedgerQueries
                 .selectPaymentStatusForUpdate(allocation.paymentId).executeAsOneOrNull()
             require(status == "CONFIRMED") { "فقط پرداخت تأییدشده قابل تخصیص است." }
