@@ -236,6 +236,7 @@ fun RowsPage(
                             InstallmentTimelineRow(
                                 item = item,
                                 currencyCode = plan.currencyCode,
+                                balances = balances,
                                 editMode = editMode,
                                 previousDueDate = orderedRows.getOrNull(index - 1)?.dueDate,
                                 nextDueDate = orderedRows.getOrNull(index + 1)?.dueDate,
@@ -281,6 +282,7 @@ fun RowsPage(
 private fun InstallmentTimelineRow(
     item: InstallmentItem,
     currencyCode: String,
+    balances: Map<String, Long>,
     editMode: Boolean,
     previousDueDate: String?,
     nextDueDate: String?,
