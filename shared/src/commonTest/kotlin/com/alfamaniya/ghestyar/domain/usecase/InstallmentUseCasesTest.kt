@@ -163,7 +163,7 @@ class InstallmentUseCasesTest {
             plan.copy(
                 bankName = "   ",
                 accountIdentifier = "   ",
-                createdDate = "   ",
+                createdDate = null,
                 installmentCount = null,
                 defaultAmountMinor = null
             )
