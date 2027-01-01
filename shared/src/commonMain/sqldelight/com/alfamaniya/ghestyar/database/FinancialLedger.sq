@@ -584,9 +584,13 @@ selectConfirmableLegacyPaymentAllocation:
 SELECT allocation.id
 FROM PaymentAllocation allocation
 JOIN Payment payment ON payment.id = allocation.paymentId
+JOIN Installment installment ON installment.id = allocation.installmentId
+JOIN InstallmentPlan plan ON plan.id = installment.planId
 JOIN EffectivePaymentAllocation effective ON effective.allocationId = allocation.id
 WHERE allocation.installmentId = ?
   AND allocation.paymentId = ?
+  AND allocation.planId = installment.planId
+  AND payment.currencyCode = plan.currencyCode
   AND payment.status = 'CONFIRMED'
   AND effective.netAllocationMinor > 0
 LIMIT 1;
