@@ -33,20 +33,27 @@ class AddInstallmentsToPlan(private val repository: InstallmentRepository) {
         require(resolvedAmount >= 0L) { "مبلغ قسط نمی‌تواند منفی باشد." }
 
         val baseDueDate = normalizeJalaliDate(lastInstallment?.dueDate ?: plan.firstDueDate)
-        require(isValidJalaliDate(baseDueDate)) { "تاریخ سررسید مبنا معتبر نیست؛ اطلاعات برنامه یا آخرین قسط را اصلاح کنید." }
+        require(isValidJalaliDate(baseDueDate)) {
+            "تاریخ سررسید مبنا معتبر نیست؛ اطلاعات برنامه یا آخرین قسط را اصلاح کنید."
+        }
 
         val usedIds = (plans.map { it.id } + existing.map { it.id }).toMutableSet()
+        val monthOffset = if (lastInstallment == null) 0 else 1
         val newInstallments = (0 until count).map { index ->
             var id: String
             do {
                 id = Random.nextLong().toString()
             } while (!usedIds.add(id))
 
+            val dueDate = addJalaliMonths(baseDueDate, index + monthOffset)
+            require(isValidJalaliDate(dueDate)) {
+                "تاریخ یکی از اقساط جدید خارج از محدوده تاریخ معتبر برنامه است."
+            }
             InstallmentItem(
                 id = id,
                 planId = planId,
                 sequenceNumber = lastSequence + index + 1L,
-                dueDate = addJalaliMonths(baseDueDate, index + if (lastInstallment == null) 0 else 1),
+                dueDate = dueDate,
                 amountMinor = resolvedAmount,
                 isPaid = false
             )
