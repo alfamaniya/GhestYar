@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.core.time.currentEpochMillis
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentHistoryEntry
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
@@ -34,7 +35,6 @@ import kotlin.random.Random
 internal fun InstallmentFinancialHistorySection(
     installment: InstallmentItem,
     installments: List<InstallmentItem>,
-    currencyCode: String,
     repository: FinancialLedgerRepository,
     onChanged: () -> Unit
 ) {
@@ -221,7 +221,7 @@ private fun AllocationCorrectionDialog(
                 )
                 OutlinedTextField(
                     value = amountDraft,
-                    onValueChange = { amountDraft = it.filter(Char::isDigit); validationMessage = null },
+                    onValueChange = { amountDraft = normalizeJalaliDigits(it).filter(Char::isDigit); validationMessage = null },
                     label = { Text("مبلغ اصلاح (حداکثر ${formatGroupedNumber(allocation.remainingAmountMinor)})") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
