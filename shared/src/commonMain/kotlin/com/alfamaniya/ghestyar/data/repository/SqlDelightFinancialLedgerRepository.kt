@@ -745,6 +745,24 @@ class SqlDelightFinancialLedgerRepository(
         require(charge.title.isNotBlank())
         require(charge.effectiveDate.isNotBlank())
         database.transaction {
+            val existingCharge = readChargeReplayRecord(charge.id)
+            if (existingCharge != null) {
+                require(
+                    existingCharge.id == charge.id &&
+                        existingCharge.planId == charge.planId &&
+                        existingCharge.installmentId == charge.installmentId &&
+                        existingCharge.type == charge.type &&
+                        existingCharge.effect == charge.effect &&
+                        existingCharge.title == charge.title &&
+                        existingCharge.amountMinor == charge.amountMinor &&
+                        existingCharge.effectiveDate == charge.effectiveDate &&
+                        existingCharge.status == "ACTIVE" &&
+                        existingCharge.description == charge.description &&
+                        existingCharge.createdAt == charge.createdAt &&
+                        existingCharge.modifiedAt == charge.modifiedAt
+                ) { "شناسه هزینه قبلاً با اطلاعات متفاوت یا وضعیت غیرفعال استفاده شده است." }
+                return@transaction
+            }
             database.financialLedgerQueries.insertInstallmentCharge(
                 charge.id, charge.planId, charge.installmentId, charge.type, charge.effect,
                 charge.title, charge.amountMinor, charge.effectiveDate, "ACTIVE",
