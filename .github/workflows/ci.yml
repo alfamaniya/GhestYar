@@ -35,8 +35,7 @@ jobs:
     if: >-
       ${{ github.event_name != 'push' ||
           contains(github.event.head_commit.message, '[run ci]') }}
-    # Android SQLCipher instrumentation is retained for physical-device runs, not this CI job.
-    name: Shared tests and unsigned Android debug builds (no emulator)
+    name: Shared and Android unit tests (no signing secrets)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -60,19 +59,75 @@ jobs:
       - name: Run composeApp Android unit tests
         run: gradle :composeApp:testStagingDebugUnitTest :composeApp:testProductionDebugUnitTest
 
-      - name: Build staging and production debug APKs
-        shell: bash
-        run: gradle :composeApp:assembleStagingDebug :composeApp:assembleProductionDebug
+      - name: Explain signed APK policy for pull requests
+        if: github.event_name == 'pull_request'
+        run: echo "Skipping signed APK packaging for pull requests. Unit tests ran without secrets; signed APKs are built only by trusted main/develop pushes or manual runs on those branches."
 
-      - name: Verify application identity
+  signed-debug-apks:
+    if: >-
+      ${{ needs.verify.result == 'success' &&
+          github.event_name != 'pull_request' &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') }}
+    needs: verify
+    name: Signed staging and production debug APKs
+    environment: ghestyar-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Prepare project signing keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.GHESYAR_RELEASE_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64" || {
+            echo "Missing GHESYAR_RELEASE_KEYSTORE_BASE64 environment secret."
+            exit 1
+          }
+          mkdir -p composeApp
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > composeApp/ghestyar-release.keystore
+          test -s composeApp/ghestyar-release.keystore
+          chmod 600 composeApp/ghestyar-release.keystore
+
+      - name: Build signed staging and production debug APKs
+        env:
+          GHESYAR_RELEASE_STORE_PASSWORD: ${{ secrets.GHESYAR_RELEASE_STORE_PASSWORD }}
+          GHESYAR_RELEASE_KEY_ALIAS: ${{ secrets.GHESYAR_RELEASE_KEY_ALIAS }}
+          GHESYAR_RELEASE_KEY_PASSWORD: ${{ secrets.GHESYAR_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          test -n "$GHESYAR_RELEASE_STORE_PASSWORD"
+          test -n "$GHESYAR_RELEASE_KEY_ALIAS"
+          test -n "$GHESYAR_RELEASE_KEY_PASSWORD"
+          gradle :composeApp:assembleStagingDebug :composeApp:assembleProductionDebug
+
+      - name: Verify signed APK identity and certificate
         shell: bash
         run: |
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           EXPECTED_PACKAGE="com.alfamaniya.ghestyar"
+          EXPECTED_SHA1="15814ffd344e272549c4c31830fbc6aa5e6c2ebf"
 
           for variant in staging production; do
             APK="composeApp/build/outputs/apk/$variant/debug/composeApp-$variant-debug.apk"
             test -s "$APK"
+            "$BT/apksigner" verify --verbose "$APK"
+            ACTUAL_SHA1="$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*certificate SHA-1 digest: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+            test "$ACTUAL_SHA1" = "$EXPECTED_SHA1"
+            "$BT/zipalign" -c -v 4 "$APK"
 
             BADGING="$("$BT/aapt" dump badging "$APK")"
             grep -Fq "package: name='$EXPECTED_PACKAGE'" <<< "$BADGING"
@@ -84,3 +139,8 @@ jobs:
             echo "$BADGING" | grep -E "^(package:|application-label:)"
             sha256sum "$APK"
           done
+
+      - name: Remove temporary project keystore
+        if: always()
+        shell: bash
+        run: rm -f composeApp/ghestyar-release.keystore

@@ -134,3 +134,21 @@ gradle :composeApp:connectedStagingDebugAndroidTest
 ~~~
 
 این آزمون به‌صورت خودکار در CI عادی اجرا نمی‌شود؛ نتیجه آن باید جداگانه از گزارش آزمون دستگاه ثبت شود.
+
+
+## ۹. امضای Android و Secrets در GitHub Actions
+
+تمام Variantهای Android، شامل Staging/Production و Debug/Release، با یک Keystore رسمی پروژه امضا می‌شوند. کنترل اجباری موجود در `composeApp/build.gradle.kts` عمداً حفظ شده است: هر Task با نام `assemble*` یا `bundle*` در نبود هر سه متغیر امضا و فایل `composeApp/ghestyar-release.keystore` با خطا متوقف می‌شود؛ هیچ امضای Debug پیش‌فرض یا کلید جایگزینی مجاز نیست.
+
+در مخزن GitHub، Environment با نام دقیق `ghestyar-release` باید ساخته شود و چهار مقدار زیر به‌عنوان **Environment Secrets** در همان Environment ذخیره شوند:
+
+- `GHESYAR_RELEASE_KEYSTORE_BASE64`: محتوای فایل Keystore رسمی به‌صورت Base64.
+- `GHESYAR_RELEASE_STORE_PASSWORD`: رمز مخزن Keystore.
+- `GHESYAR_RELEASE_KEY_ALIAS`: نام Alias کلید رسمی.
+- `GHESYAR_RELEASE_KEY_PASSWORD`: رمز کلید Alias.
+
+هر سه متغیر رمز/alias در مرحله Gradle Build به محیط تزریق می‌شوند. Workflowهای `android-apk.yml` و `android-release.yml` و Job ساخت امضاشده در `ci.yml` از همین Environment استفاده می‌کنند. فایل Keystore فقط حین Job بازسازی می‌شود، مجوز فایل محدود می‌شود و در پایان Job حذف می‌شود؛ هیچ مقدار محرمانه‌ای چاپ یا Commit نمی‌شود.
+
+SHA-1 گواهی مورد انتظار پروژه `15814ffd344e272549c4c31830fbc6aa5e6c2ebf` است و Workflowهای ساخت APK/Release آن را روی Artifact خروجی کنترل می‌کنند.
+
+CI آزمون‌های Shared و Android Unit را بدون Secrets اجرا می‌کند. ساخت APK امضاشده در Pull Requestها عمداً Skip می‌شود، زیرا Secrets نباید در اختیار کد PR، به‌ویژه Forkها، قرار گیرند. APKهای Debug مربوط به هر دو Flavor فقط پس از موفقیت آزمون‌ها و در Push به `main` یا `develop`، یا اجرای دستی روی همین شاخه‌ها، با Environment رسمی ساخته می‌شوند. در نتیجه Fork PR بدون Secret می‌تواند آزمون‌ها را اجرا کند، اما Artifact امضاشده تولید نمی‌کند.
