@@ -14,5 +14,7 @@ data class PlanItem(
     val currencyCode: String,
     val installmentCount: Long?,
     val isArchived: Boolean = false,
-    val createdDate: String? = null
+    val createdDate: String? = null,
+    /** Default amount used when creating installments later; it is not a payment. */
+    val defaultAmountMinor: Long? = null
 )
