@@ -204,7 +204,8 @@ internal fun LegacyInstallmentPaymentResolutionSection(
 }
 
 private fun FinancialPaymentSummary.displayForLegacyResolution(): String {
-    val date = paymentDate?.takeIf { it.isNotBlank() }?.let(::formatPersianDate)
+    val date = paymentDate?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { formatPersianDate(it) }.getOrDefault(it) }
         ?: "بدون تاریخ"
     val method = methodLabel?.takeIf { it.isNotBlank() }
         ?: methodCode?.takeIf { it.isNotBlank() }
