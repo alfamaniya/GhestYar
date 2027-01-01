@@ -2,20 +2,23 @@
 
 **تاریخ بازبینی:** ۲۰۲۷-۰۱-۰۱  
 **شاخه مبنای مستند:** `main`  
-**Commit مبنای آخرین شواهد:** `fe7df8a9d1282a311d573dcea6626d94a758df56`
+**Commit کد مبنای این بازبینی:** `1464059d7cb0e865b06c78b27df0263933b8fce7`
 
 ## شواهد CI و ساخت نسخه
 
 - [CI شماره ۳۳۴](https://github.com/alfamaniya/GhestYar/actions/runs/53156884874) آخرین CI push روی `main` نیست؛ این شماره مربوط به اجرای تاریخی CI است. اجرای push پس از اصلاح Release در ۱ ژانویه ۲۰۲۷ با شماره `53156884874` به‌دلیل نبودن `[run ci]` در پیام Commit، طبق شرط `ci.yml` به‌صورت `skipped` پایان یافت؛ این نتیجه شکست آزمون نیست.
 - [CI مربوط به PR شماره ۸](https://github.com/alfamaniya/GhestYar/actions/runs/53156417004) با موفقیت Shared Unit و هر دو Android Unit Task یعنی `testStagingDebugUnitTest` و `testProductionDebugUnitTest` را اجرا کرد.
-- [Android Test APK](https://github.com/alfamaniya/GhestYar/actions/runs/53157050491) روی Commit فعلی موفق شد: Shared Unit اجرا شد، APK امضاشده Staging Debug ساخته و گواهی/هویت آن بررسی شد و Artifact بارگذاری شد.
+- [Android Test APK](https://github.com/alfamaniya/GhestYar/actions/runs/53157050491) روی Commit آن دوره موفق شد: Shared Unit اجرا شد، APK امضاشده Staging Debug ساخته و گواهی/هویت آن بررسی شد و Artifact بارگذاری شد.
 - [Android Signed Draft Release](https://github.com/alfamaniya/GhestYar/actions/runs/53157069981) موفق شد: Shared Unit، ساخت Production Release APK/AAB، بررسی هویت و گواهی، zipalign و امضای AAB انجام شدند. Draft مربوط به `v0.1.0` همراه `SHA256SUMS.txt` ایجاد شد؛ این اجرا Android Unit یا آزمون SQLCipher روی دستگاه را اجرا نمی‌کند و Draft را عمومی منتشر نمی‌کند.
+- [CI روی PR شماره ۱۷](https://github.com/alfamaniya/GhestYar/actions/runs/53174556786) موفق شد: Shared Unit و Android Unit هر دو Flavor؛ آزمون جدید مسیر Payment+Allocation اتمیک نیز در Shared Unit اجرا شد. Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow `skipped` شد.
 - دو Draft با نام نسخه `v0.1.0` در مخزن وجود دارند؛ پیش از انتشار عمومی باید Draft نهایی انتخاب و از انتشار نسخه تکراری جلوگیری شود.
 
 ## وضعیت پیاده‌سازی
 
-- ثبت دریافت وجه با واحد IRR و ثبت تاریخ اختیاری.
-- تخصیص یک پرداخت به اقساط یا هزینه‌های افزایشی فعال، با محدودیت مانده پرداخت و مقصد.
+- ثبت دریافت وجه عمومی با واحد پول نسخه فعلی IRR و تاریخ اختیاری.
+- تخصیص یک پرداخت عمومی به اقساط یا هزینه‌های افزایشی فعال، با محدودیت مانده پرداخت و مقصد.
+- **ثبت پرداخت از صفحه جزئیات برنامه:** کاربر قسط دارای مانده را انتخاب می‌کند و مبلغ کامل یا جزئی، تاریخ شمسی اختیاری، روش پرداخت و شماره پیگیری را وارد می‌کند. Payment و PaymentAllocation همان قسط از طریق `recordPaymentForInstallment` در یک تراکنش SQLDelight ثبت می‌شوند؛ شکست درج تخصیص، درج Payment را نیز Rollback می‌کند. این مسیر Payment تخصیص‌نیافته باقی نمی‌گذارد.
+- مسیر عمومی ثبت Payment و تخصیص بعدی همچنان مستقل است؛ تخصیص چندمقصدی یک Payment به چند قسط/هزینه حذف یا محدود نشده است.
 - ثبت و مدیریت Chargeهای ADD و REDUCE و حفظ تاریخچه رکوردهای باطل‌شده.
 - ثبت بازپرداخت از مانده آزاد.
 - ثبت بازپرداخت ترکیبی از مانده آزاد و یک یا چند تخصیص قبلی؛ Refund و همه Reversalهای مربوط در یک تراکنش ثبت می‌شوند.
@@ -34,14 +37,18 @@
 - مبلغ معکوس‌سازی نباید از مانده خالص قابل برگشت همان تخصیص بیشتر باشد.
 - مجموع مبلغ بازپرداخت باید با بخش آزاد و معکوس‌سازی‌ها برابر باشد.
 - شکست هر درج در عملیات بازپرداخت، کل تراکنش را Rollback می‌کند.
+- مسیر ثبت پرداخت از جزئیات قسط، شناسه‌های Payment/Allocation، برابر بودن مبلغ Payment و Allocation، ارز برنامه، مانده مقصد و تاریخ شمسی را کنترل و هر دو رکورد را در یک تراکنش ثبت می‌کند.
+- آزمون‌های Repository، ثبت موفق و مانده تخصیص‌نیافته صفر، رد بیش‌پرداخت، اختلاف مبلغ/ارز/تاریخ و Rollback در شکست درج Allocation را پوشش می‌دهند.
 - تست دیتابیس، بازپرداخت ترکیبی موفق و عدم ثبت Refund/Reversal در حالت بیش‌ازحد را پوشش می‌دهد.
-- فایل `FinancialLedgerDatabaseTest.kt` اکنون ۲۸ آزمون دارد؛ `BackupDataTest.kt` نیز ۵ آزمون Android Unit دارد. اجرای PR شماره ۸ هر دو flavor Android Unit را سبز کرده است؛ Release workflow فقط Shared Unit را اجرا می‌کند.
+- فایل `FinancialLedgerDatabaseTest.kt` دارای ۲۸ تابع `@Test` است؛ `BackupDataTest.kt` نیز ۵ آزمون Android Unit دارد. آزمون‌های جدید پرداخت متصل به قسط در `InstallmentPaymentRepositoryTest.kt` اضافه شده‌اند.
 
 ## مواردی که هنوز تأیید نشده‌اند
 
-- بازبینی دستگاه واقعی و آزمون تعاملی رابط کاربری انجام نشده است.
+- بازبینی دستگاه واقعی و آزمون تعاملی رابط کاربری انجام نشده است؛ مسیر جدید پرداخت مستقیم روی دستگاه Android نیز هنوز بازبینی دستی نشده است.
 - بازبینی دستگاه واقعی کارت‌های مدیریت اقساط و سناریوهای تعاملی پرداخت/بازپرداخت/Charge هنوز باقی است.
+- تاریخچه تفصیلی Payment/Allocation/Refund/Reversal هر قسط و اصلاح/معکوس‌سازی Allocation در UI هنوز کامل نیست.
 - تقویم هنوز به طراحی کامل جدید شامل صفحه مستقل جزئیات روز و انتخاب/فیلترهای پیشرفته نرسیده است؛ فقط منبع وضعیت تسویه به دفتر مالی متصل شده است.
+- اعتبارسنجی تاریخ Refund در مرز Repository/UseCase و اعتبارسنجی مستقل تاریخ در مسیر عمومی Payment هنوز نیازمند تکمیل است.
 - تعیین تکلیف تعاملی LegacyInstallmentPaymentState، آزمون رقابت چند writer و Sync چنددستگاهی همچنان باز است.
 - آزمون Instrumented مهاجرت SQLCipher باید روی دستگاه Android واقعی اجرا شود.
 - آزمون واقعی Restore با SQLCipher و مسیر Google Drive روی دستگاه و سناریوهای خارجی هنوز انجام نشده است.
