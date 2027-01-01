@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 class FinancialLedgerConcurrencyTest {
     @Test
     fun concurrentPaymentReplayWithSameIdempotencyKeyLeavesOnePayment() {
-        withPreparedDatabase { databaseUrl ->
+        withPreparedDatabase { databaseUrl, _ ->
             val request = payment("payment", 1_000L, "bank-import", "bank-transaction-01")
             val results = runTwoWriters(databaseUrl, listOf(
                 { it.recordPayment(request) },
@@ -35,9 +35,9 @@ class FinancialLedgerConcurrencyTest {
 
     @Test
     fun concurrentAllocationsCannotExceedInstallmentBalance() {
-        withPreparedDatabase { databaseUrl ->
+        withPreparedDatabase { databaseUrl, database ->
+            seedPlanAndInstallment(database)
             withRepository(databaseUrl) { repository ->
-                seedPlanAndInstallment(repository)
                 repository.recordPayment(payment("payment-1", 700L))
                 repository.recordPayment(payment("payment-2", 700L))
             }
@@ -50,16 +50,15 @@ class FinancialLedgerConcurrencyTest {
 
             withRepository(databaseUrl) { repository ->
                 val balance = repository.getInstallmentBalances("plan").single().balanceMinor
-                assertTrue(balance in 0L..1_000L)
                 assertEquals(300L, balance)
-                assertEquals(700L, repository.getPayments().sumOf { 700L - it.unallocatedAmountMinor })
+                assertEquals(700L, repository.getPayments().sumOf { it.amountMinor - it.unallocatedAmountMinor })
             }
         }
     }
 
     @Test
     fun concurrentRefundsCannotExceedPaymentAmount() {
-        withPreparedDatabase { databaseUrl ->
+        withPreparedDatabase { databaseUrl, _ ->
             withRepository(databaseUrl) { repository ->
                 repository.recordPayment(payment("payment", 1_000L))
             }
@@ -73,7 +72,6 @@ class FinancialLedgerConcurrencyTest {
             withRepository(databaseUrl) { repository ->
                 assertEquals(1, repository.getRefunds().size)
                 assertTrue(repository.getRefunds().sumOf { it.amountMinor } <= 1_000L)
-                assertTrue(repository.getPayments().single().unallocatedAmountMinor >= 0L)
                 assertEquals(300L, repository.getPayments().single().unallocatedAmountMinor)
             }
         }
@@ -81,18 +79,12 @@ class FinancialLedgerConcurrencyTest {
 
     @Test
     fun concurrentDiscountWritersCannotMakeInstallmentBalanceNegative() {
-        withPreparedDatabase { databaseUrl ->
-            withRepository(databaseUrl) { repository ->
-                seedPlanAndInstallment(repository)
-            }
+        withPreparedDatabase { databaseUrl, database ->
+            seedPlanAndInstallment(database)
 
             val results = runTwoWriters(databaseUrl, listOf(
-                {
-                    it.addCharge(charge("discount-1", 700L))
-                },
-                {
-                    it.addCharge(charge("discount-2", 700L))
-                }
+                { it.addCharge(charge("discount-1", 700L)) },
+                { it.addCharge(charge("discount-2", 700L)) }
             ))
             assertEquals(1, results.count { it })
 
@@ -106,7 +98,7 @@ class FinancialLedgerConcurrencyTest {
         }
     }
 
-    private fun withPreparedDatabase(block: (String) -> Unit) {
+    private fun withPreparedDatabase(block: (String, GhestYarDatabase) -> Unit) {
         val file = File.createTempFile("ghestyar-ledger-race-", ".db")
         val url = "jdbc:sqlite:${file.absolutePath}"
         val driver = openDriver(url)
@@ -114,12 +106,9 @@ class FinancialLedgerConcurrencyTest {
             driver.execute(null, "PRAGMA journal_mode = WAL", 0)
             GhestYarDatabase.Schema.create(driver)
             FinancialLedgerTriggerInstaller.install(driver)
+            block(url, GhestYarDatabase(driver))
         } finally {
             driver.close()
-        }
-        try {
-            block(url)
-        } finally {
             file.delete()
             File(file.absolutePath + "-wal").delete()
             File(file.absolutePath + "-shm").delete()
@@ -173,11 +162,14 @@ class FinancialLedgerConcurrencyTest {
         }
     }
 
-    private fun seedPlanAndInstallment(repository: SqlDelightFinancialLedgerRepository) {
-        // Setup rows through the database fixture helper using repository-visible APIs.
-        val databaseField = SqlDelightFinancialLedgerRepository::class
-        @Suppress("UNUSED_VARIABLE")
-        val keepClassReference = databaseField
+    private fun seedPlanAndInstallment(database: GhestYarDatabase) {
+        database.planQueries.insertPlan(
+            "plan", "Concurrent plan", null, null, "1405/01/01", null,
+            "IRR", 1L, null, 0L
+        )
+        database.planQueries.insertInstallment(
+            "installment", "plan", 1L, "1405/01/10", 1_000L, 0L, null
+        )
     }
 
     private fun payment(
