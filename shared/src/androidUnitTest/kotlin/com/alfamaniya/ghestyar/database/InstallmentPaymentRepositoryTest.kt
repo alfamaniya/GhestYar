@@ -124,6 +124,26 @@ class InstallmentPaymentRepositoryTest {
     }
 
     @Test
+    fun publicPaymentNormalizesValidJalaliDateAndRejectsInvalidDateWithoutWriting() {
+        withDatabase { database ->
+            val repository = SqlDelightFinancialLedgerRepository(database)
+
+            repository.recordPayment(
+                payment("public-persian-date", amount = 300L).copy(paymentDate = "۱۴۰۵-۰۱-۱۰")
+            )
+            assertEquals("1405/01/10", repository.getPayments().single().paymentDate)
+
+            assertFails {
+                repository.recordPayment(
+                    payment("public-invalid-date", amount = 200L).copy(paymentDate = "1405/13/40")
+                )
+            }
+            assertEquals(1L, database.financialLedgerQueries.selectPaymentCount().executeAsOne())
+            assertEquals("1405/01/10", repository.getPayments().single().paymentDate)
+        }
+    }
+
+    @Test
     fun installmentHistoryShowsAllocationsRefundsChargesAndVoidedPayments() {
         withDatabase { database ->
             seedPlanAndInstallment(database)
