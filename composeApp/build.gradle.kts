@@ -43,6 +43,7 @@ kotlin {
             implementation("androidx.test:core:1.6.1")
             implementation("androidx.test.ext:junit:1.2.1")
             implementation("junit:junit:4.13.2")
+            implementation("net.zetetic:sqlcipher-android:4.22.0@aar")
         }
     }
 }
