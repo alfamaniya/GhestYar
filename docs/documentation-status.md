@@ -110,6 +110,7 @@
 | [README](../README.md) | معرفی، معماری، امنیت خلاصه‌شده، Build، CI و Release |
 | [طراحی دیتابیس](design/database-schema-design.md) | مرجع معماری داده، DDL، Migration و قواعد Ledger |
 | [راهنمای تطبیق مدل وام، اقساط و UI](design/loan-data-ui-implementation-guide.md) | مدل ساده محصول، وضعیت UI/Repository/SQLDelight، شکاف‌ها، نقشه اجرا و معیارهای پذیرش |
+| [گزارش تعیین تکلیف تعداد برنامه‌ریزی‌شده اقساط](design/installment-count-semantics-implementation.md) | معنای `installmentCount`، نمایش جداگانه تعداد واقعی، آزمون‌های UpdatePlan و محدودیت‌های QA |
 | [گزارش پیاده‌سازی افزودن قسط به برنامه موجود](design/loan-data-ui-append-installments-implementation.md) | تصمیم‌ها، رفتار اجراشده، شواهد CI و محدودیت آزمون‌های باقی‌مانده نخستین مورد P1 |
 | [گزارش ثبت پرداخت از جزئیات قسط](finance/installment-linked-payment-implementation.md) | رفتار UI، مرز تراکنش Payment/Allocation، اعتبارسنجی و شواهد CI برای پرداخت اتمیک قسط |
 | [گزارش تاریخچه مالی اختصاصی هر قسط](finance/installment-financial-history-implementation.md) | Query تاریخچه، نمایش رویدادهای Ledger، اصلاح و انتقال اتمیک تخصیص، آزمون‌ها و محدودیت‌های QA |
