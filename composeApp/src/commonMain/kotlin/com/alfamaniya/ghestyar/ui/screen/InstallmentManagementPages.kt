@@ -124,6 +124,13 @@ fun RowsPage(
 ) {
     var editMode by remember(plan?.id) { mutableStateOf(false) }
     var dirtyRows by remember(plan?.id) { mutableStateOf(emptySet<String>()) }
+    var legacyRefreshKey by remember(plan?.id) { mutableIntStateOf(0) }
+    val legacyStates = remember(plan?.id, rows, legacyRefreshKey) {
+        plan?.let { selectedPlan ->
+            financialLedgerRepository.getLegacyInstallmentPaymentStates(selectedPlan.id)
+                .associateBy { it.installmentId }
+        } ?: emptyMap()
+    }
     val balances = remember(plan?.id, rows) {
         plan?.let { selectedPlan ->
             financialLedgerRepository
@@ -508,9 +515,13 @@ private fun InstallmentTimelineRow(
                 errorText?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 LegacyInstallmentPaymentResolutionSection(
                     installment = item,
+                    legacyState = legacyStates[item.id],
                     repository = financialLedgerRepository,
                     installmentBalanceMinor = balances[item.id] ?: item.amountMinor,
-                    onChanged = onFinancialDataChanged
+                    onChanged = {
+                        legacyRefreshKey++
+                        onFinancialDataChanged()
+                    }
                 )
                 InstallmentFinancialHistorySection(
                     installment = item,
