@@ -2,7 +2,9 @@
 
 **تاریخ:** ۲۰۲۷-۰۱-۰۱  
 **شاخه پیاده‌سازی:** `feat/legacy-installment-payment-reconciliation-2027-01-01`  
-**Commit مبنای main:** `830b8f73004dffca4fe9d118f6ee1f1be867d86c`
+**شاخه نهایی:** `main`  
+**Commit مبنای تغییر:** `830b8f73004dffca4fe9d118f6ee1f1be867d86c`  
+**Commit ادغام PR #24:** `a758ff349733a3d7a670f2b71cc05be7a5004b1e`
 
 ## ۱. مسئله و اصل ایمنی داده
 
@@ -57,7 +59,9 @@
 
 ## ۶. وضعیت اعتبارسنجی
 
-- کد Repository، Queryهای SQLDelight، UI و آزمون‌ها روی شاخه مستقل ثبت شده‌اند.
-- CI مربوط به Pull Request هنوز اجرا/تأیید نشده است؛ نتیجه Shared Unit و Android Unit هر دو Flavor باید دریافت شود.
-- Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow اجرا نخواهد شد.
+- PR شماره ۲۴ با Commit `a758ff349733a3d7a670f2b71cc05be7a5004b1e` در `main` ادغام شد.
+- [CI نهایی شماره 53185836136](https://github.com/alfamaniya/GhestYar/actions/runs/53185836136) موفق شد: Shared Unit و Android Unit هر دو Flavor موفق بودند.
+- [اجرای اولیه CI شماره 53185621567](https://github.com/alfamaniya/GhestYar/actions/runs/53185621567) خطای کامپایل در اتصال state به ردیف UI را پیدا کرد؛ اصلاح انجام شد و اجرای دوم روی Commit نهایی موفق بود.
+- Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow با وضعیت `skipped` پایان یافت؛ بنابراین ساخت APK امضاشده در این PR اثبات نشده است.
+- بازبینی دستی UI و آزمون Instrumented SQLCipher روی دستگاه واقعی مستقل از Unit Testها باقی می‌مانند.
 - بازبینی دستی UI و آزمون Instrumented SQLCipher روی دستگاه واقعی مستقل از Unit Testها باقی می‌مانند.
