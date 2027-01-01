@@ -235,6 +235,7 @@ fun RowsPage(
                             val index = orderedRows.indexOfFirst { it.id == item.id }
                             InstallmentTimelineRow(
                                 item = item,
+                                balances = balances,
                                 currencyCode = plan.currencyCode,
                                 editMode = editMode,
                                 previousDueDate = orderedRows.getOrNull(index - 1)?.dueDate,
@@ -280,6 +281,7 @@ fun RowsPage(
 @Composable
 private fun InstallmentTimelineRow(
     item: InstallmentItem,
+    balances: Map<String, Long>,
     currencyCode: String,
     editMode: Boolean,
     previousDueDate: String?,
