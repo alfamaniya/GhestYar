@@ -16,6 +16,7 @@
 
 - [نمایه وضعیت و اولویت کارهای باز](docs/documentation-status.md)
 - [معماری و طرح دیتابیس](docs/design/database-schema-design.md)
+- [ممیزی ماژولار بودن دیتابیس](docs/design/database-modularity-audit.md)
 - [وضعیت فعلی دفتر مالی](docs/finance/financial-ledger-current-state.md)
 - [سناریوها و نتایج آزمون دیتابیس](docs/testing/database-financial-scenarios.md)
 - [امنیت دیتابیس و Backup/Restore](docs/security/encryption.md)
