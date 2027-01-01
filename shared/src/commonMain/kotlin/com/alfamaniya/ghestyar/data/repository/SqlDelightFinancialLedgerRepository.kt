@@ -638,6 +638,14 @@ class SqlDelightFinancialLedgerRepository(
         require(refund.currencyCode.isNotBlank()) { "واحد پول بازپرداخت مشخص نشده است." }
         val normalizedRefundDate = normalizeOptionalJalaliDate(refund.refundDate, "بازپرداخت")
         database.transaction {
+            val existingRefund = readRefundReplayRecord(refund.id)
+            if (existingRefund != null) {
+                requireMatchingRefundReplay(existingRefund, refund, normalizedRefundDate)
+                require(readRefundReversalReplayRecords(refund.id).isEmpty()) {
+                    "این شناسه قبلاً برای بازپرداخت دارای معکوس‌سازی استفاده شده است."
+                }
+                return@transaction
+            }
             val available = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
                 ?: error("پرداخت موردنظر پیدا نشد.")
@@ -674,6 +682,28 @@ class SqlDelightFinancialLedgerRepository(
             "مجموع معکوس‌سازی نمی‌تواند از مبلغ بازپرداخت بیشتر باشد."
         }
         database.transaction {
+            val existingRefund = readRefundReplayRecord(refund.id)
+            if (existingRefund != null) {
+                requireMatchingRefundReplay(existingRefund, refund, normalizedRefundDate)
+                val existingReversals = readRefundReversalReplayRecords(refund.id).sortedBy { it.id }
+                val requestedReversals = reversals.sortedBy { it.id }
+                require(existingReversals.size == requestedReversals.size) {
+                    "شناسه بازپرداخت قبلاً با مجموعه معکوس‌سازی متفاوت استفاده شده است."
+                }
+                requestedReversals.zip(existingReversals).forEach { (requested, existing) ->
+                    require(
+                        existing.id == requested.id &&
+                            existing.paymentId == refund.paymentId &&
+                            existing.paymentAllocationId == requested.allocationId &&
+                            existing.refundId == refund.id &&
+                            existing.amountMinor == requested.amountMinor &&
+                            existing.reasonCode == "REFUND" &&
+                            existing.createdAt == requested.createdAt &&
+                            existing.createdByDeviceId == requested.createdByDeviceId
+                    ) { "شناسه معکوس‌سازی قبلاً با اطلاعات متفاوت استفاده شده است." }
+                }
+                return@transaction
+            }
             val unallocated = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
                 ?: error("پرداخت موردنظر پیدا نشد.")
