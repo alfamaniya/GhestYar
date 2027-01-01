@@ -66,6 +66,54 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
         }
     }
 
+    /**
+     * Appends only new rows. The transaction rechecks the active plan and sequence boundary so
+     * a stale UI cannot overwrite or renumber existing installments.
+     */
+    fun addInstallments(planId: String, installments: List<InstallmentItem>) {
+        require(installments.isNotEmpty()) { "حداقل یک قسط باید اضافه شود." }
+        database.transaction {
+            val plan = database.planQueries.selectPlans().executeAsList()
+                .firstOrNull { it.id == planId }
+                ?: throw IllegalArgumentException("برنامه اقساط پیدا نشد.")
+            require(plan.isArchived == 0L) { "به برنامه بایگانی‌شده نمی‌توان قسط اضافه کرد." }
+
+            val existing = database.planQueries.selectInstallmentsForPlan(planId).executeAsList()
+            val nextSequence = (existing.maxOfOrNull { it.sequenceNumber } ?: 0L) + 1L
+            val lastSequence = nextSequence + installments.size - 1L
+            require(lastSequence <= 600L) { "تعداد کل اقساط نمی‌تواند از ۶۰۰ بیشتر شود." }
+
+            val ordered = installments.sortedBy { it.sequenceNumber }
+            val expectedSequences = (nextSequence..lastSequence).toList()
+            require(ordered.map { it.sequenceNumber } == expectedSequences) {
+                "شماره اقساط جدید باید پیوسته و پس از آخرین قسط باشد."
+            }
+            require(ordered.all { it.planId == planId }) {
+                "تمام اقساط جدید باید متعلق به همین برنامه باشند."
+            }
+            require(ordered.all { it.amountMinor >= 0L && !it.isPaid }) {
+                "قسط جدید باید مبلغ غیرمنفی و وضعیت پرداخت‌نشده داشته باشد."
+            }
+            val existingIds = existing.map { it.id }.toSet()
+            val newIds = ordered.map { it.id }
+            require(newIds.distinct().size == newIds.size && newIds.none { it in existingIds }) {
+                "شناسه اقساط جدید تکراری است."
+            }
+
+            ordered.forEach { item ->
+                database.planQueries.insertInstallment(
+                    item.id,
+                    item.planId,
+                    item.sequenceNumber,
+                    item.dueDate,
+                    item.amountMinor,
+                    0L,
+                    item.description
+                )
+            }
+        }
+    }
+
     /** Updates user-editable plan metadata while preserving identity, currency and sync metadata. */
     fun updatePlan(plan: PlanItem) {
         database.planQueries.updatePlanDetails(
