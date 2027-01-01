@@ -33,7 +33,12 @@ class InstallmentUseCasesTest {
             val index = storedPlans.indexOfFirst { it.id == plan.id }
             if (index >= 0) storedPlans[index] = storedPlans[index].copy(
                 title = plan.title,
-                bankName = plan.bankName
+                bankName = plan.bankName,
+                accountIdentifier = plan.accountIdentifier,
+                firstDueDate = plan.firstDueDate,
+                installmentCount = plan.installmentCount,
+                createdDate = plan.createdDate,
+                defaultAmountMinor = plan.defaultAmountMinor
             )
         }
 
@@ -110,21 +115,33 @@ class InstallmentUseCasesTest {
     }
 
     @Test
-    fun updatePlanChangesOnlyTitleAndBankName() {
+    fun updatePlanPersistsAllEditableFieldsAndKeepsInstallmentRows() {
         val repository = FakeInstallmentRepository().apply {
             storedPlans += plan
             installments += installment
         }
-        UpdatePlan(repository)(plan.copy(title = "  وام خودرو  ", bankName = "  بانک نمونه  "))
+        UpdatePlan(repository)(
+            plan.copy(
+                title = "  وام خودرو  ",
+                bankName = "  بانک نمونه  ",
+                accountIdentifier = "  contract-456  ",
+                firstDueDate = "۱۴۰۵/۰۲/۰۳",
+                installmentCount = 24L,
+                createdDate = "۱۴۰۵/۰۱/۰۲",
+                defaultAmountMinor = 2500L
+            )
+        )
         val stored = repository.storedPlans.single()
         assertEquals("وام خودرو", stored.title)
         assertEquals("بانک نمونه", stored.bankName)
+        assertEquals("contract-456", stored.accountIdentifier)
+        assertEquals("1405/02/03", stored.firstDueDate)
+        assertEquals("1405/01/02", stored.createdDate)
+        assertEquals(24L, stored.installmentCount)
+        assertEquals(2500L, stored.defaultAmountMinor)
         assertEquals(plan.id, stored.id)
-        assertEquals(plan.accountIdentifier, stored.accountIdentifier)
-        assertEquals(plan.firstDueDate, stored.firstDueDate)
         assertEquals(plan.currencyCode, stored.currencyCode)
-        assertEquals(plan.installmentCount, stored.installmentCount)
-        assertEquals(plan.createdDate, stored.createdDate)
+        assertEquals(plan.isArchived, stored.isArchived)
         assertEquals(listOf(installment), repository.installments)
     }
 
@@ -144,6 +161,27 @@ class InstallmentUseCasesTest {
     fun updatePlanRejectsBlankTitle() {
         val repository = FakeInstallmentRepository().apply { storedPlans += plan }
         assertFailsWith<IllegalArgumentException> { UpdatePlan(repository)(plan.copy(title = "   ")) }
+        assertEquals(listOf(plan), repository.storedPlans)
+    }
+
+    @Test
+    fun updatePlanRejectsInvalidDatesCountAndDefaultAmount() {
+        val repository = FakeInstallmentRepository().apply { storedPlans += plan }
+        val update = UpdatePlan(repository)
+
+        assertFailsWith<IllegalArgumentException> {
+            update(plan.copy(firstDueDate = "1405/13/01"))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            update(plan.copy(installmentCount = 0L))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            update(plan.copy(installmentCount = 601L))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            update(plan.copy(defaultAmountMinor = -1L))
+        }
+
         assertEquals(listOf(plan), repository.storedPlans)
     }
 
