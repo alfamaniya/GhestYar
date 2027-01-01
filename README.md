@@ -9,7 +9,7 @@
 - **composeApp:** برنامه Android، رابط Compose، اعلان‌ها و اتصال/پشتیبان‌گیری Google Drive.
 - **shared:** مدل‌های دامنه، Repositoryها، منطق اقساط و دفتر مالی، SQLDelight و Migrationها.
 - **دیتابیس محلی:** در Android با SQLCipher رمزنگاری می‌شود؛ کلید دیتابیس با Android Keystore محافظت می‌شود.
-- **دفتر مالی:** Payment، Allocation، Refund، Reversal و Charge رویدادهای مستقل‌اند. مانده و وضعیت تسویه از Ledger محاسبه می‌شود؛ مقدار قدیمی `isPaid` نباید منبع حقیقت پرداخت یا مبنای ساخت Payment جعلی باشد. ثبت پرداخت از صفحه جزئیات قسط با `recordPaymentForInstallment`، Payment و Allocation همان قسط را در یک تراکنش ثبت می‌کند. تاریخچه مالی هر قسط نیز Payment/Allocation، بازپرداخت، اصلاح/انتقال تخصیص، هزینه و ابطال را از رویدادهای دفتر مالی نمایش می‌دهد؛ اصلاح و انتقال تخصیص به‌صورت append-only و اتمیک ثبت می‌شوند. مسیر ثبت دریافت وجه عمومی و تخصیص چندمقصدی دفتر مالی نیز حفظ شده است.
+- **دفتر مالی:** Payment، Allocation، Refund، Reversal و Charge رویدادهای مستقل‌اند. مانده و وضعیت تسویه از Ledger محاسبه می‌شود؛ مقدار قدیمی `isPaid` نباید منبع حقیقت پرداخت یا مبنای ساخت Payment جعلی باشد. ثبت پرداخت از صفحه جزئیات قسط با `recordPaymentForInstallment`، Payment و Allocation همان قسط را در یک تراکنش ثبت می‌کند. تاریخ‌های اختیاری Payment و Refund در همه مسیرهای ثبت Repository اعتبارسنجی می‌شوند؛ تاریخ خالی `NULL` می‌ماند و تاریخ معتبر با ارقام فارسی/عربی یا جداکننده خط تیره به قالب استاندارد شمسی نرمال می‌شود. تاریخچه مالی هر قسط نیز Payment/Allocation، بازپرداخت، اصلاح/انتقال تخصیص، هزینه و ابطال را از رویدادهای دفتر مالی نمایش می‌دهد؛ اصلاح و انتقال تخصیص به‌صورت append-only و اتمیک ثبت می‌شوند. مسیر ثبت دریافت وجه عمومی و تخصیص چندمقصدی دفتر مالی نیز حفظ شده است.
 - **مدل ساده محصول:** وام، قسط و پرداخت به‌ترتیب با InstallmentPlan، Installment و Payment نمایش داده می‌شوند؛ اتصال پرداخت به قسط از PaymentAllocation عبور می‌کند. `InstallmentPlan.installmentCount` فقط تعداد برنامه‌ریزی‌شده است و تعداد واقعی از ردیف‌های Installment محاسبه می‌شود؛ تغییر مقدار برنامه‌ریزی‌شده هیچ قسطی نمی‌سازد یا حذف نمی‌کند. مبلغ اقساط اولیه و `defaultAmountMinor` نیز دو ورودی مستقل‌اند؛ مقدار پیش‌فرض Plan هنگام افزودن اقساط جدید پیشنهاد می‌شود و مبلغ اقساط موجود را تغییر نمی‌دهد. جزئیات در [راهنمای تطبیق مدل وام، اقساط و UI](docs/design/loan-data-ui-implementation-guide.md) آمده است.
 - **پشتیبان Google Drive:** فایل `ghestyar-backup.json` در `appDataFolder` ذخیره می‌شود. خروجی فعلی JSON نسخه ۵ است و خود فایل بکاپ رمزنگاری مستقل برنامه ندارد. محدودیت‌ها و سازگاری نسخه‌ها در [سند امنیت](docs/security/encryption.md) تشریح شده‌اند.
 
@@ -22,6 +22,7 @@
 - [گزارش ذخیره مبلغ پیش‌فرض هنگام ایجاد برنامه](docs/design/plan-default-amount-creation-implementation.md)
 - [گزارش پیاده‌سازی ثبت پرداخت از جزئیات قسط](docs/finance/installment-linked-payment-implementation.md)
 - [گزارش پیاده‌سازی تاریخچه مالی و اصلاح تخصیص هر قسط](docs/finance/installment-financial-history-implementation.md)
+- [گزارش اعتبارسنجی تاریخ Payment و Refund](docs/finance/payment-refund-date-validation-implementation.md)
 - [ممیزی ماژولار بودن دیتابیس](docs/design/database-modularity-audit.md)
 - [وضعیت فعلی دفتر مالی](docs/finance/financial-ledger-current-state.md)
 - [سناریوها و نتایج آزمون دیتابیس](docs/testing/database-financial-scenarios.md)
