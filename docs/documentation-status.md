@@ -85,6 +85,7 @@
 |---|---|
 | [README](../README.md) | معرفی، معماری، امنیت خلاصه‌شده، Build، CI و Release |
 | [طراحی دیتابیس](design/database-schema-design.md) | مرجع معماری داده، DDL، Migration و قواعد Ledger |
+| [ممیزی ماژولار بودن دیتابیس](design/database-modularity-audit.md) | ارزیابی تفکیک SQLDelight، Gradle، Repositoryها، Triggerها و پیشنهاد مسیر بهبود؛ بدون تغییر Schema |
 | [وضعیت دفتر مالی](finance/financial-ledger-current-state.md) | وضعیت جاری UI، Repository، عملیات مالی و کارهای باز |
 | [سناریوهای مالی](testing/database-financial-scenarios.md) | Fixture، قواعد مثبت/منفی، آزمون‌های واقعی و شواهد اجرای آن‌ها |
 | [امنیت و Backup/Restore](security/encryption.md) | SQLCipher، Android Keystore، Google Drive و Signing |
