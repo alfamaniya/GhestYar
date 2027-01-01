@@ -29,6 +29,7 @@ import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.model.takeVisibleCharacters
 import com.alfamaniya.ghestyar.domain.model.visibleCharacterCount
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
+import com.alfamaniya.ghestyar.domain.repository.LegacyInstallmentPaymentStateSummary
 import kotlinx.coroutines.launch
 
 @Composable
@@ -244,6 +245,11 @@ fun RowsPage(
                             InstallmentTimelineRow(
                                 item = item,
                                 balances = balances,
+                                legacyState = legacyStates[item.id],
+                                onLegacyStateChanged = {
+                                    legacyRefreshKey++
+                                    onFinancialDataChanged()
+                                },
                                 currencyCode = plan.currencyCode,
                                 editMode = editMode,
                                 previousDueDate = orderedRows.getOrNull(index - 1)?.dueDate,
@@ -293,6 +299,8 @@ fun RowsPage(
 private fun InstallmentTimelineRow(
     item: InstallmentItem,
     balances: Map<String, Long>,
+    legacyState: LegacyInstallmentPaymentStateSummary?,
+    onLegacyStateChanged: () -> Unit,
     currencyCode: String,
     installments: List<InstallmentItem>,
     financialLedgerRepository: FinancialLedgerRepository,
@@ -515,13 +523,10 @@ private fun InstallmentTimelineRow(
                 errorText?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 LegacyInstallmentPaymentResolutionSection(
                     installment = item,
-                    legacyState = legacyStates[item.id],
+                    legacyState = legacyState,
                     repository = financialLedgerRepository,
                     installmentBalanceMinor = balances[item.id] ?: item.amountMinor,
-                    onChanged = {
-                        legacyRefreshKey++
-                        onFinancialDataChanged()
-                    }
+                    onChanged = onLegacyStateChanged
                 )
                 InstallmentFinancialHistorySection(
                     installment = item,
