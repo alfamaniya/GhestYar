@@ -69,6 +69,7 @@
 2. تعیین تکلیف LegacyInstallmentPaymentState با نمایش، تأیید یا رد صریح؛ بدون ساخت Payment یا تاریخ پرداخت جعلی.
 3. افزودن آزمون رقابت چند writer، retry و idempotency برای Payment، Allocation، Refund و Charge.
 4. بازبینی دستی جریان‌های مالی روی دستگاه و اندازه‌های مختلف صفحه.
+5. تکمیل نگاشت فیلدهای کاربرمحور وام/برنامه به فرم‌ها، نگاشت مبلغ پیش‌فرض به مدل و مسیر ساخت قسط، و آزمون ذخیره/خواندن مجدد آن‌ها طبق [راهنمای تطبیق مدل وام، اقساط و UI](design/loan-data-ui-implementation-guide.md).
 
 ### P2 — تقویم و تجربه محصول
 1. تکمیل صفحه مستقل جزئیات روز، انتخاب ماه/سال و نشانگرهای پیشرفته تقویم.
@@ -85,6 +86,7 @@
 |---|---|
 | [README](../README.md) | معرفی، معماری، امنیت خلاصه‌شده، Build، CI و Release |
 | [طراحی دیتابیس](design/database-schema-design.md) | مرجع معماری داده، DDL، Migration و قواعد Ledger |
+| [راهنمای تطبیق مدل وام، اقساط و UI](design/loan-data-ui-implementation-guide.md) | مدل ساده محصول، نگاشت به SQLDelight/Ledger، فرم‌ها، وضعیت پرداخت، مراحل اجرایی و معیارهای پذیرش |
 | [ممیزی ماژولار بودن دیتابیس](design/database-modularity-audit.md) | ارزیابی تفکیک SQLDelight، Gradle، Repositoryها، Triggerها و پیشنهاد مسیر بهبود؛ بدون تغییر Schema |
 | [وضعیت دفتر مالی](finance/financial-ledger-current-state.md) | وضعیت جاری UI، Repository، عملیات مالی و کارهای باز |
 | [سناریوهای مالی](testing/database-financial-scenarios.md) | Fixture، قواعد مثبت/منفی، آزمون‌های واقعی و شواهد اجرای آن‌ها |
