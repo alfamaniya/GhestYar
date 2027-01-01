@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   build-and-draft-release:
+    environment: ghestyar-release
     runs-on: ubuntu-latest
     steps:
       - name: Check out tagged source
@@ -45,6 +46,16 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
+          if [[ "$GITHUB_REF" == refs/heads/* && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "Release workflow_dispatch is allowed only from main."
+            exit 1
+          fi
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "Release commit must be contained in main."
+            exit 1
+          fi
+
           TAG="${RELEASE_TAG:-${GITHUB_REF_NAME}}"
           VERSION="${TAG#v}"
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
