@@ -265,9 +265,11 @@ class PlaintextDatabaseMigratorTest {
                     MigrationProcessDeathService.MESSAGE_START_ACCEPTED -> startAccepted.countDown()
                     MigrationProcessDeathService.MESSAGE_CHECKPOINT_REACHED -> checkpointReached.countDown()
                     MigrationProcessDeathService.MESSAGE_MIGRATION_FAILED -> {
-                        workerFailure.set(
+                        val type =
                             message.data.getString(MigrationProcessDeathService.EXTRA_ERROR_TYPE)
-                        )
+                        val detail =
+                            message.data.getString(MigrationProcessDeathService.EXTRA_ERROR_MESSAGE)
+                        workerFailure.set(listOfNotNull(type, detail).joinToString(": "))
                         startAccepted.countDown()
                         checkpointReached.countDown()
                     }
@@ -310,6 +312,7 @@ class PlaintextDatabaseMigratorTest {
                 replyTo = callbackMessenger
                 data = Bundle().apply {
                     putByteArray(MigrationProcessDeathService.EXTRA_KEY, key)
+                    putString(MigrationProcessDeathService.EXTRA_SOURCE_PATH, testSource.absolutePath)
                 }
             }
             worker.send(startMessage)
@@ -463,7 +466,10 @@ class PlaintextDatabaseMigratorTest {
     }
 
     private fun createLegacyDatabase(targetFile: File = source) {
-        targetFile.parentFile?.mkdirs()
+        val databaseDirectory = requireNotNull(targetFile.parentFile)
+        check(databaseDirectory.isDirectory || databaseDirectory.mkdirs()) {
+            "Could not create the test database directory."
+        }
         SQLiteDatabase.openOrCreateDatabase(targetFile.absolutePath, null).use { database ->
             database.execSQL("PRAGMA foreign_keys = ON")
             database.execSQL(

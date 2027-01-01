@@ -9,6 +9,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.Process
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -36,8 +37,12 @@ class MigrationProcessDeathService : Service() {
                         reportFailure(replyTo, IllegalArgumentException("Missing database key."))
                         return
                     }
-                    replyTo.send(Message.obtain(null, MESSAGE_START_ACCEPTED))
-                    startMigration(key.copyOf(), replyTo)
+                    val expectedSourcePath = message.data.getString(EXTRA_SOURCE_PATH)
+                    if (expectedSourcePath == null) {
+                        reportFailure(replyTo, IllegalArgumentException("Missing source database path."))
+                        return
+                    }
+                    startMigration(key.copyOf(), expectedSourcePath, replyTo)
                 }
 
                 MESSAGE_KILL -> {
@@ -50,7 +55,30 @@ class MigrationProcessDeathService : Service() {
         }
     }
 
-    private fun startMigration(key: ByteArray, replyTo: Messenger) {
+    private fun startMigration(key: ByteArray, expectedSourcePath: String, replyTo: Messenger) {
+        try {
+            val source = getDatabasePath(DATABASE_NAME)
+            check(source.canonicalFile == File(expectedSourcePath).canonicalFile) {
+                "Worker database path does not match the test fixture."
+            }
+            val databaseDirectory = requireNotNull(source.parentFile) {
+                "Worker database path has no parent directory."
+            }
+            check(databaseDirectory.isDirectory || databaseDirectory.mkdirs()) {
+                "Could not create the worker database directory."
+            }
+            check(source.isFile && source.length() > 0L) {
+                "The test plaintext database is missing from the worker path."
+            }
+            replyTo.send(Message.obtain(null, MESSAGE_START_ACCEPTED))
+        } catch (failure: Exception) {
+            reportFailure(replyTo, failure)
+            return
+        } catch (failure: LinkageError) {
+            reportFailure(replyTo, failure)
+            return
+        }
+
         Thread {
             try {
                 PlaintextDatabaseMigrator.prepareEncryptedCopyForTest(
@@ -77,8 +105,9 @@ class MigrationProcessDeathService : Service() {
             Message.obtain(null, MESSAGE_MIGRATION_FAILED).apply {
                 data = Bundle().apply {
                     putString(EXTRA_ERROR_TYPE, failure.javaClass.name)
+                        putString(EXTRA_ERROR_MESSAGE, failure.message)
+                    }
                 }
-            }
         )
     }
 
@@ -89,7 +118,10 @@ class MigrationProcessDeathService : Service() {
         const val MESSAGE_CHECKPOINT_REACHED = 4
         const val MESSAGE_MIGRATION_FAILED = 5
         const val EXTRA_KEY = "database_key"
+        const val EXTRA_SOURCE_PATH = "source_database_path"
         const val EXTRA_ERROR_TYPE = "error_type"
+        const val EXTRA_ERROR_MESSAGE = "error_message"
+        private const val DATABASE_NAME = "ghestyar.db"
         private const val PROCESS_KILL_DELAY_MS = 100L
     }
 }
