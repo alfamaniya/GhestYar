@@ -68,9 +68,12 @@ insertInstallment:
 INSERT INTO Installment(id, planId, sequenceNumber, dueDate, amountMinor, isPaid, description)
 VALUES (?, ?, ?, ?, ?, ?, ?);
 
--- Only the two editable display fields are changed. Financial, date, identity and sync fields remain untouched.
+-- User-editable plan metadata is updated without changing currency, archive state, identity or sync metadata.
 updatePlanDetails:
-UPDATE InstallmentPlan SET title = ?, bankName = ? WHERE id = ?;
+UPDATE InstallmentPlan
+SET title = ?, bankName = ?, accountIdentifier = ?, firstDueDate = ?,
+    installmentCount = ?, defaultAmountMinor = ?, createdDate = ?
+WHERE id = ?;
 
 updateInstallment:
 UPDATE Installment SET dueDate = ?, amountMinor = ?, isPaid = ?, description = ? WHERE id = ?;

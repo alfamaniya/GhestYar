@@ -18,14 +18,29 @@ class SqlDelightFinancialLedgerRepository(
     private val database: GhestYarDatabase
 ) : FinancialLedgerRepository {
 
-    override fun getPayments(): List<FinancialPaymentSummary> =
-        database.financialLedgerQueries.selectFinancialPayments().executeAsList().map {
+    override fun getPayments(): List<FinancialPaymentSummary> {
+        val detailsById = database.financialPaymentDetailsQueries
+            .selectFinancialPaymentDetails()
+            .executeAsList()
+            .associateBy { it.paymentId }
+        return database.financialLedgerQueries.selectFinancialPayments().executeAsList().map { payment ->
+            val details = detailsById[payment.id]
             FinancialPaymentSummary(
-                id = it.id, amountMinor = it.amountMinor, currencyCode = it.currencyCode,
-                paymentDate = it.paymentDate, recordedAt = it.recordedAt, status = it.status,
-                source = it.source, unallocatedAmountMinor = it.unallocatedAmountMinor
+                id = payment.id,
+                amountMinor = payment.amountMinor,
+                currencyCode = payment.currencyCode,
+                paymentDate = payment.paymentDate,
+                recordedAt = payment.recordedAt,
+                status = payment.status,
+                source = payment.source,
+                unallocatedAmountMinor = payment.unallocatedAmountMinor,
+                methodCode = details?.methodCode,
+                methodLabel = details?.methodLabel,
+                transactionReference = details?.transactionReference,
+                voidReason = details?.voidReason
             )
         }
+    }
 
     override fun getRefunds(): List<FinancialRefundSummary> =
         database.financialLedgerQueries.selectFinancialRefunds().executeAsList().map {
@@ -209,7 +224,7 @@ class SqlDelightFinancialLedgerRepository(
         database.transaction {
             val status = database.financialLedgerQueries
                 .selectInstallmentChargeStatusForUpdate(chargeId).executeAsOneOrNull()
-            require(status == "ACTIVE") { "هزینه یا تخفیف فعال پیدا نشد." }
+            require(status == "ACTIVE") { "هزینه یا تخفیف فعال پیدا نشد یا قبلاً باطل شده است." }
             database.financialLedgerQueries.updateInstallmentChargeStatus("VOIDED", modifiedAt, chargeId)
         }
     }

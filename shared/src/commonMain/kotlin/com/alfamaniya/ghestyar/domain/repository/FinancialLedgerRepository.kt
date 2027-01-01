@@ -44,7 +44,11 @@ data class FinancialPaymentSummary(
     val recordedAt: Long,
     val status: String,
     val source: String,
-    val unallocatedAmountMinor: Long
+    val unallocatedAmountMinor: Long,
+    val methodCode: String? = null,
+    val methodLabel: String? = null,
+    val transactionReference: String? = null,
+    val voidReason: String? = null
 )
 
 data class FinancialRefundSummary(

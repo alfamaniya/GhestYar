@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +42,7 @@ import com.alfamaniya.ghestyar.core.format.toPersianDigits
 import com.alfamaniya.ghestyar.core.ui.LiquidGlassCard
 import com.alfamaniya.ghestyar.domain.date.formatJalaliDate
 import com.alfamaniya.ghestyar.domain.date.jalaliFromEpochDay
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.InstallmentPlanStatus
 import com.alfamaniya.ghestyar.domain.model.InstallmentPlanSummary
@@ -143,6 +146,11 @@ private fun InstallmentOverviewCard(
     var showEditDialog by remember(plan.id) { mutableStateOf(false) }
     var titleDraft by remember(plan.id) { mutableStateOf(plan.title) }
     var bankNameDraft by remember(plan.id) { mutableStateOf(plan.bankName.orEmpty()) }
+    var accountIdentifierDraft by remember(plan.id) { mutableStateOf(plan.accountIdentifier.orEmpty()) }
+    var firstDueDateDraft by remember(plan.id) { mutableStateOf(plan.firstDueDate) }
+    var createdDateDraft by remember(plan.id) { mutableStateOf(plan.createdDate.orEmpty()) }
+    var installmentCountDraft by remember(plan.id) { mutableStateOf(plan.installmentCount?.toString().orEmpty()) }
+    var defaultAmountDraft by remember(plan.id) { mutableStateOf(plan.defaultAmountMinor?.toString().orEmpty()) }
     var editError by remember(plan.id) { mutableStateOf<String?>(null) }
 
     LiquidGlassCard(
@@ -162,11 +170,7 @@ private fun InstallmentOverviewCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        plan.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(plan.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
                         plan.bankName?.takeIf { it.isNotBlank() } ?: "بانک ثبت نشده",
                         style = MaterialTheme.typography.bodyMedium,
@@ -180,12 +184,15 @@ private fun InstallmentOverviewCard(
                         onClick = {
                             titleDraft = plan.title
                             bankNameDraft = plan.bankName.orEmpty()
+                            accountIdentifierDraft = plan.accountIdentifier.orEmpty()
+                            firstDueDateDraft = plan.firstDueDate
+                            createdDateDraft = plan.createdDate.orEmpty()
+                            installmentCountDraft = plan.installmentCount?.toString().orEmpty()
+                            defaultAmountDraft = plan.defaultAmountMinor?.toString().orEmpty()
                             editError = null
                             showEditDialog = true
                         }
-                    ) {
-                        Text("ویرایش نام")
-                    }
+                    ) { Text("ویرایش اطلاعات") }
                 }
             }
 
@@ -304,9 +311,12 @@ private fun InstallmentOverviewCard(
     if (showEditDialog) {
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            title = { Text("ویرایش نام مجموعه") },
+            title = { Text("ویرایش اطلاعات برنامه") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    modifier = Modifier.height(440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     OutlinedTextField(
                         value = titleDraft,
                         onValueChange = { titleDraft = it; editError = null },
@@ -318,8 +328,50 @@ private fun InstallmentOverviewCard(
                         value = bankNameDraft,
                         onValueChange = { bankNameDraft = it; editError = null },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("نام بانک") },
+                        label = { Text("نام بانک (اختیاری)") },
                         singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = accountIdentifierDraft,
+                        onValueChange = { accountIdentifierDraft = it; editError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("شماره حساب / شناسه قرارداد (اختیاری)") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = firstDueDateDraft,
+                        onValueChange = { firstDueDateDraft = it; editError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("اولین سررسید شمسی") },
+                        placeholder = { Text("۱۴۰۵/۰۱/۱۰") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = createdDateDraft,
+                        onValueChange = { createdDateDraft = it; editError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("تاریخ ایجاد (اختیاری)") },
+                        placeholder = { Text("۱۴۰۵/۰۱/۰۱") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = installmentCountDraft,
+                        onValueChange = { installmentCountDraft = it.filter(Char::isDigit); editError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("تعداد اقساط (اختیاری، ۱ تا ۶۰۰)") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = defaultAmountDraft,
+                        onValueChange = { defaultAmountDraft = it.filter(Char::isDigit); editError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("مبلغ پیش‌فرض هر قسط به ریال (اختیاری)") },
+                        singleLine = true
+                    )
+                    Text(
+                        "واحد پول: ریال (در نسخه فعلی قابل تغییر نیست تا محاسبات و تخصیص‌های مالی ناسازگار نشوند).",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
                     editError?.let {
                         Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -329,31 +381,38 @@ private fun InstallmentOverviewCard(
             confirmButton = {
                 Button(
                     onClick = {
-                        val normalizedTitle = titleDraft.trim()
-                        if (normalizedTitle.isEmpty()) {
-                            editError = "نام قسط/وام نمی‌تواند خالی باشد."
-                        } else {
-                            try {
-                                onSavePlan(
-                                    plan.copy(
-                                        title = normalizedTitle,
-                                        bankName = bankNameDraft.trim().takeIf { it.isNotEmpty() }
+                        val countValue = normalizeJalaliDigits(installmentCountDraft).filter(Char::isDigit).toLongOrNull()
+                        val amountValue = normalizeJalaliDigits(defaultAmountDraft).filter(Char::isDigit).toLongOrNull()
+                        when {
+                            titleDraft.isBlank() -> editError = "نام قسط/وام نمی‌تواند خالی باشد."
+                            installmentCountDraft.isNotBlank() && (countValue == null || countValue !in 1L..600L) ->
+                                editError = "تعداد اقساط باید بین ۱ تا ۶۰۰ باشد."
+                            defaultAmountDraft.isNotBlank() && amountValue == null ->
+                                editError = "مبلغ پیش‌فرض معتبر نیست."
+                            else -> {
+                                try {
+                                    onSavePlan(
+                                        plan.copy(
+                                            title = titleDraft.trim(),
+                                            bankName = bankNameDraft.trim().takeIf(String::isNotEmpty),
+                                            accountIdentifier = accountIdentifierDraft.trim().takeIf(String::isNotEmpty),
+                                            firstDueDate = firstDueDateDraft.trim(),
+                                            createdDate = createdDateDraft.trim().takeIf(String::isNotEmpty),
+                                            installmentCount = if (installmentCountDraft.isBlank()) null else countValue,
+                                            defaultAmountMinor = if (defaultAmountDraft.isBlank()) null else amountValue
+                                        )
                                     )
-                                )
-                                showEditDialog = false
-                                editError = null
-                            } catch (_: Exception) {
-                                editError = "ذخیره تغییرات انجام نشد. دوباره تلاش کن."
+                                    showEditDialog = false
+                                    editError = null
+                                } catch (error: Exception) {
+                                    editError = error.message ?: "ذخیره تغییرات انجام نشد. تاریخ‌ها را بررسی کن."
+                                }
                             }
                         }
                     }
-                ) {
-                    Text("ذخیره")
-                }
+                ) { Text("ذخیره اطلاعات") }
             },
-            dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) { Text("انصراف") }
-            }
+            dismissButton = { TextButton(onClick = { showEditDialog = false }) { Text("انصراف") } }
         )
     }
 }

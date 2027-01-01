@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.alfamaniya.ghestyar.core.format.formatGroupedNumber
 import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.core.time.currentEpochMillis
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
@@ -56,6 +59,7 @@ fun FinancialLedgerScreen(
     var chargeAllocationPaymentId by remember { mutableStateOf<String?>(null) }
     var refundPayment by remember { mutableStateOf<FinancialPaymentSummary?>(null) }
     var refundAllocations by remember { mutableStateOf<List<RefundableAllocation>>(emptyList()) }
+    var pendingVoidPayment by remember { mutableStateOf<FinancialPaymentSummary?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -86,12 +90,15 @@ fun FinancialLedgerScreen(
                         Text("پرداخت ${payment.id.takeLast(8)}", style = MaterialTheme.typography.titleMedium)
                         Text("مبلغ: ${formatGroupedNumber(payment.amountMinor)} ریال")
                         payment.paymentDate?.let { Text("تاریخ: ${formatPersianDate(it)}") }
+                        (payment.methodLabel ?: payment.methodCode)?.let { Text("روش پرداخت: $it") }
+                        payment.transactionReference?.takeIf { it.isNotBlank() }?.let { Text("شماره پیگیری: $it") }
                         Text("مانده تخصیص‌نیافته: ${formatGroupedNumber(payment.unallocatedAmountMinor)} ریال")
                         Text(
                             if (payment.status == "CONFIRMED") "تأییدشده" else "باطل‌شده",
                             color = if (payment.status == "CONFIRMED") MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.error
                         )
+                        payment.voidReason?.takeIf { it.isNotBlank() }?.let { Text("دلیل ابطال: $it") }
                         if (payment.status == "CONFIRMED" && payment.unallocatedAmountMinor > 0L) {
                             TextButton(onClick = { allocationPaymentId = payment.id }) { Text("تخصیص به قسط") }
                             if (charges.any { it.status == "ACTIVE" && it.effect == "ADD" && it.balanceMinor > 0L }) {
@@ -108,6 +115,7 @@ fun FinancialLedgerScreen(
                                     errorMessage = error.message ?: "دریافت تخصیص‌های قابل بازپرداخت انجام نشد."
                                 }
                             }) { Text("ثبت بازپرداخت") }
+                            TextButton(onClick = { pendingVoidPayment = payment }) { Text("ابطال ثبت پرداخت") }
                         }
                     }
                 }
@@ -125,6 +133,7 @@ fun FinancialLedgerScreen(
                         Text("پرداخت مرجع: ${refund.paymentId.takeLast(8)}")
                         Text("مبلغ: ${formatGroupedNumber(refund.amountMinor)} ریال")
                         refund.refundDate?.let { Text("تاریخ: ${formatPersianDate(it)}") }
+                        refund.referenceNumber?.takeIf { it.isNotBlank() }?.let { Text("شماره مرجع: $it") }
                         refund.reason?.takeIf { it.isNotBlank() }?.let { Text("دلیل: $it") }
                         Text(if (refund.status == "CONFIRMED") "ثبت‌شده" else "باطل‌شده")
                     }
@@ -143,7 +152,7 @@ fun FinancialLedgerScreen(
     if (showPaymentDialog) {
         NewPaymentDialog(
             onDismiss = { showPaymentDialog = false },
-            onSave = { amount, date ->
+            onSave = { amount, date, methodCode, methodLabel, reference ->
                 try {
                     val now = currentEpochMillis()
                     repository.recordPayment(
@@ -151,11 +160,11 @@ fun FinancialLedgerScreen(
                             id = "payment-$now-${Random.nextInt(1000, 9999)}",
                             amountMinor = amount,
                             currencyCode = "IRR",
-                            paymentDate = date.trim().takeIf { it.isNotEmpty() },
+                            paymentDate = date,
                             recordedAt = now,
-                            methodCode = null,
-                            methodLabel = null,
-                            transactionReference = null,
+                            methodCode = methodCode,
+                            methodLabel = methodLabel,
+                            transactionReference = reference,
                             createdAt = now
                         )
                     )
@@ -175,7 +184,7 @@ fun FinancialLedgerScreen(
             payment = payment,
             allocations = refundAllocations,
             onDismiss = { refundPayment = null },
-            onSave = { freeAmount, date, reason, reversals ->
+            onSave = { freeAmount, date, referenceNumber, reason, reversals ->
                 try {
                     val now = currentEpochMillis()
                     val reversedTotal = reversals.values.fold(0L) { total, amount -> total + amount }
@@ -189,7 +198,7 @@ fun FinancialLedgerScreen(
                             currencyCode = payment.currencyCode,
                             refundDate = date.trim().takeIf { it.isNotEmpty() },
                             recordedAt = now,
-                            referenceNumber = null,
+                            referenceNumber = referenceNumber.trim().takeIf { it.isNotEmpty() },
                             reason = reason.trim().takeIf { it.isNotEmpty() },
                             createdAt = now
                         ),
@@ -210,6 +219,24 @@ fun FinancialLedgerScreen(
                     onLocalDataChanged()
                 } catch (error: Exception) {
                     errorMessage = error.message ?: "ثبت بازپرداخت انجام نشد."
+                }
+            }
+        )
+    }
+
+    pendingVoidPayment?.let { payment ->
+        VoidPaymentDialog(
+            payment = payment,
+            onDismiss = { pendingVoidPayment = null },
+            onConfirm = { reason ->
+                try {
+                    repository.voidPayment(payment.id, reason)
+                    pendingVoidPayment = null
+                    errorMessage = null
+                    refreshKey++
+                    onLocalDataChanged()
+                } catch (error: Exception) {
+                    errorMessage = error.message ?: "ابطال پرداخت انجام نشد."
                 }
             }
         )
@@ -288,20 +315,98 @@ fun FinancialLedgerScreen(
 }
 
 @Composable
-private fun NewPaymentDialog(onDismiss: () -> Unit, onSave: (Long, String) -> Unit) {
+private fun NewPaymentDialog(
+    onDismiss: () -> Unit,
+    onSave: (Long, String?, String, String, String?) -> Unit
+) {
+    val methods = listOf(
+        "CASH" to "نقدی",
+        "CARD" to "کارت‌خوان / کارت‌به‌کارت",
+        "TRANSFER" to "انتقال بانکی",
+        "CHEQUE" to "چک",
+        "OTHER" to "سایر"
+    )
     var amount by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
+    var methodCode by remember { mutableStateOf("CARD") }
+    var reference by remember { mutableStateOf("") }
+    var validationError by remember { mutableStateOf<String?>(null) }
+    val selectedMethodLabel = methods.first { it.first == methodCode }.second
+    val normalizedDate = date.trim().takeIf { it.isNotEmpty() }?.let { normalizeJalaliDate(it) }
+    val parsedAmount = normalizeJalaliDigits(amount).filter(Char::isDigit).toLongOrNull()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("ثبت دریافت وجه") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = amount, onValueChange = { amount = it.filter(Char::isDigit) }, label = { Text("مبلغ به ریال") }, singleLine = true)
-                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("تاریخ شمسی (اختیاری)") }, placeholder = { Text("۱۴۰۵/۰۱/۱۰") }, singleLine = true)
+            Column(modifier = Modifier.height(420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter(Char::isDigit); validationError = null },
+                    label = { Text("مبلغ به ریال") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = date,
+                    onValueChange = { date = it; validationError = null },
+                    label = { Text("تاریخ شمسی (اختیاری)") },
+                    placeholder = { Text("۱۴۰۵/۰۱/۱۰") },
+                    singleLine = true
+                )
+                Text("روش پرداخت", style = MaterialTheme.typography.labelLarge)
+                methods.forEach { (code, label) ->
+                    TextButton(onClick = { methodCode = code }) {
+                        Text((if (methodCode == code) "✓ " else "") + label)
+                    }
+                }
+                OutlinedTextField(
+                    value = reference,
+                    onValueChange = { reference = it; validationError = null },
+                    label = { Text("شماره پیگیری / مرجع (اختیاری)") },
+                    singleLine = true
+                )
+                validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            TextButton(enabled = (amount.toLongOrNull() ?: 0L) > 0L, onClick = { onSave(amount.toLong(), date.trim()) }) { Text("ثبت") }
+            TextButton(
+                enabled = parsedAmount != null && parsedAmount > 0L,
+                onClick = {
+                    when {
+                        parsedAmount == null || parsedAmount <= 0L -> validationError = "مبلغ باید بیشتر از صفر باشد."
+                        normalizedDate != null && !isValidJalaliDate(normalizedDate) -> validationError = "تاریخ شمسی معتبر نیست."
+                        else -> onSave(parsedAmount, normalizedDate, methodCode, selectedMethodLabel, reference.trim().takeIf(String::isNotEmpty))
+                    }
+                }
+            ) { Text("ثبت") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
+}
+
+@Composable
+private fun VoidPaymentDialog(
+    payment: FinancialPaymentSummary,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var reason by remember(payment.id) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("ابطال ثبت پرداخت") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("این عملیات سابقه پرداخت را حذف نمی‌کند و فقط آن را از محاسبات مالی خارج می‌کند.")
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it },
+                    label = { Text("دلیل ابطال (اجباری)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = reason.isNotBlank(), onClick = { onConfirm(reason.trim()) }) { Text("ثبت ابطال") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
