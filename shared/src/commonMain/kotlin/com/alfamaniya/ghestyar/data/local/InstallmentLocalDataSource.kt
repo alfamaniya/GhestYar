@@ -20,7 +20,8 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                 currencyCode = it.currencyCode,
                 installmentCount = it.installmentCount,
                 isArchived = it.isArchived != 0L,
-                createdDate = it.createdDate
+                createdDate = it.createdDate,
+                defaultAmountMinor = it.defaultAmountMinor
             )
         }
 
@@ -48,7 +49,7 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
                 plan.createdDate,
                 plan.currencyCode,
                 plan.installmentCount,
-                null,
+                plan.defaultAmountMinor,
                 if (plan.isArchived) 1L else 0L
             )
             installments.forEach { item ->
@@ -65,9 +66,18 @@ class InstallmentLocalDataSource(private val database: GhestYarDatabase) {
         }
     }
 
-    /** Updates only the two display fields; the remaining plan and installment data is untouched. */
+    /** Updates user-editable plan metadata while preserving identity, currency and sync metadata. */
     fun updatePlan(plan: PlanItem) {
-        database.planQueries.updatePlanDetails(plan.title, plan.bankName, plan.id)
+        database.planQueries.updatePlanDetails(
+            plan.title,
+            plan.bankName,
+            plan.accountIdentifier,
+            plan.firstDueDate,
+            plan.installmentCount,
+            plan.defaultAmountMinor,
+            plan.createdDate,
+            plan.id
+        )
     }
 
     fun updateInstallment(item: InstallmentItem) {
