@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,6 +21,7 @@ import com.alfamaniya.ghestyar.core.format.formatPersianDate
 import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
+import com.alfamaniya.ghestyar.domain.repository.LegacyInstallmentPaymentStateSummary
 
 /**
  * Makes the historical isPaid marker visible without treating it as ledger evidence.
@@ -31,38 +31,32 @@ import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
 @Composable
 internal fun LegacyInstallmentPaymentResolutionSection(
     installment: InstallmentItem,
+    legacyState: LegacyInstallmentPaymentStateSummary?,
     repository: FinancialLedgerRepository,
     installmentBalanceMinor: Long,
     onChanged: () -> Unit
 ) {
-    var refreshKey by remember(installment.id) { mutableIntStateOf(0) }
     var showPaymentPicker by remember(installment.id) { mutableStateOf(false) }
     var showRejectConfirmation by remember(installment.id) { mutableStateOf(false) }
     var errorMessage by remember(installment.id) { mutableStateOf<String?>(null) }
 
-    val legacyState = remember(installment.id, refreshKey) {
-        repository.getLegacyInstallmentPaymentStates(installment.planId)
-            .firstOrNull { it.installmentId == installment.id }
-    }
     if (legacyState == null) return
 
-    val eligiblePayments = remember(installment.id, refreshKey) {
-        if (installmentBalanceMinor != 0L) {
-            emptyList()
-        } else {
-            val linkedPaymentIds = repository.getInstallmentHistory(installment.id)
-                .asSequence()
-                .filter {
-                    it.eventType == "ALLOCATION" &&
-                        it.status == "CONFIRMED" &&
-                        it.remainingAmountMinor > 0L
-                }
-                .mapNotNull { it.paymentId }
-                .toSet()
-            repository.getPayments()
-                .filter { it.id in linkedPaymentIds && it.status == "CONFIRMED" }
-                .sortedByDescending { it.recordedAt }
-        }
+    val eligiblePayments = if (installmentBalanceMinor != 0L) {
+        emptyList()
+    } else {
+        val linkedPaymentIds = repository.getInstallmentHistory(installment.id)
+            .asSequence()
+            .filter {
+                it.eventType == "ALLOCATION" &&
+                    it.status == "CONFIRMED" &&
+                    it.remainingAmountMinor > 0L
+            }
+            .mapNotNull { it.paymentId }
+            .toSet()
+        repository.getPayments()
+            .filter { it.id in linkedPaymentIds && it.status == "CONFIRMED" }
+            .sortedByDescending { it.recordedAt }
     }
 
     Column(
@@ -159,7 +153,6 @@ internal fun LegacyInstallmentPaymentResolutionSection(
                                     )
                                     showPaymentPicker = false
                                     errorMessage = null
-                                    refreshKey++
                                     onChanged()
                                 } catch (error: Exception) {
                                     errorMessage = error.message?.takeIf { it.isNotBlank() }
@@ -195,7 +188,6 @@ internal fun LegacyInstallmentPaymentResolutionSection(
                             repository.rejectLegacyInstallmentPaymentState(installment.id)
                             showRejectConfirmation = false
                             errorMessage = null
-                            refreshKey++
                             onChanged()
                         } catch (error: Exception) {
                             errorMessage = error.message?.takeIf { it.isNotBlank() }
