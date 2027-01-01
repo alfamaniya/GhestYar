@@ -3,7 +3,7 @@ package com.alfamaniya.ghestyar.ui.navigation
 /** Top-level destinations and their presentation metadata. */
 enum class AppScreen {
     HOME, PLANS, ADD, ROWS, EDIT, ABOUT, CONTACT, SETTINGS, MANAGEMENT,
-    REMINDER_SETTINGS, COLOR_SETTINGS, CALENDAR, ALL_INSTALLMENTS, BACKUP,
+    REMINDER_SETTINGS, COLOR_SETTINGS, CALENDAR, CALENDAR_DAY, ALL_INSTALLMENTS, BACKUP,
     ARCHIVED_INSTALLMENTS, HELP, FINANCE;
 
     fun title(planTitle: String?): String = when (this) {
@@ -19,6 +19,7 @@ enum class AppScreen {
         REMINDER_SETTINGS -> "تنظیمات یادآور اقساط"
         COLOR_SETTINGS -> "رنگ‌بندی رابط کاربری"
         CALENDAR -> "تقویم اقساط"
+        CALENDAR_DAY -> "جزئیات روز"
         ALL_INSTALLMENTS -> "مشاهده اقساط"
         BACKUP -> "پشتیبان‌گیری و بازیابی"
         ARCHIVED_INSTALLMENTS -> "مدیریت اقساط بایگانی‌شده"
@@ -39,6 +40,7 @@ enum class AppScreen {
         ROWS -> PLANS
         COLOR_SETTINGS, REMINDER_SETTINGS, ARCHIVED_INSTALLMENTS, BACKUP, MANAGEMENT -> HOME
         CALENDAR, SETTINGS, ABOUT, CONTACT, HELP, FINANCE -> HOME
+        CALENDAR_DAY -> CALENDAR
         else -> HOME
     }
 }
