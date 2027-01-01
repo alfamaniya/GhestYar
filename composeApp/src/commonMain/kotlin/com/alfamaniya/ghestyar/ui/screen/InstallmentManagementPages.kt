@@ -119,7 +119,8 @@ fun RowsPage(
     modifier: Modifier,
     onUpdateDescription: (String, String?) -> Unit,
     onUpdateAmount: (String, Long) -> Unit,
-    onUpdateDueDate: (String, String) -> Unit
+    onUpdateDueDate: (String, String) -> Unit,
+    onFinancialDataChanged: () -> Unit
 ) {
     var editMode by remember(plan?.id) { mutableStateOf(false) }
     var dirtyRows by remember(plan?.id) { mutableStateOf(emptySet<String>()) }
@@ -244,7 +245,10 @@ fun RowsPage(
                                 onCommit = ::commitField,
                                 onSaveDescription = { value -> onUpdateDescription(item.id, value) },
                                 onSaveAmount = { value -> onUpdateAmount(item.id, value) },
-                                onSaveDueDate = { value -> onUpdateDueDate(item.id, value) }
+                                onSaveDueDate = { value -> onUpdateDueDate(item.id, value) },
+                                installments = orderedRows,
+                                financialLedgerRepository = financialLedgerRepository,
+                                onFinancialDataChanged = onFinancialDataChanged
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
@@ -283,6 +287,9 @@ private fun InstallmentTimelineRow(
     item: InstallmentItem,
     balances: Map<String, Long>,
     currencyCode: String,
+    installments: List<InstallmentItem>,
+    financialLedgerRepository: FinancialLedgerRepository,
+    onFinancialDataChanged: () -> Unit,
     editMode: Boolean,
     previousDueDate: String?,
     nextDueDate: String?,
@@ -499,6 +506,12 @@ private fun InstallmentTimelineRow(
                 }
 
                 errorText?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                InstallmentFinancialHistorySection(
+                    installment = item,
+                    installments = installments,
+                    repository = financialLedgerRepository,
+                    onChanged = onFinancialDataChanged
+                )
             }
         }
     }

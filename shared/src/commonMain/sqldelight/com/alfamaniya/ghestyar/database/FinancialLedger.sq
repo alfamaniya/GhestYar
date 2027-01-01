@@ -468,3 +468,97 @@ FROM EffectivePaymentAllocation
 WHERE paymentId = ?
   AND netAllocationMinor > 0
 ORDER BY allocationId;
+
+-- Detailed ledger events scoped to one installment. Original allocations and
+-- their reversals stay separate so that the audit trail remains readable.
+selectInstallmentFinancialHistory:
+SELECT
+    a.id AS eventId,
+    'ALLOCATION' AS eventType,
+    a.allocatedAmountMinor AS amountMinor,
+    p.currencyCode AS currencyCode,
+    p.paymentDate AS eventDate,
+    p.recordedAt AS recordedAt,
+    p.status AS status,
+    CASE WHEN p.status = 'VOIDED' THEN 'پرداخت باطل‌شده' ELSE 'تخصیص پرداخت' END AS title,
+    CASE WHEN p.status = 'VOIDED' THEN p.voidReason ELSE COALESCE(p.methodLabel, p.methodCode) END AS description,
+    p.transactionReference AS referenceNumber,
+    p.id AS paymentId,
+    a.id AS allocationId,
+    CASE WHEN p.status = 'CONFIRMED' THEN
+        COALESCE((
+            SELECT effective.netAllocationMinor
+            FROM EffectivePaymentAllocation effective
+            WHERE effective.allocationId = a.id
+        ), 0)
+    ELSE 0 END AS remainingAmountMinor
+FROM PaymentAllocation a
+JOIN Payment p ON p.id = a.paymentId
+WHERE a.installmentId = ?
+
+UNION ALL
+
+SELECT
+    r.id AS eventId,
+    r.reasonCode AS eventType,
+    r.amountMinor AS amountMinor,
+    p.currencyCode AS currencyCode,
+    refund.refundDate AS eventDate,
+    r.createdAt AS recordedAt,
+    COALESCE(refund.status, p.status) AS status,
+    CASE r.reasonCode
+        WHEN 'REFUND' THEN 'بازپرداخت تخصیص'
+        WHEN 'REALLOCATION' THEN 'انتقال تخصیص'
+        ELSE 'اصلاح تخصیص'
+    END AS title,
+    refund.reason AS description,
+    refund.referenceNumber AS referenceNumber,
+    p.id AS paymentId,
+    a.id AS allocationId,
+    0 AS remainingAmountMinor
+FROM PaymentAllocationReversal r
+JOIN PaymentAllocation a ON a.id = r.paymentAllocationId AND a.paymentId = r.paymentId
+JOIN Payment p ON p.id = r.paymentId
+LEFT JOIN PaymentRefund refund ON refund.id = r.refundId AND refund.paymentId = r.paymentId
+WHERE a.installmentId = ?
+
+UNION ALL
+
+SELECT
+    c.id AS eventId,
+    'CHARGE' AS eventType,
+    c.amountMinor AS amountMinor,
+    plan.currencyCode AS currencyCode,
+    c.effectiveDate AS eventDate,
+    c.createdAt AS recordedAt,
+    c.status AS status,
+    c.title AS title,
+    c.description AS description,
+    c.type || ':' || c.effect AS referenceNumber,
+    NULL AS paymentId,
+    NULL AS allocationId,
+    0 AS remainingAmountMinor
+FROM InstallmentCharge c
+JOIN InstallmentPlan plan ON plan.id = c.planId
+WHERE c.installmentId = ?
+
+ORDER BY recordedAt DESC, eventId DESC;
+
+selectAllocationForCorrection:
+SELECT
+    a.paymentId,
+    a.planId,
+    a.installmentId,
+    a.allocatedAmountMinor,
+    p.status AS paymentStatus,
+    p.currencyCode,
+    COALESCE(effective.netAllocationMinor, 0) AS netAllocationMinor
+FROM PaymentAllocation a
+JOIN Payment p ON p.id = a.paymentId
+LEFT JOIN EffectivePaymentAllocation effective ON effective.allocationId = a.id
+WHERE a.id = ?;
+
+selectInstallmentPlanForCorrection:
+SELECT planId
+FROM Installment
+WHERE id = ?;

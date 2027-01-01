@@ -77,6 +77,22 @@ data class FinancialChargeSummary(
     val balanceMinor: Long
 )
 
+data class FinancialInstallmentHistoryEntry(
+    val eventId: String,
+    val eventType: String,
+    val amountMinor: Long,
+    val currencyCode: String,
+    val eventDate: String?,
+    val recordedAt: Long,
+    val status: String,
+    val title: String,
+    val description: String?,
+    val referenceNumber: String?,
+    val paymentId: String?,
+    val allocationId: String?,
+    val remainingAmountMinor: Long
+)
+
 data class RefundableAllocation(
     val allocationId: String,
     val remainingAmountMinor: Long
@@ -86,6 +102,18 @@ data class NewRefundReversal(
     val id: String,
     val allocationId: String,
     val amountMinor: Long,
+    val createdAt: Long,
+    val createdByDeviceId: String
+)
+
+/** Reverses an allocation, optionally reallocating the same amount to another installment atomically. */
+data class NewInstallmentAllocationCorrection(
+    val reversalId: String,
+    val allocationId: String,
+    val amountMinor: Long,
+    val reasonCode: String,
+    val targetInstallmentId: String?,
+    val replacementAllocationId: String?,
     val createdAt: Long,
     val createdByDeviceId: String
 )
@@ -122,12 +150,14 @@ interface FinancialLedgerRepository {
     fun getCharges(): List<FinancialChargeSummary>
     fun getInstallmentBalances(planId: String): List<FinancialInstallmentBalance>
     fun getChargeBalances(planId: String): List<FinancialChargeBalance>
+    fun getInstallmentHistory(installmentId: String): List<FinancialInstallmentHistoryEntry>
     fun recordPayment(payment: NewPayment)
 
     /** Records a payment and allocates its full amount to the specified installment atomically. */
     fun recordPaymentForInstallment(payment: NewPayment, allocation: NewPaymentAllocation)
 
     fun allocatePayment(allocation: NewPaymentAllocation)
+    fun correctInstallmentAllocation(correction: NewInstallmentAllocationCorrection)
     fun getRefundableAllocations(paymentId: String): List<RefundableAllocation>
     fun recordRefund(refund: NewUnallocatedRefund, reversals: List<NewRefundReversal>)
     fun recordUnallocatedRefund(refund: NewUnallocatedRefund)
