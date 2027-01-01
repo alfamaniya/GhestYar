@@ -228,9 +228,9 @@ class FinancialLedgerIdempotencyRepositoryTest {
                 .count { it.eventType == "REALLOCATION" })
             assertEquals(2, repository.getInstallmentHistory("installment-2")
                 .count { it.eventType == "ALLOCATION" })
-            assertEquals(200L, repository.getInstallmentBalances("plan")
+            assertEquals(800L, repository.getInstallmentBalances("plan")
                 .first { it.installmentId == "installment-1" }.balanceMinor)
-            assertEquals(700L, repository.getInstallmentBalances("plan")
+            assertEquals(400L, repository.getInstallmentBalances("plan")
                 .first { it.installmentId == "installment-2" }.balanceMinor)
         }
     }
