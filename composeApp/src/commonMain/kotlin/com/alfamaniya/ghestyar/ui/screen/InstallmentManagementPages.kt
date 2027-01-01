@@ -509,7 +509,6 @@ private fun InstallmentTimelineRow(
                 InstallmentFinancialHistorySection(
                     installment = item,
                     installments = installments,
-                    currencyCode = currencyCode,
                     repository = financialLedgerRepository,
                     onChanged = onFinancialDataChanged
                 )
