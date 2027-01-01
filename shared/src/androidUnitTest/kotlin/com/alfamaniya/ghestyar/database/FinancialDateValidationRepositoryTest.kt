@@ -18,15 +18,10 @@ class FinancialDateValidationRepositoryTest {
     fun generalPaymentRejectsInvalidDateAndNormalizesPersianDigits() {
         withDatabase { database ->
             val repository = SqlDelightFinancialLedgerRepository(database)
-
-            assertFails {
-                repository.recordPayment(payment("invalid-payment", "1405/12/30"))
-            }
+            assertFails { repository.recordPayment(payment("invalid-payment", "1405/12/30")) }
             assertEquals(0L, database.financialLedgerQueries.selectPaymentCount().executeAsOne())
-
             repository.recordPayment(payment("valid-payment", " ۱۴۰۵-۰۱-۱۰ "))
             assertEquals("1405/01/10", repository.getPayments().single().paymentDate)
-
             repository.recordPayment(payment("empty-date-payment", "   "))
             assertNull(repository.getPayments().first { it.id == "empty-date-payment" }.paymentDate)
         }
@@ -37,20 +32,14 @@ class FinancialDateValidationRepositoryTest {
         withDatabase { database ->
             seedPlanAndInstallment(database)
             val repository = SqlDelightFinancialLedgerRepository(database)
-
             repository.recordPaymentForInstallment(
                 payment("installment-payment", "١٤٠٥-٠١-١١"),
                 NewPaymentAllocation(
-                    id = "installment-allocation",
-                    paymentId = "installment-payment",
-                    planId = "plan",
-                    installmentId = "installment",
-                    chargeId = null,
-                    amountMinor = 250L,
-                    createdAt = 2_001L
+                    id = "installment-allocation", paymentId = "installment-payment",
+                    planId = "plan", installmentId = "installment", chargeId = null,
+                    amountMinor = 250L, createdAt = 2_001L
                 )
             )
-
             assertEquals("1405/01/11", repository.getPayments().single().paymentDate)
         }
     }
@@ -60,7 +49,6 @@ class FinancialDateValidationRepositoryTest {
         withDatabase { database ->
             val repository = SqlDelightFinancialLedgerRepository(database)
             repository.recordPayment(payment("refund-source", null, amount = 1_000L))
-
             assertFails {
                 repository.recordUnallocatedRefund(
                     refund("invalid-unallocated-refund", "refund-source", "1405/13/01", 300L)
@@ -68,7 +56,6 @@ class FinancialDateValidationRepositoryTest {
             }
             assertEquals(0, repository.getRefunds().size)
             assertEquals(1_000L, repository.getPayments().single().unallocatedAmountMinor)
-
             repository.recordUnallocatedRefund(
                 refund("valid-unallocated-refund", "refund-source", "۱۴۰۵-۰۱-۱۲", 300L)
             )
@@ -84,26 +71,18 @@ class FinancialDateValidationRepositoryTest {
             repository.recordPayment(payment("allocated-refund-source", null, amount = 1_000L))
             repository.allocatePayment(
                 NewPaymentAllocation(
-                    id = "allocated-refund-allocation",
-                    paymentId = "allocated-refund-source",
-                    planId = "plan",
-                    installmentId = "installment",
-                    chargeId = null,
-                    amountMinor = 800L,
-                    createdAt = 2_001L
+                    id = "allocated-refund-allocation", paymentId = "allocated-refund-source",
+                    planId = "plan", installmentId = "installment", chargeId = null,
+                    amountMinor = 800L, createdAt = 2_001L
                 )
             )
             val reversal = NewRefundReversal(
-                id = "allocated-refund-reversal",
-                allocationId = "allocated-refund-allocation",
-                amountMinor = 400L,
-                createdAt = 3_001L,
-                createdByDeviceId = "test-device"
+                id = "allocated-refund-reversal", allocationId = "allocated-refund-allocation",
+                amountMinor = 400L, createdAt = 3_001L, createdByDeviceId = "test-device"
             )
-
             assertFails {
                 repository.recordRefund(
-                    refund("invalid-allocated-refund", "allocated-refund-source", "1405/02/31", 500L),
+                    refund("invalid-allocated-refund", "allocated-refund-source", "1405/02/32", 500L),
                     listOf(reversal)
                 )
             }
@@ -111,7 +90,6 @@ class FinancialDateValidationRepositoryTest {
             assertEquals(0L, database.financialLedgerQueries
                 .selectPaymentAllocationReversalCount("allocated-refund-source").executeAsOne())
             assertEquals(200L, repository.getPayments().single().unallocatedAmountMinor)
-
             repository.recordRefund(
                 refund("valid-allocated-refund", "allocated-refund-source", "١٤٠٥-٠١-١٣", 500L),
                 listOf(reversal.copy(id = "valid-allocated-refund-reversal", createdAt = 3_002L))
@@ -126,36 +104,22 @@ class FinancialDateValidationRepositoryTest {
             val ledgerRepository = SqlDelightFinancialLedgerRepository(database)
             ledgerRepository.recordPayment(payment("standalone-refund-source", null, amount = 1_000L))
             val repository = SqlDelightFinancialRefundRepository(database)
-
             assertFails {
                 repository.recordConfirmedRefund(
                     ConfirmedPaymentRefund(
-                        id = "invalid-standalone-refund",
-                        paymentId = "standalone-refund-source",
-                        amountMinor = 100L,
-                        currencyCode = "IRR",
-                        refundDate = "1405/00/10",
-                        recordedAt = 3_000L,
-                        referenceNumber = null,
-                        reason = null,
-                        createdAt = 3_000L
+                        id = "invalid-standalone-refund", paymentId = "standalone-refund-source",
+                        amountMinor = 100L, currencyCode = "IRR", refundDate = "1405/00/10",
+                        recordedAt = 3_000L, referenceNumber = null, reason = null, createdAt = 3_000L
                     ),
                     emptyList()
                 )
             }
             assertEquals(0, ledgerRepository.getRefunds().size)
-
             repository.recordConfirmedRefund(
                 ConfirmedPaymentRefund(
-                    id = "valid-standalone-refund",
-                    paymentId = "standalone-refund-source",
-                    amountMinor = 100L,
-                    currencyCode = "IRR",
-                    refundDate = " ۱۴۰۵-۰۱-۱۴ ",
-                    recordedAt = 3_001L,
-                    referenceNumber = null,
-                    reason = null,
-                    createdAt = 3_001L
+                    id = "valid-standalone-refund", paymentId = "standalone-refund-source",
+                    amountMinor = 100L, currencyCode = "IRR", refundDate = " ۱۴۰۵-۰۱-۱۴ ",
+                    recordedAt = 3_001L, referenceNumber = null, reason = null, createdAt = 3_001L
                 ),
                 emptyList()
             )
@@ -177,8 +141,7 @@ class FinancialDateValidationRepositoryTest {
 
     private fun seedPlanAndInstallment(database: GhestYarDatabase) {
         database.planQueries.insertPlan(
-            "plan", "Test plan", null, null, "1405/01/01", null,
-            "IRR", 1L, null, 0L
+            "plan", "Test plan", null, null, "1405/01/01", null, "IRR", 1L, null, 0L
         )
         database.planQueries.insertInstallment(
             "installment", "plan", 1L, "1405/01/10", 1_000L, 0L, null
@@ -186,26 +149,14 @@ class FinancialDateValidationRepositoryTest {
     }
 
     private fun payment(id: String, date: String?, amount: Long = 250L) = NewPayment(
-        id = id,
-        amountMinor = amount,
-        currencyCode = "IRR",
-        paymentDate = date,
-        recordedAt = 2_000L,
-        methodCode = null,
-        methodLabel = null,
-        transactionReference = null,
-        createdAt = 2_000L
+        id = id, amountMinor = amount, currencyCode = "IRR", paymentDate = date,
+        recordedAt = 2_000L, methodCode = null, methodLabel = null,
+        transactionReference = null, createdAt = 2_000L
     )
 
     private fun refund(id: String, paymentId: String, date: String?, amount: Long) = NewUnallocatedRefund(
-        id = id,
-        paymentId = paymentId,
-        amountMinor = amount,
-        currencyCode = "IRR",
-        refundDate = date,
-        recordedAt = 3_000L,
-        referenceNumber = null,
-        reason = "test refund",
-        createdAt = 3_000L
+        id = id, paymentId = paymentId, amountMinor = amount, currencyCode = "IRR",
+        refundDate = date, recordedAt = 3_000L, referenceNumber = null,
+        reason = "test refund", createdAt = 3_000L
     )
 }
