@@ -43,6 +43,7 @@ fun AddInstallmentsToPlanDialog(
             )
         }.getOrNull()
     }
+    val lastSequence = lastInstallment?.sequenceNumber ?: 0L
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -86,7 +87,7 @@ fun AddInstallmentsToPlanDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "تعداد قسط‌های ثبت‌شده فعلی: ${existingInstallments.size} از سقف ۶۰۰",
+                    "آخرین شماره ثبت‌شده: $lastSequence از سقف ۶۰۰",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
