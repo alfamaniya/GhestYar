@@ -562,3 +562,49 @@ selectInstallmentPlanForCorrection:
 SELECT planId
 FROM Installment
 WHERE id = ?;
+
+-- Explicit reconciliation for legacy paid flags. These rows never create Payment data.
+selectLegacyInstallmentPaymentStatesForPlan:
+SELECT
+    legacy.installmentId,
+    legacy.legacyIsPaid,
+    legacy.resolutionStatus,
+    legacy.resolvedPaymentId
+FROM LegacyInstallmentPaymentState legacy
+JOIN Installment installment ON installment.id = legacy.installmentId
+WHERE installment.planId = ?
+ORDER BY installment.sequenceNumber;
+
+selectLegacyInstallmentPaymentStateForUpdate:
+SELECT legacyIsPaid, resolutionStatus, resolvedPaymentId
+FROM LegacyInstallmentPaymentState
+WHERE installmentId = ?;
+
+selectConfirmableLegacyPaymentAllocation:
+SELECT allocation.id
+FROM PaymentAllocation allocation
+JOIN Payment payment ON payment.id = allocation.paymentId
+JOIN Installment installment ON installment.id = allocation.installmentId
+JOIN InstallmentPlan plan ON plan.id = installment.planId
+JOIN EffectivePaymentAllocation effective ON effective.allocationId = allocation.id
+WHERE allocation.installmentId = ?
+  AND allocation.paymentId = ?
+  AND allocation.planId = installment.planId
+  AND payment.currencyCode = plan.currencyCode
+  AND payment.status = 'CONFIRMED'
+  AND effective.netAllocationMinor > 0
+LIMIT 1;
+
+confirmLegacyInstallmentPaymentState:
+UPDATE LegacyInstallmentPaymentState
+SET resolutionStatus = 'CONFIRMED', resolvedPaymentId = ?
+WHERE installmentId = ?
+  AND legacyIsPaid = 1
+  AND resolutionStatus = 'PENDING';
+
+rejectLegacyInstallmentPaymentState:
+UPDATE LegacyInstallmentPaymentState
+SET resolutionStatus = 'REJECTED', resolvedPaymentId = NULL
+WHERE installmentId = ?
+  AND legacyIsPaid = 1
+  AND resolutionStatus = 'PENDING';

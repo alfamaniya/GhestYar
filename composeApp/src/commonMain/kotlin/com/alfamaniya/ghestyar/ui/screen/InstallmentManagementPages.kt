@@ -29,6 +29,7 @@ import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.model.takeVisibleCharacters
 import com.alfamaniya.ghestyar.domain.model.visibleCharacterCount
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
+import com.alfamaniya.ghestyar.domain.repository.LegacyInstallmentPaymentStateSummary
 import kotlinx.coroutines.launch
 
 @Composable
@@ -124,7 +125,14 @@ fun RowsPage(
 ) {
     var editMode by remember(plan?.id) { mutableStateOf(false) }
     var dirtyRows by remember(plan?.id) { mutableStateOf(emptySet<String>()) }
-    val balances = remember(plan?.id, rows) {
+    var legacyRefreshKey by remember(plan?.id) { mutableIntStateOf(0) }
+    val legacyStates = remember(plan?.id, rows, legacyRefreshKey) {
+        plan?.let { selectedPlan ->
+            financialLedgerRepository.getLegacyInstallmentPaymentStates(selectedPlan.id)
+                .associateBy { it.installmentId }
+        } ?: emptyMap()
+    }
+    val balances = remember(plan?.id, rows, legacyRefreshKey) {
         plan?.let { selectedPlan ->
             financialLedgerRepository
                 .getInstallmentBalances(selectedPlan.id)
@@ -237,6 +245,11 @@ fun RowsPage(
                             InstallmentTimelineRow(
                                 item = item,
                                 balances = balances,
+                                legacyState = legacyStates[item.id],
+                                onLegacyStateChanged = {
+                                    legacyRefreshKey++
+                                    onFinancialDataChanged()
+                                },
                                 currencyCode = plan.currencyCode,
                                 editMode = editMode,
                                 previousDueDate = orderedRows.getOrNull(index - 1)?.dueDate,
@@ -286,6 +299,8 @@ fun RowsPage(
 private fun InstallmentTimelineRow(
     item: InstallmentItem,
     balances: Map<String, Long>,
+    legacyState: LegacyInstallmentPaymentStateSummary?,
+    onLegacyStateChanged: () -> Unit,
     currencyCode: String,
     installments: List<InstallmentItem>,
     financialLedgerRepository: FinancialLedgerRepository,
@@ -506,6 +521,13 @@ private fun InstallmentTimelineRow(
                 }
 
                 errorText?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                LegacyInstallmentPaymentResolutionSection(
+                    installment = item,
+                    legacyState = legacyState,
+                    repository = financialLedgerRepository,
+                    installmentBalanceMinor = balances[item.id] ?: item.amountMinor,
+                    onChanged = onLegacyStateChanged
+                )
                 InstallmentFinancialHistorySection(
                     installment = item,
                     installments = installments,
