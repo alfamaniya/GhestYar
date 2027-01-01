@@ -481,7 +481,7 @@ SELECT
     p.recordedAt AS recordedAt,
     p.status AS status,
     CASE WHEN p.status = 'VOIDED' THEN 'پرداخت باطل‌شده' ELSE 'تخصیص پرداخت' END AS title,
-    COALESCE(p.methodLabel, p.methodCode) AS description,
+    CASE WHEN p.status = 'VOIDED' THEN p.voidReason ELSE COALESCE(p.methodLabel, p.methodCode) END AS description,
     p.transactionReference AS referenceNumber,
     p.id AS paymentId,
     a.id AS allocationId,
