@@ -134,7 +134,7 @@ fun CalendarScreen(
                         },
                         enabled = !(year == 1300 && month == 1)
                     ) {
-                        Text("‹")
+                        Text("›")
                     }
                     TextButton(
                         onClick = {
