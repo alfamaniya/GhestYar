@@ -18,6 +18,7 @@
 - [نمایه وضعیت و اولویت کارهای باز](docs/documentation-status.md)
 - [معماری و طرح دیتابیس](docs/design/database-schema-design.md)
 - [راهنمای تطبیق مدل وام، اقساط و UI](docs/design/loan-data-ui-implementation-guide.md)
+- [گزارش تعیین تکلیف تعداد برنامه‌ریزی‌شده اقساط](docs/design/installment-count-semantics-implementation.md)
 - [گزارش پیاده‌سازی ثبت پرداخت از جزئیات قسط](docs/finance/installment-linked-payment-implementation.md)
 - [گزارش پیاده‌سازی تاریخچه مالی و اصلاح تخصیص هر قسط](docs/finance/installment-financial-history-implementation.md)
 - [ممیزی ماژولار بودن دیتابیس](docs/design/database-modularity-audit.md)
