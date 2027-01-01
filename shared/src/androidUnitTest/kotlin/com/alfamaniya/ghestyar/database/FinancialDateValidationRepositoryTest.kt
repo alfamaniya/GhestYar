@@ -2,7 +2,6 @@ package com.alfamaniya.ghestyar.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.alfamaniya.ghestyar.data.repository.ConfirmedPaymentRefund
-import com.alfamaniya.ghestyar.data.repository.RefundAllocationReversal
 import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialLedgerRepository
 import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialRefundRepository
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
@@ -158,15 +157,7 @@ class FinancialDateValidationRepositoryTest {
                     reason = null,
                     createdAt = 3_001L
                 ),
-                listOf(
-                    RefundAllocationReversal(
-                        id = "standalone-reversal",
-                        paymentAllocationId = "not-used-for-unallocated-refund",
-                        amountMinor = 100L,
-                        createdAt = 3_001L,
-                        createdByDeviceId = "test-device"
-                    )
-                )
+                emptyList()
             )
             assertEquals("1405/01/14", ledgerRepository.getRefunds().single().refundDate)
         }
