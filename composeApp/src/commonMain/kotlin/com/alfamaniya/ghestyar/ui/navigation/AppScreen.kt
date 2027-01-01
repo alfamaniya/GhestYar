@@ -30,7 +30,7 @@ enum class AppScreen {
     fun bottomTab(): String = when (this) {
         HOME, PLANS, ROWS, EDIT, ABOUT, CONTACT, ALL_INSTALLMENTS, ARCHIVED_INSTALLMENTS, HELP, FINANCE -> "home"
         ADD -> "add"
-        CALENDAR -> "calendar"
+        CALENDAR, CALENDAR_DAY -> "calendar"
         SETTINGS, REMINDER_SETTINGS, COLOR_SETTINGS -> "settings"
         MANAGEMENT -> "management"
         BACKUP -> "backup"
