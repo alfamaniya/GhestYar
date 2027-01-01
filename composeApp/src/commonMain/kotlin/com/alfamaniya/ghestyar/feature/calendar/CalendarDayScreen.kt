@@ -60,11 +60,8 @@ fun CalendarDayScreen(
             financialLedgerRepository.getInstallmentBalances(plan.id)
         }.associate { it.installmentId to it.balanceMinor }
     }
-    var expandedInstallmentIds by remember(normalizedDate, dayInstallments) {
-        mutableStateOf(
-            if (dayInstallments.size == 1) setOf(dayInstallments.single().id) else emptySet()
-        )
-    }
+    var expandedInstallmentIds by remember(normalizedDate, dayInstallments) { mutableStateOf(emptySet<String>()) }
+    var showMultipleInstallments by remember(normalizedDate) { mutableStateOf(false) }
 
     val totalsByCurrency = dayInstallments
         .groupBy { planById[it.planId]?.currencyCode ?: "IRR" }
@@ -153,92 +150,150 @@ fun CalendarDayScreen(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                dayInstallments.forEach { installment ->
-                    val plan = planById[installment.planId]
-                    val balance = balancesByInstallment[installment.id] ?: installment.amountMinor
-                    val expanded = installment.id in expandedInstallmentIds
+                if (dayInstallments.size == 1) {
+                    val installment = dayInstallments.single()
+                    CalendarDayInstallmentCard(
+                        installment = installment,
+                        plan = planById[installment.planId],
+                        balanceMinor = balancesByInstallment[installment.id] ?: installment.amountMinor,
+                        expanded = true,
+                        onToggle = {},
+                        onOpenPlan = onOpenPlan
+                    )
+                } else {
                     LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = 0.dp
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .clickable {
-                                        expandedInstallmentIds = if (expanded) {
-                                            expandedInstallmentIds - installment.id
-                                        } else {
-                                            expandedInstallmentIds + installment.id
-                                        }
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                                .clickable { showMultipleInstallments = !showMultipleInstallments }
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                if (showMultipleInstallments) "بستن جزئیات اقساط" else "نمایش جزئیات اقساط",
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "${toPersianDigits(dayInstallments.size.toString())} قسط · " +
+                                    totalsByCurrency.entries.joinToString("، ") {
+                                        formatGroupedNumber(it.value) + " " + it.key
                                     },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        plan?.title ?: "برنامه اقساط",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        "قسط ${toPersianDigits(installment.sequenceNumber.toString())}",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        formatGroupedNumber(installment.amountMinor) + " " +
-                                            (plan?.currencyCode ?: ""),
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        when {
-                                            balance <= 0L -> "تسویه‌شده"
-                                            balance < installment.amountMinor -> "پرداخت جزئی"
-                                            else -> "دارای مانده"
-                                        },
-                                        color = when {
-                                            balance <= 0L -> MaterialTheme.colorScheme.primary
-                                            balance < installment.amountMinor -> MaterialTheme.colorScheme.tertiary
-                                            else -> MaterialTheme.colorScheme.error
-                                        },
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-
-                            if (expanded) {
-                                Spacer(Modifier.height(12.dp))
-                                Text(
-                                    "سررسید: ${formatPersianDate(installment.dueDate)}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    "مانده اصل قسط: ${formatGroupedNumber(balance)} ${plan?.currencyCode ?: ""}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                installment.description?.takeIf { it.isNotBlank() }?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall)
-                                }
-                                plan?.let {
-                                    Text(
-                                        if (it.isArchived) "وضعیت برنامه: بایگانی‌شده"
-                                        else "وضعیت برنامه: فعال",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                    TextButton(
-                                        onClick = { onOpenPlan(it.id) },
-                                        modifier = Modifier.align(Alignment.End)
-                                    ) {
-                                        Text("مشاهده برنامه اقساط")
-                                    }
-                                }
-                            }
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                if (showMultipleInstallments) "برای جمع‌کردن خلاصه را لمس کنید."
+                                else "جزئیات ابتدا جمع است؛ برای مشاهده لمس کنید.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
+                    }
+                    if (showMultipleInstallments) {
+                        dayInstallments.forEach { installment ->
+                            CalendarDayInstallmentCard(
+                                installment = installment,
+                                plan = planById[installment.planId],
+                                balanceMinor = balancesByInstallment[installment.id] ?: installment.amountMinor,
+                                expanded = installment.id in expandedInstallmentIds,
+                                onToggle = {
+                                    expandedInstallmentIds = if (installment.id in expandedInstallmentIds) {
+                                        expandedInstallmentIds - installment.id
+                                    } else {
+                                        expandedInstallmentIds + installment.id
+                                    }
+                                },
+                                onOpenPlan = onOpenPlan
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun CalendarDayInstallmentCard(
+    installment: InstallmentItem,
+    plan: PlanItem?,
+    balanceMinor: Long,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenPlan: (String) -> Unit
+) {
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = 0.dp
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        plan?.title ?: "برنامه اقساط",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        "قسط ${toPersianDigits(installment.sequenceNumber.toString())}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        formatGroupedNumber(installment.amountMinor) + " " + (plan?.currencyCode ?: ""),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        when {
+                            balanceMinor <= 0L -> "تسویه‌شده"
+                            balanceMinor < installment.amountMinor -> "پرداخت جزئی"
+                            else -> "دارای مانده"
+                        },
+                        color = when {
+                            balanceMinor <= 0L -> MaterialTheme.colorScheme.primary
+                            balanceMinor < installment.amountMinor -> MaterialTheme.colorScheme.tertiary
+                            else -> MaterialTheme.colorScheme.error
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+
+            if (expanded) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "سررسید: ${formatPersianDate(installment.dueDate)}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    "مانده اصل قسط: ${formatGroupedNumber(balanceMinor)} ${plan?.currencyCode ?: ""}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                installment.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+                plan?.let {
+                    Text(
+                        if (it.isArchived) "وضعیت برنامه: بایگانی‌شده"
+                        else "وضعیت برنامه: فعال",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = { onOpenPlan(it.id) },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("مشاهده برنامه اقساط")
                     }
                 }
             }
