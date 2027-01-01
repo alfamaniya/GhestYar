@@ -123,6 +123,10 @@ interface FinancialLedgerRepository {
     fun getInstallmentBalances(planId: String): List<FinancialInstallmentBalance>
     fun getChargeBalances(planId: String): List<FinancialChargeBalance>
     fun recordPayment(payment: NewPayment)
+
+    /** Records a payment and allocates its full amount to the specified installment atomically. */
+    fun recordPaymentForInstallment(payment: NewPayment, allocation: NewPaymentAllocation)
+
     fun allocatePayment(allocation: NewPaymentAllocation)
     fun getRefundableAllocations(paymentId: String): List<RefundableAllocation>
     fun recordRefund(refund: NewUnallocatedRefund, reversals: List<NewRefundReversal>)
