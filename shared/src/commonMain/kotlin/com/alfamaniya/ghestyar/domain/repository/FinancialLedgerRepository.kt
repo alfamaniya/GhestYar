@@ -144,6 +144,17 @@ data class FinancialChargeBalance(
     val balanceMinor: Long
 )
 
+/**
+ * Snapshot of a legacy paid marker that was preserved during the v5 ledger migration.
+ * It is reconciliation metadata only and never represents a Payment by itself.
+ */
+data class LegacyInstallmentPaymentStateSummary(
+    val installmentId: String,
+    val legacyIsPaid: Boolean,
+    val resolutionStatus: String,
+    val resolvedPaymentId: String?
+)
+
 interface FinancialLedgerRepository {
     fun getPayments(): List<FinancialPaymentSummary>
     fun getRefunds(): List<FinancialRefundSummary>
@@ -151,6 +162,9 @@ interface FinancialLedgerRepository {
     fun getInstallmentBalances(planId: String): List<FinancialInstallmentBalance>
     fun getChargeBalances(planId: String): List<FinancialChargeBalance>
     fun getInstallmentHistory(installmentId: String): List<FinancialInstallmentHistoryEntry>
+    fun getLegacyInstallmentPaymentStates(planId: String): List<LegacyInstallmentPaymentStateSummary>
+    fun confirmLegacyInstallmentPaymentState(installmentId: String, paymentId: String)
+    fun rejectLegacyInstallmentPaymentState(installmentId: String)
     fun recordPayment(payment: NewPayment)
 
     /** Records a payment and allocates its full amount to the specified installment atomically. */
