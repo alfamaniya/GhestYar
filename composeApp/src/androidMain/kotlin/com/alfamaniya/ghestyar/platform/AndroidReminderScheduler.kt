@@ -12,6 +12,7 @@ import com.alfamaniya.ghestyar.domain.date.epochDayOfMonthStart
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDigits
 import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 import com.alfamaniya.ghestyar.feature.reminders.data.ReminderPreferences
 import java.time.LocalDate
@@ -21,6 +22,7 @@ import java.time.ZoneId
 class AndroidReminderScheduler(
     context: Context,
     private val repository: InstallmentRepository,
+    private val financialLedgerRepository: FinancialLedgerRepository,
     private val preferences: ReminderPreferences
 ) {
     private val appContext = context.applicationContext
@@ -44,7 +46,12 @@ class AndroidReminderScheduler(
         val scheduledIds = mutableSetOf<String>()
         val activeUnpaidIds = mutableSetOf<String>()
         repository.getPlans().filterNot { it.isArchived }.forEach { plan ->
-            repository.getInstallments(plan.id).filterNot { it.isPaid }.forEach installmentLoop@{ installment ->
+            val balances = financialLedgerRepository
+                .getInstallmentBalances(plan.id)
+                .associate { it.installmentId to it.balanceMinor }
+            repository.getInstallments(plan.id)
+                .filter { (balances[it.id] ?: it.amountMinor) > 0L }
+                .forEach installmentLoop@{ installment ->
                 activeUnpaidIds += installment.id
                 val jalali = parseJalaliDate(installment.dueDate) ?: return@installmentLoop
                 val due = LocalDate.ofEpochDay(
@@ -92,14 +99,26 @@ class AndroidReminderScheduler(
             return
         }
         val plan = repository.getPlans().firstOrNull { candidate ->
-            !candidate.isArchived &&
-                repository.getInstallments(candidate.id).any { it.id == installmentId && !it.isPaid }
+            if (candidate.isArchived) return@firstOrNull false
+            val balance = financialLedgerRepository
+                .getInstallmentBalances(candidate.id)
+                .firstOrNull { it.installmentId == installmentId }
+                ?.balanceMinor
+            val installment = repository.getInstallments(candidate.id)
+                .firstOrNull { it.id == installmentId }
+            balance != null && installment != null && balance > 0L
         } ?: run {
             rescheduleAll()
             return
         }
+        val balance = financialLedgerRepository
+            .getInstallmentBalances(plan.id)
+            .firstOrNull { it.installmentId == installmentId }
+            ?.balanceMinor
+            ?: return
         val installment = repository.getInstallments(plan.id)
-            .firstOrNull { it.id == installmentId && !it.isPaid }
+            .firstOrNull { it.id == installmentId }
+            ?.takeIf { balance > 0L }
             ?: run { rescheduleAll(); return }
 
         val dueJalali = parseJalaliDate(installment.dueDate)
@@ -163,8 +182,15 @@ class AndroidReminderScheduler(
         if (!settings.enabled || !settings.overdueEnabled || settings.snoozeDays !in 1..10) return
         val activePlans = repository.getPlans().filterNot { it.isArchived }
         val installment = activePlans.asSequence()
-            .flatMap { repository.getInstallments(it.id).asSequence() }
-            .firstOrNull { it.id == installmentId && !it.isPaid } ?: return
+            .flatMap { plan ->
+                val balances = financialLedgerRepository
+                    .getInstallmentBalances(plan.id)
+                    .associate { it.installmentId to it.balanceMinor }
+                repository.getInstallments(plan.id)
+                    .asSequence()
+                    .filter { (balances[it.id] ?: it.amountMinor) > 0L }
+            }
+            .firstOrNull { it.id == installmentId } ?: return
         val dueJalali = parseJalaliDate(installment.dueDate) ?: return
         val dueDate = LocalDate.ofEpochDay(epochDayOfMonthStart(dueJalali.year, dueJalali.month) + dueJalali.day - 1)
         if (!dueDate.isBefore(LocalDate.now())) return

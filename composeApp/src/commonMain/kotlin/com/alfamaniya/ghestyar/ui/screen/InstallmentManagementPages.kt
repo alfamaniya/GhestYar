@@ -28,12 +28,14 @@ import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.model.takeVisibleCharacters
 import com.alfamaniya.ghestyar.domain.model.visibleCharacterCount
+import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import kotlinx.coroutines.launch
 
 @Composable
 fun PlansPage(
     plans: List<PlanItem>,
     installments: List<InstallmentItem>,
+    financialLedgerRepository: FinancialLedgerRepository,
     modifier: Modifier,
     onEditPlan: (String) -> Unit,
     onArchivePlan: (String) -> Unit
@@ -56,7 +58,10 @@ fun PlansPage(
                 items(plans, key = { it.id }) { plan ->
                     val rows = installments.filter { it.planId == plan.id }
                     val totalAmount = rows.sumOf { it.amountMinor }
-                    val paidCount = rows.count { it.isPaid }
+                    val balances = financialLedgerRepository
+                        .getInstallmentBalances(plan.id)
+                        .associate { it.installmentId to it.balanceMinor }
+                    val paidCount = rows.count { (balances[it.id] ?: it.amountMinor) <= 0L }
                     LiquidGlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text(plan.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -110,6 +115,7 @@ fun PlansPage(
 fun RowsPage(
     plan: PlanItem?,
     rows: List<InstallmentItem>,
+    financialLedgerRepository: FinancialLedgerRepository,
     modifier: Modifier,
     onUpdateDescription: (String, String?) -> Unit,
     onUpdateAmount: (String, Long) -> Unit,
@@ -117,6 +123,13 @@ fun RowsPage(
 ) {
     var editMode by remember(plan?.id) { mutableStateOf(false) }
     var dirtyRows by remember(plan?.id) { mutableStateOf(emptySet<String>()) }
+    val balances = remember(plan?.id, rows) {
+        plan?.let { selectedPlan ->
+            financialLedgerRepository
+                .getInstallmentBalances(selectedPlan.id)
+                .associate { it.installmentId to it.balanceMinor }
+        } ?: emptyMap()
+    }
     var showExitWarning by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -405,9 +418,10 @@ private fun InstallmentTimelineRow(
                         )
                     }
                     Spacer(Modifier.weight(1f))
+                    val settled = (balances[item.id] ?: item.amountMinor) <= 0L
                     Text(
-                        if (item.isPaid) "✓ پرداخت‌شده" else "○ پرداخت‌نشده",
-                        color = if (item.isPaid) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        if (settled) "✓ پرداخت‌شده" else "○ پرداخت‌نشده",
+                        color = if (settled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -638,17 +652,16 @@ private fun JalaliWheelColumn(
 @Composable
 fun EditPage(row: InstallmentItem, modifier: Modifier, onSave: (InstallmentItem) -> Unit) {
     var date by remember(row.id) { mutableStateOf(formatPersianDate(row.dueDate)) }; var amount by remember(row.id) { mutableStateOf(formatGroupedNumber(row.amountMinor)) }
-    var paid by remember(row.id) { mutableStateOf(row.isPaid) }; var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxSize().padding(20.dp)) {
         Text("جزئیات قسط ${toPersianDigits(row.sequenceNumber.toString())}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold); Spacer(Modifier.height(16.dp))
         OutlinedTextField(date, { date = toPersianDigits(normalizeJalaliDigits(it)) }, Modifier.fillMaxWidth(), label = { Text("تاریخ سررسید شمسی") })
         OutlinedTextField(amount, { amount = normalizeJalaliDigits(it).filter(Char::isDigit).toLongOrNull()?.let(::formatGroupedNumber) ?: "" }, Modifier.fillMaxWidth(), label = { Text("مبلغ به ریال") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(paid, { paid = it }); Text("این قسط پرداخت شده است") }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }; Spacer(Modifier.height(16.dp))
         Button(onClick = {
             val v = normalizeJalaliDigits(amount).filter(Char::isDigit).toLongOrNull()
             if (!isValidJalaliDate(date) || v == null) error = "تاریخ یا مبلغ معتبر نیست."
-            else onSave(row.copy(dueDate = normalizeJalaliDate(date), amountMinor = v, isPaid = paid))
+            else onSave(row.copy(dueDate = normalizeJalaliDate(date), amountMinor = v))
         }, modifier = Modifier.fillMaxWidth()) { Text("ذخیره تغییرات") }
     }
 }

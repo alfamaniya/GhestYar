@@ -94,6 +94,7 @@ fun AppScreenContent(
         AppScreen.PLANS -> PlansPage(
             plans = activePlans,
             installments = activeInstallments,
+            financialLedgerRepository = financialLedgerRepository,
             modifier = modifier,
             onEditPlan = { installmentState.selectPlan(it); navigationState.navigateTo(AppScreen.ROWS) },
             onArchivePlan = { installmentState.archivePlan(it); onLocalDataChanged() }
@@ -107,6 +108,7 @@ fun AppScreenContent(
         AppScreen.ROWS -> RowsPage(
             plan = plan,
             rows = rows,
+            financialLedgerRepository = financialLedgerRepository,
             modifier = modifier,
             onUpdateDescription = { id, value ->
                 installmentState.updateInstallmentDescription(id, value)

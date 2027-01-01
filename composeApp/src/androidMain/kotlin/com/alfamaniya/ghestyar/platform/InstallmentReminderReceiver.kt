@@ -13,6 +13,7 @@ class InstallmentReminderReceiver : BroadcastReceiver() {
                 val scheduler = AndroidReminderScheduler(
                     context,
                     dependencies.installmentRepository,
+                    dependencies.financialLedgerRepository,
                     dependencies.reminderPreferences
                 )
                 when (intent.action) {

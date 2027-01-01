@@ -69,7 +69,10 @@ class MainActivity : ComponentActivity() {
         }
         drive = DriveBackupController(this, savedInstanceState)
         reminderScheduler = AndroidReminderScheduler(
-            this, appDependencies.installmentRepository, appDependencies.reminderPreferences
+            this,
+            appDependencies.installmentRepository,
+            appDependencies.financialLedgerRepository,
+            appDependencies.reminderPreferences
         )
         reminderScheduler.rescheduleAll()
 
