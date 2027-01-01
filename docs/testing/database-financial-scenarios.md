@@ -1,7 +1,7 @@
 # سند آزمون سناریوهای مالی دیتابیس قسط‌یار
 
 - **نوع سند:** Fixture مرجع، سناریوهای مثبت/منفی و گزارش آزمون
-- **وضعیت:** Migration دیتابیس تا نسخه ۸؛ suite Shared/SQLite و suite Android Unit در CI شماره ۳۳۴ موفق بوده‌اند. Suiteهای UI، رقابت چند writer و SQLCipher واقعی روی دستگاه Android همچنان جداگانه باقی‌اند.
+- **وضعیت در ۲۰۲۷-۰۱-۰۱:** Migration دیتابیس تا نسخه ۸؛ فایل آزمون SQLite اکنون ۲۸ آزمون و BackupDataTest پنج آزمون Android Unit دارد. اجرای CI مربوط به PR شماره ۸، هر دو Android Unit flavor را موفق کرده است. آزمون UI، رقابت چند writer و SQLCipher واقعی روی دستگاه Android هنوز جداگانه باقی‌اند.
 - **سند مبنا:** [طراحی ساختار دیتابیس](../design/database-schema-design.md)
 - **تاریخ محاسبه Fixture:** 1405/08/15
 - **واحد مبالغ:** ریال؛ هر واحد ذخیره‌شده برای IRR یک ریال است.
@@ -16,7 +16,7 @@ Fixture مرجع شامل یک طرح، ۱۶ قسط، پرداخت‌ها، تخ
 
 1. **مدل محاسبات مرجع مستقل:** ۱۲ قاعده معتبر و ۱۴ ورودی نامعتبر را بررسی کرده است. این بررسی فقط سازگاری عددی مدل را می‌سنجد.
 2. **سناریوهای رفتاری مستند:** جدول‌های T01 تا T20 بیست حالت مثبت و N01 تا N18 هجده ورودی نامعتبر مورد انتظار را تعریف می‌کنند.
-3. **آزمون اجرایی SQLite:** فایل FinancialLedgerDatabaseTest.kt شامل ۲۴ آزمون است که SQL واقعی SQLite، Triggerها، Foreign Keyها، Migration و Repository اتمیک را با JdbcSqliteDriver در حافظه اجرا می‌کنند.
+3. **آزمون اجرایی SQLite:** فایل FinancialLedgerDatabaseTest.kt شامل ۲۸ آزمون است که SQL واقعی SQLite، Triggerها، Foreign Keyها، Migration و Repository اتمیک را با JdbcSqliteDriver در حافظه اجرا می‌کنند.
 
 **مرز اعتبار:** موفقیت SQLite در حافظه، آزمون ارتقای دیتابیس رمزنگاری‌شده SQLCipher روی دستگاه Android، آزمون UI، Backup/Restore یا همگام‌سازی چنددستگاهی نیست.
 
@@ -295,6 +295,10 @@ A17 هزینه C_PLAN را کامل تسویه می‌کند. A18 اصل I08 ر�
 22. confirmedRefundAndAllocationReversalsCommitTogether
 23. failedRefundReversalRollsBackTheEntireTransaction
 24. migrationPreservesLegacyPaidStateWithoutCreatingPayment
+25. financialRepositoryRecordsPaymentAndAllocationAtomically
+26. financialRepositoryRejectsOverAllocationAndNonConfirmedPayment
+27. financialRepositoryAddsAndVoidsChargeWithoutDeletingHistory
+28. financialRepositoryReadModelsReflectPersistedBalances
 
 Fixture دیتابیس تازه، FinancialLedgerTriggerInstaller.install را صریحاً اجرا می‌کند. آزمون Migration، schema نسخه ۵ را با JDBC SQLite در حافظه می‌سازد و تا نسخه ۸ ارتقا می‌دهد؛ حفظ Legacy، نبود Payment ساختگی و فعال‌بودن guard مانده مقصد پس از Migration بررسی می‌شوند.
 
@@ -344,6 +348,15 @@ CI شماره ۳۳۴، همراه با اصلاح Guard امضای Android، م�
 - ساخت و بررسی APKهای Debug Staging و Production.
 
 این نتیجه تصدیق می‌کند که suite `BackupDataTest` بدون Emulator روی هر دو flavor قابل اجرا و سبز بوده است، اما نبودن ابزار Gradle در محیط محلی همچنان گزارش ثبت شده را جایگزین آزمون‌های واقعی دستگاه نمی‌کند.
+
+
+## ۱۴.۲ شواهد اجرای جاری در ۱ ژانویه ۲۰۲۷
+
+- [CI مربوط به PR شماره ۸](https://github.com/alfamaniya/GhestYar/actions/runs/53156417004) موفق شد و هر دو Task یعنی `:composeApp:testStagingDebugUnitTest` و `:composeApp:testProductionDebugUnitTest` را اجرا کرد.
+- [Android Test APK](https://github.com/alfamaniya/GhestYar/actions/runs/53157050491) موفق شد؛ Shared Unit اجرا شد، APK Staging Debug با Keystore رسمی ساخته و بررسی شد و Artifact بارگذاری شد.
+- [Android Signed Draft Release](https://github.com/alfamaniya/GhestYar/actions/runs/53157069981) موفق شد؛ Shared Unit و ساخت Production Release APK/AAB و بررسی امضا/هویت موفق بودند. این Workflow Android Unit را اجرا نمی‌کند.
+- [CI push روی main](https://github.com/alfamaniya/GhestYar/actions/runs/53156884874) به علت نبودن `[run ci]` در پیام Commit، `skipped` شد؛ این به معنی شکست آزمون نیست.
+- اجرای Release یک Draft برای `v0.1.0` ایجاد کرده است؛ Draft عمومی نیست و نباید با تأیید آزمون‌های SQLCipher روی دستگاه اشتباه گرفته شود.
 
 ## ۱۶. تست‌های بکاپ و بازیابی نسخه ۵
 
