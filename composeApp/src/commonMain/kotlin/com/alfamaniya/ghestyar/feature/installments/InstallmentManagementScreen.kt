@@ -356,10 +356,15 @@ private fun InstallmentOverviewCard(
                     )
                     OutlinedTextField(
                         value = installmentCountDraft,
-                        onValueChange = { installmentCountDraft = it.filter(Char::isDigit); editError = null },
+                        onValueChange = { installmentCountDraft = normalizeJalaliDigits(it).filter(Char::isDigit); editError = null },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("تعداد اقساط (اختیاری، ۱ تا ۶۰۰)") },
+                        label = { Text("تعداد برنامه‌ریزی‌شده (اختیاری، ۱ تا ۶۰۰)") },
                         singleLine = true
+                    )
+                    Text(
+                        "تعداد واقعی ثبت‌شده: ${toPersianDigits(summary.totalCount.toString())} قسط. این مقدار از ردیف‌های واقعی محاسبه می‌شود؛ تغییر تعداد برنامه‌ریزی‌شده، قسطی ایجاد یا حذف نمی‌کند. برای افزودن قسط از صفحه جزئیات برنامه استفاده کن.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
                         value = defaultAmountDraft,

@@ -5,7 +5,11 @@ import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
 
-/** Updates user-editable plan metadata without changing its currency or archive state. */
+/**
+ * Updates plan metadata without changing currency or archive state.
+ * `installmentCount` is a planned target only; this use case never creates, deletes,
+ * or renumbers the actual Installment rows.
+ */
 class UpdatePlan(private val repository: InstallmentRepository) {
     operator fun invoke(plan: PlanItem) {
         require(plan.title.isNotBlank()) { "نام برنامه نمی‌تواند خالی باشد." }
