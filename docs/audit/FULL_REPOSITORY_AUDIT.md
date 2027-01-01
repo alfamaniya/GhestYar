@@ -487,6 +487,27 @@ README پروژه را چندسکویی معرفی می‌کند، اما در �
 - shared/src/commonTest/kotlin/com/alfamaniya/ghestyar/domain/model/InstallmentPlanSummaryTest.kt
 - shared/src/commonTest/kotlin/com/alfamaniya/ghestyar/domain/usecase/InstallmentUseCasesTest.kt
 
+#### ریشه و مستندات فنی
+
+- .gitignore
+- README.md
+- build.gradle.kts
+- gradle.properties
+- settings.gradle.kts
+- docs/design/calendar-redesign-spec.md
+- docs/design/database-schema-design.md
+- docs/design/installment-details-card-spec.md
+- docs/design/installment-management-screen-spec.md
+- docs/design/installment-overview-card-spec.md
+- docs/design/installments-roadmap.md
+- docs/documentation-status.md
+- docs/finance/financial-ledger-current-state.md
+- docs/security/encryption.md
+- docs/testing/ci-272-finance-follow-up.md
+- docs/testing/ci-275-finance-clock-fix.md
+- docs/testing/database-financial-scenarios.md
+- docs/testing/financial-refund-ui-follow-up.md
+
 ## ۷. گزارش ممیزی امنیتی
 
 ### کنترل‌های مثبت مشاهده‌شده
