@@ -23,6 +23,7 @@
 - [گزارش پیاده‌سازی ثبت پرداخت از جزئیات قسط](docs/finance/installment-linked-payment-implementation.md)
 - [گزارش پیاده‌سازی تاریخچه مالی و اصلاح تخصیص هر قسط](docs/finance/installment-financial-history-implementation.md)
 - [گزارش اعتبارسنجی تاریخ Payment و Refund](docs/finance/payment-refund-date-validation-implementation.md)
+- [گزارش تعیین تکلیف نشانگر پرداخت قدیمی اقساط](docs/finance/legacy-installment-payment-reconciliation.md)
 - [ممیزی ماژولار بودن دیتابیس](docs/design/database-modularity-audit.md)
 - [وضعیت فعلی دفتر مالی](docs/finance/financial-ledger-current-state.md)
 - [سناریوها و نتایج آزمون دیتابیس](docs/testing/database-financial-scenarios.md)
