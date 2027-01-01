@@ -112,6 +112,7 @@
 | [راهنمای تطبیق مدل وام، اقساط و UI](design/loan-data-ui-implementation-guide.md) | مدل ساده محصول، وضعیت UI/Repository/SQLDelight، شکاف‌ها، نقشه اجرا و معیارهای پذیرش |
 | [گزارش پیاده‌سازی افزودن قسط به برنامه موجود](design/loan-data-ui-append-installments-implementation.md) | تصمیم‌ها، رفتار اجراشده، شواهد CI و محدودیت آزمون‌های باقی‌مانده نخستین مورد P1 |
 | [گزارش ثبت پرداخت از جزئیات قسط](finance/installment-linked-payment-implementation.md) | رفتار UI، مرز تراکنش Payment/Allocation، اعتبارسنجی و شواهد CI برای پرداخت اتمیک قسط |
+| [گزارش تاریخچه مالی اختصاصی هر قسط](finance/installment-financial-history-implementation.md) | Query تاریخچه، نمایش رویدادهای Ledger، اصلاح و انتقال اتمیک تخصیص، آزمون‌ها و محدودیت‌های QA |
 | [ممیزی ماژولار بودن دیتابیس](design/database-modularity-audit.md) | ارزیابی تفکیک SQLDelight، Gradle، Repositoryها، Triggerها و پیشنهاد مسیر بهبود؛ بدون تغییر Schema |
 | [وضعیت دفتر مالی](finance/financial-ledger-current-state.md) | وضعیت جاری UI، Repository، عملیات مالی و کارهای باز |
 | [سناریوها و نتایج آزمون دیتابیس](testing/database-financial-scenarios.md) | Fixture، قواعد مثبت/منفی، آزمون‌های واقعی و شواهد اجرای آن‌ها |
