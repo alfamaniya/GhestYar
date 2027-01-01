@@ -1,6 +1,7 @@
 package com.alfamaniya.ghestyar.data.repository
 
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
+import com.alfamaniya.ghestyar.domain.date.normalizeOptionalJalaliDate
 
 /**
  * Immutable input for a confirmed refund.
@@ -47,6 +48,7 @@ class SqlDelightFinancialRefundRepository(
         require(refund.amountMinor > 0L) {
             "Refund amount must be greater than zero."
         }
+        val normalizedRefundDate = normalizeOptionalJalaliDate(refund.refundDate, "بازپرداخت")
 
         var reversedAmount = 0L
         allocationReversals.forEach { reversal ->
@@ -65,7 +67,7 @@ class SqlDelightFinancialRefundRepository(
                 refund.paymentId,
                 refund.amountMinor,
                 refund.currencyCode,
-                refund.refundDate,
+                normalizedRefundDate,
                 refund.recordedAt,
                 refund.referenceNumber,
                 "CONFIRMED",
