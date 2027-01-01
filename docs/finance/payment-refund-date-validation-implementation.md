@@ -1,8 +1,10 @@
 # گزارش پیاده‌سازی اعتبارسنجی تاریخ Payment و Refund
 
 **تاریخ:** ۲۰۲۷-۰۱-۰۱  
-**شاخه:** `feat/validate-payment-refund-dates-2027-01-01`  
-**مبنای تغییر:** `main` در Commit `0bf7d9f9118a75b5c169f56c7d5aa34850949d41`
+**شاخه پیاده‌سازی:** `feat/validate-payment-refund-dates-2027-01-01`  
+**شاخه نهایی:** `main`  
+**Commit ادغام:** `5aa14dd9b8abb13a92a25cf9d86ea90fa81fa002`  
+**Commit مبنای تغییر:** `0bf7d9f9118a75b5c169f56c7d5aa34850949d41`
 
 ## ۱. مسئله
 
@@ -51,7 +53,7 @@
 
 ## ۶. وضعیت اعتبارسنجی
 
-- تغییرات کد و آزمون‌ها روی شاخه مستقل ثبت شده‌اند.
-- CI مربوط به Pull Request هنوز اجرا/تأیید نشده است؛ تا دریافت نتیجه Shared Unit و Android Unit هر دو Flavor، این مرحله تأییدشده محسوب نمی‌شود.
-- Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow اجرا نخواهد شد.
+- PR شماره ۲۲ با Commit `5aa14dd9b8abb13a92a25cf9d86ea90fa81fa002` در `main` ادغام شد.
+- [CI شماره 53184224990](https://github.com/alfamaniya/GhestYar/actions/runs/53184224990) موفق شد: Shared Unit و Android Unit هر دو موفق بودند.
+- Job ساخت APKهای امضاشده در Pull Request طبق سیاست Workflow با وضعیت `skipped` پایان یافت؛ این Job برای PR اجرا نمی‌شود و موفقیت ساخت APK را اثبات نمی‌کند.
 - آزمون دستگاهی SQLCipher و بازبینی دستی UI روی دستگاه واقعی مستقل از این Unit Testها باقی می‌مانند.
