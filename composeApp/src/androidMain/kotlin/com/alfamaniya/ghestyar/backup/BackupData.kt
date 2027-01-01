@@ -309,7 +309,12 @@ class BackupData(private val database: GhestYarDatabase) {
                 require(
                     validation.negativePaymentBalanceCount == 0L &&
                         validation.negativeInstallmentBalanceCount == 0L &&
-                        validation.negativeChargeBalanceCount == 0L
+                        validation.negativeChargeBalanceCount == 0L &&
+                        validation.invalidPaymentAllocationCount == 0L &&
+                        validation.invalidChargeAllocationCount == 0L &&
+                        validation.invalidInstallmentAllocationCount == 0L &&
+                        validation.invalidRefundCurrencyCount == 0L &&
+                        validation.invalidRefundReversalCount == 0L
                 ) {
                     "اعتبارسنجی اطلاعات مالی فایل پشتیبان ناموفق بود؛ بازیابی لغو شد."
                 }

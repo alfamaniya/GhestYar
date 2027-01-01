@@ -6,4 +6,40 @@ SELECT
     (SELECT COUNT(*) FROM InstallmentFinancialBalance
      WHERE balanceMinor < 0) AS negativeInstallmentBalanceCount,
     (SELECT COUNT(*) FROM ChargeFinancialBalance
-     WHERE balanceMinor < 0) AS negativeChargeBalanceCount;
+     WHERE balanceMinor < 0) AS negativeChargeBalanceCount,
+    (SELECT COUNT(*)
+     FROM PaymentAllocation a
+     JOIN Payment p ON p.id = a.paymentId
+     JOIN InstallmentPlan plan ON plan.id = a.planId
+     WHERE p.status <> 'CONFIRMED' OR p.currencyCode <> plan.currencyCode)
+        AS invalidPaymentAllocationCount,
+    (SELECT COUNT(*)
+     FROM PaymentAllocation a
+     WHERE a.chargeId IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM InstallmentCharge c
+         WHERE c.id = a.chargeId
+           AND c.planId = a.planId
+           AND c.effect = 'ADD'
+           AND c.status = 'ACTIVE'
+       ))
+        AS invalidChargeAllocationCount,
+    (SELECT COUNT(*)
+     FROM PaymentAllocation a
+     WHERE a.installmentId IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM Installment i
+         WHERE i.id = a.installmentId AND i.planId = a.planId
+       ))
+        AS invalidInstallmentAllocationCount,
+    (SELECT COUNT(*)
+     FROM PaymentRefund r
+     JOIN Payment p ON p.id = r.paymentId
+     WHERE r.currencyCode <> p.currencyCode)
+        AS invalidRefundCurrencyCount,
+    (SELECT COUNT(*)
+     FROM PaymentAllocationReversal r
+     JOIN PaymentRefund refund
+       ON refund.id = r.refundId AND refund.paymentId = r.paymentId
+     WHERE r.refundId IS NOT NULL AND refund.status <> 'CONFIRMED')
+        AS invalidRefundReversalCount;
