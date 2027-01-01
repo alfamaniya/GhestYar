@@ -248,7 +248,7 @@ fun AddInstallmentsScreen(
                             keyboardType = KeyboardType.Number
                         )
                         Text(
-                            "این مقدار هنگام افزودن قسط به برنامه پیشنهاد می‌شود و اقساط ثبت‌شده را تغییر نمی‌دهد.",
+                            "این مبلغ اختیاری و به ریال است؛ هنگام افزودن قسط به برنامه پیشنهاد می‌شود و اقساط ثبت‌شده را تغییر نمی‌دهد.",
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
