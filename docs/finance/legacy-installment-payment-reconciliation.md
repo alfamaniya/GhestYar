@@ -64,4 +64,3 @@
 - [اجرای اولیه CI شماره 53185621567](https://github.com/alfamaniya/GhestYar/actions/runs/53185621567) خطای کامپایل در اتصال state به ردیف UI را پیدا کرد؛ اصلاح انجام شد و اجرای دوم روی Commit نهایی موفق بود.
 - Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow با وضعیت `skipped` پایان یافت؛ بنابراین ساخت APK امضاشده در این PR اثبات نشده است.
 - بازبینی دستی UI و آزمون Instrumented SQLCipher روی دستگاه واقعی مستقل از Unit Testها باقی می‌مانند.
-- بازبینی دستی UI و آزمون Instrumented SQLCipher روی دستگاه واقعی مستقل از Unit Testها باقی می‌مانند.
