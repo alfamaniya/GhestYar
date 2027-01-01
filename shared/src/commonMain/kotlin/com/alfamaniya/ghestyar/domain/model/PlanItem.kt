@@ -12,6 +12,7 @@ data class PlanItem(
     val accountIdentifier: String?,
     val firstDueDate: String,
     val currencyCode: String,
+    /** Planned target count only; the actual count is derived from Installment rows. */
     val installmentCount: Long?,
     val isArchived: Boolean = false,
     val createdDate: String? = null,
