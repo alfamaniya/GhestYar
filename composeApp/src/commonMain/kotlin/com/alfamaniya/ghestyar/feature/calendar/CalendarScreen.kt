@@ -159,7 +159,7 @@ fun CalendarScreen(
                         },
                         enabled = !(year == 1500 && month == 12)
                     ) {
-                        Text("›")
+                        Text("‹")
                     }
                 }
 
