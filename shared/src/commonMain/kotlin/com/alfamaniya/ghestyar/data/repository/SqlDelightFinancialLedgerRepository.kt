@@ -9,6 +9,7 @@ import com.alfamaniya.ghestyar.domain.repository.FinancialRefundSummary
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentBalance
 import com.alfamaniya.ghestyar.domain.repository.FinancialChargeBalance
 import com.alfamaniya.ghestyar.domain.repository.FinancialInstallmentHistoryEntry
+import com.alfamaniya.ghestyar.domain.repository.LegacyInstallmentPaymentStateSummary
 import com.alfamaniya.ghestyar.domain.repository.NewInstallmentAllocationCorrection
 import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
@@ -97,6 +98,93 @@ class SqlDelightFinancialLedgerRepository(
                     remainingAmountMinor = event.remainingAmountMinor
                 )
             }
+    }
+
+    override fun getLegacyInstallmentPaymentStates(
+        planId: String
+    ): List<LegacyInstallmentPaymentStateSummary> {
+        require(planId.isNotBlank()) { "شناسه برنامه معتبر نیست." }
+        return database.financialLedgerQueries
+            .selectLegacyInstallmentPaymentStatesForPlan(planId)
+            .executeAsList()
+            .map { state ->
+                LegacyInstallmentPaymentStateSummary(
+                    installmentId = state.installmentId,
+                    legacyIsPaid = state.legacyIsPaid == 1L,
+                    resolutionStatus = state.resolutionStatus,
+                    resolvedPaymentId = state.resolvedPaymentId
+                )
+            }
+    }
+
+    /**
+     * Links the legacy marker to an already-existing confirmed payment allocation.
+     * This operation never creates or edits a Payment or its financial events.
+     */
+    override fun confirmLegacyInstallmentPaymentState(installmentId: String, paymentId: String) {
+        require(installmentId.isNotBlank()) { "شناسه قسط معتبر نیست." }
+        require(paymentId.isNotBlank()) { "شناسه پرداخت معتبر نیست." }
+        database.transaction {
+            val legacyState = database.financialLedgerQueries
+                .selectLegacyInstallmentPaymentStateForUpdate(installmentId)
+                .executeAsOneOrNull()
+                ?: error("علامت پرداخت قدیمی برای این قسط پیدا نشد.")
+            require(legacyState.legacyIsPaid == 1L) {
+                "این قسط علامت پرداخت قدیمی ندارد."
+            }
+            require(legacyState.resolutionStatus == "PENDING") {
+                "این علامت قدیمی قبلاً تعیین تکلیف شده است."
+            }
+            val balance = database.financialLedgerQueries
+                .selectInstallmentBalanceForUpdate(installmentId)
+                .executeAsOneOrNull()
+                ?: error("قسط موردنظر پیدا نشد.")
+            require(balance == 0L) {
+                "برای تأیید علامت قدیمی، مانده قسط باید در دفتر مالی صفر باشد."
+            }
+            val matchingAllocation = database.financialLedgerQueries
+                .selectConfirmableLegacyPaymentAllocation(installmentId, paymentId)
+                .executeAsOneOrNull()
+            require(matchingAllocation != null) {
+                "پرداخت انتخاب‌شده باید یک تخصیص تأییدشده و دارای مانده مثبت به همین قسط داشته باشد."
+            }
+
+            database.financialLedgerQueries.confirmLegacyInstallmentPaymentState(paymentId, installmentId)
+            val confirmedState = database.financialLedgerQueries
+                .selectLegacyInstallmentPaymentStateForUpdate(installmentId)
+                .executeAsOneOrNull()
+            require(
+                confirmedState?.resolutionStatus == "CONFIRMED" &&
+                    confirmedState.resolvedPaymentId == paymentId
+            ) {
+                "تأیید علامت پرداخت قدیمی انجام نشد."
+            }
+        }
+    }
+
+    override fun rejectLegacyInstallmentPaymentState(installmentId: String) {
+        require(installmentId.isNotBlank()) { "شناسه قسط معتبر نیست." }
+        database.transaction {
+            val legacyState = database.financialLedgerQueries
+                .selectLegacyInstallmentPaymentStateForUpdate(installmentId)
+                .executeAsOneOrNull()
+                ?: error("علامت پرداخت قدیمی برای این قسط پیدا نشد.")
+            require(legacyState.legacyIsPaid == 1L) {
+                "این قسط علامت پرداخت قدیمی ندارد."
+            }
+            require(legacyState.resolutionStatus == "PENDING") {
+                "این علامت قدیمی قبلاً تعیین تکلیف شده است."
+            }
+            database.financialLedgerQueries.rejectLegacyInstallmentPaymentState(installmentId)
+            val rejectedState = database.financialLedgerQueries
+                .selectLegacyInstallmentPaymentStateForUpdate(installmentId)
+                .executeAsOneOrNull()
+            require(rejectedState?.resolutionStatus == "REJECTED" &&
+                rejectedState.resolvedPaymentId == null
+            ) {
+                "رد علامت پرداخت قدیمی انجام نشد."
+            }
+        }
     }
 
     override fun recordPayment(payment: NewPayment) {
