@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +24,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
@@ -84,10 +86,8 @@ fun CalendarScreen(
     val selectedDay = selectedParts[2].toInt()
 
     var showDatePicker by remember { mutableStateOf(false) }
-    var showMonthMenu by remember { mutableStateOf(false) }
     var pendingMonth by remember(year, month, showDatePicker) { mutableStateOf(month) }
-    var yearInput by remember(year, showDatePicker) { mutableStateOf(toPersianDigits(year.toString())) }
-    var datePickerError by remember(showDatePicker) { mutableStateOf<String?>(null) }
+    var pendingYear by remember(year, showDatePicker) { mutableStateOf(year) }
 
     val leadingBlankDays = saturdayBasedWeekday(epochDayOfMonthStart(year, month))
     val monthLength = jalaliMonthLength(year, month)
@@ -139,8 +139,7 @@ fun CalendarScreen(
                     TextButton(
                         onClick = {
                             pendingMonth = month
-                            yearInput = toPersianDigits(year.toString())
-                            datePickerError = null
+                            pendingYear = year
                             showDatePicker = true
                         }
                     ) {
@@ -384,51 +383,77 @@ fun CalendarScreen(
             onDismissRequest = { showDatePicker = false },
             title = { Text("انتخاب ماه و سال") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box {
-                        TextButton(onClick = { showMonthMenu = true }) {
-                            Text("ماه: ${monthNames[pendingMonth - 1]}")
-                        }
-                        androidx.compose.material3.DropdownMenu(
-                            expanded = showMonthMenu,
-                            onDismissRequest = { showMonthMenu = false }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("ماه", fontWeight = FontWeight.Bold)
+                        LazyColumn(
+                            modifier = Modifier.height(200.dp),
+                            state = rememberLazyListState(
+                                initialFirstVisibleItemIndex = (pendingMonth - 3).coerceIn(0, monthNames.lastIndex)
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            monthNames.forEachIndexed { index, name ->
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(name) },
-                                    onClick = {
-                                        pendingMonth = index + 1
-                                        showMonthMenu = false
-                                    }
+                            items(monthNames.size) { index ->
+                                val monthValue = index + 1
+                                val selected = pendingMonth == monthValue
+                                Text(
+                                    monthNames[index],
+                                    modifier = Modifier.fillMaxWidth()
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.surface,
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { pendingMonth = monthValue }
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
                     }
-                    OutlinedTextField(
-                        value = yearInput,
-                        onValueChange = {
-                            yearInput = toPersianDigits(normalizeJalaliDigits(it).filter(Char::isDigit))
-                            datePickerError = null
-                        },
-                        label = { Text("سال شمسی") },
-                        singleLine = true
-                    )
-                    datePickerError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("سال شمسی", fontWeight = FontWeight.Bold)
+                        LazyColumn(
+                            modifier = Modifier.height(200.dp),
+                            state = rememberLazyListState(
+                                initialFirstVisibleItemIndex = (pendingYear - 1302).coerceIn(0, 196)
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            items(201) { index ->
+                                val yearValue = 1300 + index
+                                val selected = pendingYear == yearValue
+                                Text(
+                                    toPersianDigits(yearValue.toString()),
+                                    modifier = Modifier.fillMaxWidth()
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.surface,
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { pendingYear = yearValue }
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    textAlign = TextAlign.Center,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                     }
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    val selectedYear = normalizeJalaliDigits(yearInput).toIntOrNull()
-                    if (selectedYear != null && selectedYear in 1300..1500) {
-                        val day = minOf(selectedDay, jalaliMonthLength(selectedYear, pendingMonth))
-                        val nextDate = formatJalaliDate(selectedYear, pendingMonth, day)
-                        onSelectedDateChange(nextDate)
-                        showDatePicker = false
-                    } else {
-                        datePickerError = "سال باید عددی بین ۱۳۰۰ تا ۱۵۰۰ باشد."
-                    }
+                    val day = minOf(selectedDay, jalaliMonthLength(pendingYear, pendingMonth))
+                    onSelectedDateChange(formatJalaliDate(pendingYear, pendingMonth, day))
+                    showDatePicker = false
                 }) { Text("تأیید") }
             },
             dismissButton = {
