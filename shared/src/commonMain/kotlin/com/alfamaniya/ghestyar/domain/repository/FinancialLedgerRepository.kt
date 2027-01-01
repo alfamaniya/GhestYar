@@ -9,7 +9,10 @@ data class NewPayment(
     val methodCode: String?,
     val methodLabel: String?,
     val transactionReference: String?,
-    val createdAt: Long
+    val createdAt: Long,
+    /** Optional stable key supplied by an importer or caller retrying the same logical payment. */
+    val idempotencyScope: String? = null,
+    val idempotencyKey: String? = null
 )
 
 data class NewPaymentAllocation(
