@@ -208,19 +208,27 @@ fun AddInstallmentsScreen(
                 FormDivider()
 
                 FormInputRow(label = "مبلغ اولیه (ریال)") { fieldModifier ->
-                    CenteredTextField(
-                        value = amount,
-                        onValueChange = {
-                            amount = normalizeJalaliDigits(it)
-                                .filter(Char::isDigit)
-                                .toLongOrNull()
-                                ?.let(::formatGroupedNumber) ?: ""
-                            error = null
-                        },
-                        modifier = fieldModifier,
-                        placeholder = "مبلغ هر قسط اولیه",
-                        keyboardType = KeyboardType.Number
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CenteredTextField(
+                            value = amount,
+                            onValueChange = {
+                                amount = normalizeJalaliDigits(it)
+                                    .filter(Char::isDigit)
+                                    .toLongOrNull()
+                                    ?.let(::formatGroupedNumber) ?: ""
+                                error = null
+                            },
+                            modifier = fieldModifier,
+                            placeholder = "مبلغ هر قسط اولیه",
+                            keyboardType = KeyboardType.Number
+                        )
+                        Text(
+                            "فقط مبلغ قسط‌هایی را تعیین می‌کند که هنگام ایجاد برنامه ساخته می‌شوند.",
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
                 }
                 FormDivider()
 
