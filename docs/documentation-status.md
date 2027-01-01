@@ -2,8 +2,8 @@
 
 - **تاریخ بازبینی:** ۲۰۲۷-۰۱-۰۱
 - **شاخه مبنای بررسی:** `main`
-- **Commit کد بررسی‌شده پیش از این بازنگری مستندات:** `fe7df8a9d1282a311d573dcea6626d94a758df56`
-- **مبنای صحت‌سنجی:** README، Workflowهای سه‌گانه، Gradle و نسخه برنامه، SQLDelight و Migrationها، Repositoryهای مالی، BackupData، آزمون‌های مالی و نتایج جاری GitHub Actions.
+- **Commit کد بررسی‌شده:** `eccd2e93861462dbf1438f740aec08f711e6a07f`
+- **مبنای صحت‌سنجی:** README، Workflowها، Gradle و نسخه برنامه، SQLDelight و Migrationها، Repositoryهای مالی، UI برنامه/اقساط/دفتر مالی، BackupData، آزمون‌های مالی و نتایج GitHub Actions.
 - **نقش این سند:** نمایه وضعیت فعلی و مرجع اولویت کارهای باز؛ گزارش‌های قدیمی فقط در آرشیو نگهداری می‌شوند.
 
 ## ۱. وضعیت فعلی تأییدشده
@@ -15,7 +15,10 @@
 | نسخه برنامه | `versionName=0.1.0` و `versionCode=2` |
 | دیتابیس | SQLDelight تا نسخه ۸؛ SQLCipher در Android؛ کلید با Android Keystore محافظت می‌شود |
 | دفتر مالی | Payment، Allocation، Refund، Reversal و Charge، Viewهای مانده، Triggerهای کنترل و Repositoryهای مالی پیاده‌سازی شده‌اند |
-| UI مالی | صفحه دفتر مالی و اتصال بخشی از Dashboard، همه اقساط، مدیریت اقساط و وضعیت تسویه تقویم به Ledger پیاده‌سازی شده است |
+| UI مالی | صفحه دفتر مالی، ثبت دریافت وجه عمومی، نمایش روش/شماره پیگیری، تخصیص به قسط/هزینه، بازپرداخت و ابطال Payment وجود دارند؛ تاریخچه تفصیلی هر قسط و اصلاح کامل Allocation در UI هنوز کامل نیست |
+| UI برنامه و اقساط | فرم ایجاد برنامه و تولید اقساط اولیه، کارت خلاصه با شمارش واقعی ویرایش مشخصات Plan و فهرست همه اقساط وجود دارند؛ افزودن قسط به برنامه موجود هنوز در UI پیاده‌سازی نشده است |
+| نگاشت Plan | فیلدهای قابل ویرایش Plan در مدل، DataSource و Query به‌روزرسانی می‌شوند؛ اما تغییر `installmentCount` فقط مشخصات Plan را تغییر می‌دهد و ردیف‌های واقعی را نمی‌سازد/حذف نمی‌کند |
+| مبلغ پیش‌فرض | `defaultAmountMinor` در Plan و فرم ویرایش وجود دارد؛ فرم ایجاد مبلغ را در ردیف‌های اقساط اولیه می‌نویسد، نه در `defaultAmountMinor`؛ جریان افزودن قسط جدید با استفاده از پیش‌فرض هنوز کامل نیست |
 | Backup | خروجی JSON نسخه ۵ شامل Plan، Installment و داده‌های هسته مالی؛ Import نسخه‌های ۱ تا ۵ |
 | امنیت بکاپ | JSON در Google Drive بدون رمزنگاری مستقل برنامه ذخیره می‌شود؛ این تصمیم محصول حفظ شده است |
 | Signing | Guard همه Taskهای `assemble*` و `bundle*` را به Keystore رسمی محدود می‌کند؛ SHA-1 مورد انتظار `15814ffd344e272549c4c31830fbc6aa5e6c2ebf` است |
@@ -29,6 +32,7 @@
 | [CI پس از Push به main](https://github.com/alfamaniya/GhestYar/actions/runs/53156884874) | `skipped` | Commit پیام `[run ci]` نداشت؛ شرط Workflow اجرای Push را رد کرده است. این نتیجه شکست آزمون نیست |
 | [Android Test APK](https://github.com/alfamaniya/GhestYar/actions/runs/53157050491) | موفق | Keystore رسمی آماده شد؛ Shared Unit اجرا شد؛ Staging Debug APK ساخته، بررسی و به‌عنوان Artifact بارگذاری شد |
 | [Android Signed Draft Release](https://github.com/alfamaniya/GhestYar/actions/runs/53157069981) | موفق | Shared Unit موفق شد؛ Production Release APK و AAB ساخته و از نظر هویت، گواهی و امضا بررسی شدند؛ Draft Release و فایل SHA256SUMS ایجاد شدند |
+| [CI روی PR شماره ۱۳](https://github.com/alfamaniya/GhestYar/actions/runs/53170833188) | موفق | Shared Unit و Android Unit هر دو Flavor روی Commit سرشاخه PR `1c9174b9340d573597e158de9384690690e76bf4` موفق شدند؛ PR سپس با Commit ادغام `eccd2e93861462dbf1438f740aec08f711e6a07f` در main ادغام شد |
 
 ### وضعیت Draft Release
 
@@ -54,7 +58,9 @@
 - `BackupDataTest.kt`: اکنون **۵** تابع دارای `@Test` دارد.
 - CI شماره ۳۳۴، در زمان خود، Shared Unit، هر دو Android Unit و ساخت/بررسی APKهای Staging و Production Debug را موفق اجرا کرده است.
 - CI مربوط به PR شماره ۸ نیز Shared و هر دو Android Unit را موفق اجرا کرده است.
+- CI مربوط به PR شماره ۱۳ نیز Shared و هر دو Android Unit را موفق اجرا کرده است؛ این اجرا پیش از ادغام PR انجام شد.
 - آزمون Instrumented مهاجرت SQLCipher نسخه ۶ به ۸ در `composeApp/src/androidInstrumentedTest` نگهداری می‌شود؛ اجرای موفق آن روی دستگاه Android واقعی هنوز ثبت نشده است.
+- در `InstallmentUseCasesTest`، Fake Repository در `updatePlan` هنوز فقط عنوان و بانک را کپی می‌کند؛ بنابراین آزمون‌های موجود، ذخیره/بازخوانی کامل فیلدهای تازه قابل ویرایش Plan را اثبات نمی‌کنند.
 - آزمون UI دستی، آزمون رقابت چند writer و Sync چنددستگاهی تأیید نشده‌اند.
 
 ## ۴. کارهای باقیمانده به ترتیب اولویت
@@ -64,12 +70,17 @@
 2. اجرای Restore نسخه ۵ روی دیتابیس SQLCipher واقعی و بررسی Rollback و بازیابی داده قبلی در صورت شکست.
 3. بررسی مسیر واقعی ارتقای نصب قدیمی و بکاپ Google Drive روی دستگاه، جدا از آزمون‌های JVM/Android Unit.
 
-### P1 — صحت و تکمیل تجربه مالی
-1. تکمیل UI اصلاح/جابجایی تخصیص و تاریخچه تفصیلی Payment/Allocation/Reversal.
-2. تعیین تکلیف LegacyInstallmentPaymentState با نمایش، تأیید یا رد صریح؛ بدون ساخت Payment یا تاریخ پرداخت جعلی.
-3. افزودن آزمون رقابت چند writer، retry و idempotency برای Payment، Allocation، Refund و Charge.
-4. بازبینی دستی جریان‌های مالی روی دستگاه و اندازه‌های مختلف صفحه.
-5. تکمیل نگاشت فیلدهای کاربرمحور وام/برنامه به فرم‌ها، نگاشت مبلغ پیش‌فرض به مدل و مسیر ساخت قسط، و آزمون ذخیره/خواندن مجدد آن‌ها طبق [راهنمای تطبیق مدل وام، اقساط و UI](design/loan-data-ui-implementation-guide.md).
+### P1 — صحت و تکمیل تجربه مالی و اقساط
+1. افزودن قسط جدید به برنامه موجود با سیاست روشن برای شماره‌گذاری، سررسید، مبلغ، استفاده از مبلغ پیش‌فرض و حفظ سوابق مالی.
+2. یکپارچه‌کردن مسیر «ثبت پرداخت این قسط» با Payment و Allocation مقصد، بدون از دست دادن مسیر ثبت دریافت وجه عمومی و پرداخت تخصیص‌نیافته.
+3. افزودن تاریخچه تفصیلی Payment/Allocation/Refund/Reversal برای هر قسط و UI اصلاح/معکوس‌سازی تخصیص.
+4. رفع ناسازگاری معنایی `installmentCount`: تغییر آن نباید بدون ایجاد/حذف امن ردیف‌های واقعی به کاربر به‌عنوان تعداد واقعی معرفی شود.
+5. تعیین سیاست و تکمیل نگاشت `defaultAmountMinor` در فرم ایجاد؛ مبلغ اولیه اقساط و مبلغ پیش‌فرض Plan باید روشن و جدا بمانند.
+6. به‌روزرسانی Fake Repository و آزمون‌های UpdatePlan برای پوشش تمام فیلدهای ویرایش، اعتبارسنجی تاریخ/تعداد/مبلغ و ذخیره/بازخوانی واقعی.
+7. enforce کردن اعتبارسنجی تاریخ Payment و Refund در Repository/UseCase، نه فقط در UI.
+8. تعیین تکلیف LegacyInstallmentPaymentState با نمایش، تأیید یا رد صریح؛ بدون ساخت Payment یا تاریخ پرداخت جعلی.
+9. افزودن آزمون رقابت چند writer، retry و idempotency برای Payment، Allocation، Refund و Charge.
+10. بازبینی دستی جریان‌های مالی روی دستگاه و اندازه‌های مختلف صفحه.
 
 ### P2 — تقویم و تجربه محصول
 1. تکمیل صفحه مستقل جزئیات روز، انتخاب ماه/سال و نشانگرهای پیشرفته تقویم.
@@ -86,10 +97,10 @@
 |---|---|
 | [README](../README.md) | معرفی، معماری، امنیت خلاصه‌شده، Build، CI و Release |
 | [طراحی دیتابیس](design/database-schema-design.md) | مرجع معماری داده، DDL، Migration و قواعد Ledger |
-| [راهنمای تطبیق مدل وام، اقساط و UI](design/loan-data-ui-implementation-guide.md) | مدل ساده محصول، نگاشت به SQLDelight/Ledger، فرم‌ها، وضعیت پرداخت، مراحل اجرایی و معیارهای پذیرش |
+| [راهنمای تطبیق مدل وام، اقساط و UI](design/loan-data-ui-implementation-guide.md) | مدل ساده محصول، وضعیت واقعی پیاده‌سازی UI/Repository/SQLDelight، شکاف‌ها، نقشه اجرا و معیارهای پذیرش |
 | [ممیزی ماژولار بودن دیتابیس](design/database-modularity-audit.md) | ارزیابی تفکیک SQLDelight، Gradle، Repositoryها، Triggerها و پیشنهاد مسیر بهبود؛ بدون تغییر Schema |
 | [وضعیت دفتر مالی](finance/financial-ledger-current-state.md) | وضعیت جاری UI، Repository، عملیات مالی و کارهای باز |
-| [سناریوهای مالی](testing/database-financial-scenarios.md) | Fixture، قواعد مثبت/منفی، آزمون‌های واقعی و شواهد اجرای آن‌ها |
+| [سناریوها و نتایج آزمون دیتابیس](testing/database-financial-scenarios.md) | Fixture، قواعد مثبت/منفی، آزمون‌های واقعی و شواهد اجرای آن‌ها |
 | [امنیت و Backup/Restore](security/encryption.md) | SQLCipher، Android Keystore، Google Drive و Signing |
 | [بازطراحی تقویم](design/calendar-redesign-spec.md) | نیازمندی‌های تقویم؛ طرح کامل هنوز پیاده نشده است |
 | [نقشه راه UI اقساط](design/installments-roadmap.md) | محدوده سه مرحله UI اقساط |
