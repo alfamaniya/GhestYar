@@ -332,7 +332,7 @@ private fun NewPaymentDialog(
     var reference by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
     val selectedMethodLabel = methods.first { it.first == methodCode }.second
-    val normalizedDate = date.trim().takeIf { it.isNotEmpty() }?.let(::normalizeJalaliDate)
+    val normalizedDate = date.trim().takeIf { it.isNotEmpty() }?.let { normalizeJalaliDate(it) }
     val parsedAmount = normalizeJalaliDigits(amount).filter(Char::isDigit).toLongOrNull()
 
     AlertDialog(
@@ -453,6 +453,6 @@ private fun AllocationDialog(
         confirmButton = {
             TextButton(enabled = selectedInstallment != null && enteredAmount > 0L && enteredAmount <= availableAmount && enteredAmount <= selectedBalance, onClick = { selectedInstallment?.let { onSave(it, enteredAmount) } }) { Text("تخصیص") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
 }
