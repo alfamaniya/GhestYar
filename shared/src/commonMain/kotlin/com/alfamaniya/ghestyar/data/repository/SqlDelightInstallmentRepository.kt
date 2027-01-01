@@ -20,6 +20,9 @@ class SqlDelightInstallmentRepository(
     override fun addPlan(plan: PlanItem, installments: List<InstallmentItem>) =
         localDataSource.addPlan(plan, installments)
 
+    override fun addInstallments(planId: String, installments: List<InstallmentItem>) =
+        localDataSource.addInstallments(planId, installments)
+
     override fun updatePlan(plan: PlanItem) =
         localDataSource.updatePlan(plan)
 

@@ -9,6 +9,7 @@ import com.alfamaniya.ghestyar.domain.model.InstallmentItem
 import com.alfamaniya.ghestyar.domain.model.PlanItem
 import com.alfamaniya.ghestyar.domain.model.visibleCharacterCount
 import com.alfamaniya.ghestyar.domain.repository.InstallmentRepository
+import com.alfamaniya.ghestyar.domain.usecase.AddInstallmentsToPlan
 import com.alfamaniya.ghestyar.domain.usecase.AddPlan
 import com.alfamaniya.ghestyar.domain.usecase.ArchivePlan
 import com.alfamaniya.ghestyar.domain.usecase.DeleteInstallment
@@ -26,6 +27,7 @@ class InstallmentManagementState(private val repository: InstallmentRepository) 
     private val getPlans = GetPlans(repository)
     private val getInstallments = GetInstallments(repository)
     private val addPlan = AddPlan(repository)
+    private val addInstallmentsToPlan = AddInstallmentsToPlan(repository)
     private val updatePlanUseCase = UpdatePlan(repository)
     private val updateInstallment = UpdateInstallment(repository)
     private val deleteInstallment = DeleteInstallment(repository)
@@ -85,6 +87,11 @@ class InstallmentManagementState(private val repository: InstallmentRepository) 
 
     fun addPlan(plan: PlanItem, installments: List<InstallmentItem>) {
         addPlan.invoke(plan, installments)
+        refresh()
+    }
+
+    fun addInstallmentsToSelectedPlan(planId: String, count: Int, amountMinor: Long?) {
+        addInstallmentsToPlan(planId, count, amountMinor)
         refresh()
     }
 

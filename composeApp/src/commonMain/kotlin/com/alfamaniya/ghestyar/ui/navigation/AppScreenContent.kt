@@ -1,6 +1,15 @@
 package com.alfamaniya.ghestyar.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.alfamaniya.ghestyar.feature.backup.BackupScreen
 import com.alfamaniya.ghestyar.feature.backup.DriveBackupUiState
@@ -18,6 +27,7 @@ import com.alfamaniya.ghestyar.feature.settings.color.ColorSettingsScreen
 import com.alfamaniya.ghestyar.ui.feature.about.AboutScreen
 import com.alfamaniya.ghestyar.ui.feature.contact.ContactDeveloperScreen
 import com.alfamaniya.ghestyar.ui.feature.add.AddInstallmentsScreen
+import com.alfamaniya.ghestyar.ui.screen.AddInstallmentsToPlanDialog
 import com.alfamaniya.ghestyar.ui.screen.ArchivedInstallmentsScreen
 import com.alfamaniya.ghestyar.ui.screen.EditPage
 import com.alfamaniya.ghestyar.ui.screen.PlansPage
@@ -54,6 +64,7 @@ fun AppScreenContent(
     val rows = installmentState.selectedPlanInstallments
     val plan = installmentState.selectedPlan
     val row = installmentState.selectedInstallment
+    var showAddInstallmentsDialog by remember(plan?.id) { mutableStateOf(false) }
 
     when (screen) {
         AppScreen.MANAGEMENT -> InstallmentManagementScreen(
@@ -105,24 +116,46 @@ fun AppScreenContent(
             navigationState.navigateTo(AppScreen.PLANS)
             onAfterPlanSaved()
         }
-        AppScreen.ROWS -> RowsPage(
-            plan = plan,
-            rows = rows,
-            financialLedgerRepository = financialLedgerRepository,
-            modifier = modifier,
-            onUpdateDescription = { id, value ->
-                installmentState.updateInstallmentDescription(id, value)
-                onLocalDataChanged()
-            },
-            onUpdateAmount = { id, value ->
-                installmentState.updateInstallmentAmount(id, value)
-                onLocalDataChanged()
-            },
-            onUpdateDueDate = { id, value ->
-                installmentState.updateInstallmentDueDate(id, value)
-                onLocalDataChanged()
+        AppScreen.ROWS -> {
+            Box(modifier = modifier.fillMaxSize()) {
+                RowsPage(
+                    plan = plan,
+                    rows = rows,
+                    financialLedgerRepository = financialLedgerRepository,
+                    modifier = Modifier.fillMaxSize(),
+                    onUpdateDescription = { id, value ->
+                        installmentState.updateInstallmentDescription(id, value)
+                        onLocalDataChanged()
+                    },
+                    onUpdateAmount = { id, value ->
+                        installmentState.updateInstallmentAmount(id, value)
+                        onLocalDataChanged()
+                    },
+                    onUpdateDueDate = { id, value ->
+                        installmentState.updateInstallmentDueDate(id, value)
+                        onLocalDataChanged()
+                    }
+                )
+                if (plan != null) {
+                    FloatingActionButton(
+                        onClick = { showAddInstallmentsDialog = true },
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    ) { Text("+") }
+                }
+                if (showAddInstallmentsDialog && plan != null) {
+                    AddInstallmentsToPlanDialog(
+                        plan = plan,
+                        existingInstallments = rows,
+                        onDismiss = { showAddInstallmentsDialog = false },
+                        onConfirm = { count, amountMinor ->
+                            installmentState.addInstallmentsToSelectedPlan(plan.id, count, amountMinor)
+                            onLocalDataChanged()
+                            true
+                        }
+                    )
+                }
             }
-        )
+        }
         AppScreen.ABOUT -> AboutScreen(appVersion = appVersion, modifier = modifier)
         AppScreen.CONTACT -> ContactDeveloperScreen(modifier = modifier)
         AppScreen.CALENDAR -> FinancialCalendarScreen(

@@ -16,7 +16,10 @@ interface InstallmentRepository {
 
     fun addPlan(plan: PlanItem, installments: List<InstallmentItem>)
 
-    /** Updates only the plan title and bank name; all financial and schedule fields remain unchanged. */
+    /** Appends new installment rows without changing existing rows or financial history. */
+    fun addInstallments(planId: String, installments: List<InstallmentItem>)
+
+    /** Updates editable plan metadata while preserving identity, currency and sync metadata. */
     fun updatePlan(plan: PlanItem)
 
     fun updateInstallment(item: InstallmentItem)
