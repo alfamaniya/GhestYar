@@ -83,6 +83,7 @@ fun AddInstallmentsScreen(
     var firstDueDate by remember { mutableStateOf("") }
     var count by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
+    var defaultAmount by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
     val today = remember {
@@ -206,20 +207,53 @@ fun AddInstallmentsScreen(
                 }
                 FormDivider()
 
-                FormInputRow(label = "مبلغ هر قسط (ریال، اختیاری)") { fieldModifier ->
-                    CenteredTextField(
-                        value = amount,
-                        onValueChange = {
-                            amount = normalizeJalaliDigits(it)
-                                .filter(Char::isDigit)
-                                .toLongOrNull()
-                                ?.let(::formatGroupedNumber) ?: ""
-                            error = null
-                        },
-                        modifier = fieldModifier,
-                        placeholder = "مبلغ را وارد کنید",
-                        keyboardType = KeyboardType.Number
-                    )
+                FormInputRow(label = "مبلغ اولیه (ریال)") { fieldModifier ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CenteredTextField(
+                            value = amount,
+                            onValueChange = {
+                                amount = normalizeJalaliDigits(it)
+                                    .filter(Char::isDigit)
+                                    .toLongOrNull()
+                                    ?.let(::formatGroupedNumber) ?: ""
+                                error = null
+                            },
+                            modifier = fieldModifier,
+                            placeholder = "مبلغ هر قسط اولیه",
+                            keyboardType = KeyboardType.Number
+                        )
+                        Text(
+                            "فقط مبلغ قسط‌هایی را تعیین می‌کند که هنگام ایجاد برنامه ساخته می‌شوند.",
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
+                }
+                FormDivider()
+
+                FormInputRow(label = "پیش‌فرض اقساط بعدی") { fieldModifier ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CenteredTextField(
+                            value = defaultAmount,
+                            onValueChange = {
+                                defaultAmount = normalizeJalaliDigits(it)
+                                    .filter(Char::isDigit)
+                                    .toLongOrNull()
+                                    ?.let(::formatGroupedNumber) ?: ""
+                                error = null
+                            },
+                            modifier = fieldModifier,
+                            placeholder = "مبلغ پیشنهادی برای اقساط بعدی",
+                            keyboardType = KeyboardType.Number
+                        )
+                        Text(
+                            "این مبلغ اختیاری و به ریال است؛ هنگام افزودن قسط به برنامه پیشنهاد می‌شود و اقساط ثبت‌شده را تغییر نمی‌دهد.",
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -260,9 +294,11 @@ fun AddInstallmentsScreen(
         Button(
             onClick = {
                 val installmentCount = normalizeJalaliDigits(count).toLongOrNull()
-                val baseAmount = normalizeJalaliDigits(amount)
-                    .filter(Char::isDigit)
-                    .toLongOrNull() ?: 0L
+                val initialAmountDraft = normalizeJalaliDigits(amount).filter(Char::isDigit)
+                val defaultAmountDraft = normalizeJalaliDigits(defaultAmount).filter(Char::isDigit)
+                val initialAmount = initialAmountDraft.takeIf(String::isNotEmpty)?.toLongOrNull()
+                val defaultAmountMinor = defaultAmountDraft.takeIf(String::isNotEmpty)?.toLongOrNull()
+                val baseAmount = initialAmount ?: 0L
 
                 if (title.isBlank() || !isValidJalaliDate(firstDueDate)) {
                     error = "نام قسط و تاریخ شروع معتبر را وارد کنید."
@@ -270,6 +306,10 @@ fun AddInstallmentsScreen(
                     (installmentCount == null || installmentCount !in 1..600)
                 ) {
                     error = "تعداد اقساط باید بین ۱ تا ۶۰۰ باشد."
+                } else if (amount.isNotBlank() && initialAmount == null) {
+                    error = "مبلغ اقساط اولیه معتبر نیست."
+                } else if (defaultAmount.isNotBlank() && defaultAmountMinor == null) {
+                    error = "مبلغ پیش‌فرض اقساط بعدی معتبر نیست."
                 } else {
                     val id = Random.nextLong().toString()
                     val normalizedDueDate = normalizeJalaliDate(firstDueDate)
@@ -281,7 +321,8 @@ fun AddInstallmentsScreen(
                         firstDueDate = normalizedDueDate,
                         currencyCode = "IRR",
                         installmentCount = installmentCount,
-                        createdDate = normalizeJalaliDate(creationDate)
+                        createdDate = normalizeJalaliDate(creationDate),
+                        defaultAmountMinor = defaultAmountMinor
                     )
                     val installments = if (installmentCount != null) {
                         (1..installmentCount.toInt()).map { index ->
