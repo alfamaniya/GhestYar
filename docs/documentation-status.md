@@ -2,7 +2,7 @@
 
 - **تاریخ بازبینی:** ۲۰۲۷-۰۱-۰۱
 - **شاخه مبنای بررسی:** `main`
-- **Commit فعلی main:** `a758ff349733a3d7a670f2b71cc05be7a5004b1e` (ادغام PR #24)
+- **Commit مبنای main:** `7dc5248d4340477ddb1e6dd7ba8615aee91516f4` (ادغام PR #25؛ PR هم‌زمانی/Idempotency در انتظار CI)
 - **مبنای صحت‌سنجی:** README، Workflowها، Gradle و نسخه برنامه، SQLDelight و Migrationها، Repositoryهای مالی، UI برنامه/اقساط/دفتر مالی، BackupData، آزمون‌های مالی و نتایج GitHub Actions.
 - **نقش این سند:** نمایه وضعیت فعلی و مرجع اولویت کارهای باز؛ گزارش‌های قدیمی فقط در آرشیو نگهداری می‌شوند.
 
@@ -21,6 +21,7 @@
 | مبلغ پیش‌فرض | PR #21 با Commit ادغام `0bf7d9f9118a75b5c169f56c7d5aa34850949d41` در `main` قرار دارد. فرم ایجاد مبلغ اقساط اولیه و `defaultAmountMinor` را جدا می‌گیرد؛ مقدار پیش‌فرض در Plan ذخیره و هنگام افزودن قسط جدید پیشنهاد می‌شود. CI شماره `53180497405` موفق است |
 | تاریخ‌های مالی | PR #22 با Commit ادغام `5aa14dd9b8abb13a92a25cf9d86ea90fa81fa002` در `main` قرار دارد. تاریخ اختیاری Payment و Refund در تمام مسیرهای Repository اعتبارسنجی و نرمال می‌شود؛ تاریخ نامعتبر پیش از تراکنش رد می‌شود و مقدار خالی `NULL` می‌ماند. CI شماره `53184224990` موفق است |
 | نشانگر پرداخت قدیمی | PR #24 با Commit `a758ff349733a3d7a670f2b71cc05be7a5004b1e` در `main` ادغام شد. وضعیت PENDING/CONFIRMED/REJECTED در جزئیات قسط نمایش داده می‌شود؛ تأیید فقط با Payment تأییدشده و از قبل تخصیص‌یافته به همان قسط و مانده صفر ممکن است. رد نشانگر هیچ رخداد مالی ایجاد یا حذف نمی‌کند. CI شماره `53185836136` موفق است |
+| تکرارپذیری دفتر مالی | Payment، Allocation، Refund/Reversal، Charge و اصلاح تخصیص اکنون replay همان شناسه و payload را بدون درج مجدد می‌پذیرند؛ Payment کلید Idempotency اختیاری نیز دارد. آزمون‌های چنداتصالی برای Allocation، Refund و تخفیف REDUCE افزوده شده‌اند؛ CI این PR در انتظار است. Retry خودکار خطاهای SQLITE_BUSY هنوز پیاده نشده است |
 | پرداخت متصل به قسط | `FinancialLedgerRepository.recordPaymentForInstallment`، پرداخت و تخصیص کامل آن به قسط انتخاب‌شده را در یک تراکنش ثبت می‌کند. مسیر عمومی Payment و تخصیص جداگانه/چندمقصدی حفظ شده است |
 | Backup | خروجی JSON نسخه ۵ شامل Plan، Installment و داده‌های هسته مالی؛ Import نسخه‌های ۱ تا ۵ |
 | امنیت بکاپ | JSON در Google Drive بدون رمزنگاری مستقل برنامه ذخیره می‌شود؛ این تصمیم محصول حفظ شده است |
@@ -77,6 +78,7 @@
 - PR #21، CI شماره `53180497405`، آزمون Android Unit `InstallmentPlanRepositoryTest` را برای ذخیره و بازخوانی SQLDelight مبلغ پیش‌فرض مستقل از مقادیر اقساط اولیه و حالت NULL با موفقیت اجرا کرد.
 - `FinancialDateValidationRepositoryTest.kt` پنج آزمون جدید برای مسیر عمومی Payment، پرداخت متصل به قسط، بازپرداخت مانده آزاد، Refund ترکیبی و Repository مستقل Refund دارد. CI شماره `53184224990` همه آزمون‌های Shared و Android Unit را با موفقیت اجرا کرد؛ رد تاریخ نامعتبر بدون mutation، نرمال‌سازی ارقام فارسی/عربی و حفظ مقدار NULL پوشش داده شده‌اند.
 - `LegacyInstallmentPaymentReconciliationRepositoryTest.kt` پنج آزمون برای تطبیق با Payment موجود، رد نشانگر، رد تأیید با مانده مثبت، رد Payment نامرتبط و جلوگیری از تعیین تکلیف مجدد اضافه کرده است؛ CI نهایی PR #24 آن‌ها را همراه Shared Unit و Android Unit با موفقیت اجرا کرد. آزمون مهاجرت موجود نیز همچنان ثابت می‌کند مهاجرت legacy بدون ساخت Payment انجام می‌شود.
+- `FinancialLedgerIdempotencyRepositoryTest.kt` ده سناریوی replay موفق و payload متعارض برای Payment، Allocation، Refund/Reversal، Charge و اصلاح تخصیص دارد. `FinancialLedgerConcurrencyTest.kt` چهار آزمون دو اتصال مستقل SQLite برای رقابت Payment key، Allocation، Refund و تخفیف REDUCE دارد؛ اجرای CI این PR هنوز صادر نشده است.
 - آزمون‌های `AddInstallmentsToPlan` برای ادامه شماره‌گذاری، تولید سررسید ماهانه، مبلغ پیش‌فرض/مبلغ جایگزین، برنامه بایگانی‌شده، نبود مبلغ و سقف ۶۰۰ اضافه شده‌اند و CI آن‌ها را با موفقیت اجرا کرده است.
 - آزمون تراکنش `InstallmentLocalDataSource.addInstallments` به‌صورت مستقل و بازبینی دستی UI روی دستگاه Android هنوز انجام نشده‌اند.
 - بازبینی دستی UI برای مسیر پرداخت مستقیم روی دستگاه Android نیز هنوز انجام نشده است.
@@ -99,7 +101,7 @@
 2. **تکمیل‌شده — مبلغ پیش‌فرض هنگام ایجاد:** PR #21 با Commit `0bf7d9f9118a75b5c169f56c7d5aa34850949d41` ادغام شد. فرم ایجاد، مبلغ اقساط اولیه و مبلغ پیش‌فرض اقساط بعدی را جدا می‌گیرد؛ مقدار دوم در Plan ذخیره و هنگام افزودن قسط پیشنهاد می‌شود. CI شماره `53180497405` برای Shared و Android Unit موفق بود.
 3. **تکمیل‌شده — اعتبارسنجی تاریخ Payment و Refund:** PR #22 با Commit `5aa14dd9b8abb13a92a25cf9d86ea90fa81fa002` ادغام شد. CI شماره `53184224990` Shared Unit و Android Unit هر دو Flavor را موفق اجرا کرد. تاریخ نامعتبر پیش از تراکنش رد و ورودی معتبر نرمال می‌شود؛ تاریخ خالی همچنان NULL باقی می‌ماند.
 4. **تکمیل‌شده — تعیین تکلیف LegacyInstallmentPaymentState:** PR #24 با Commit `a758ff349733a3d7a670f2b71cc05be7a5004b1e` ادغام شد. CI نهایی شماره `53185836136` Shared Unit و Android Unit را موفق اجرا کرد؛ پنج آزمون Repository رفتار تطبیق/رد و ممنوعیت ساخت داده مالی جعلی را پوشش می‌دهند. بازبینی دستی UI روی دستگاه همچنان باقی است.
-5. افزودن آزمون رقابت چند writer، retry و idempotency برای Payment، Allocation، Refund و Charge.
+5. **در انتظار CI PR جاری — تکرارپذیری و هم‌زمانی دفتر مالی:** replay پایدار برای Payment، Allocation، Refund/Reversal، Charge و اصلاح تخصیص پیاده شده؛ چهار آزمون دو اتصال مستقل، رقابت Payment/Allocation/Refund/REDUCE Charge را کنترل می‌کنند. Retry خودکار خطای گذرای قفل SQLite خارج از محدوده این مرحله است و صریحاً به‌عنوان محدودیت ثبت شده است.
 6. بازبینی دستی جریان‌های مالی و اقساط روی دستگاه و اندازه‌های مختلف صفحه؛ آزمون Instrumented SQLCipher و Restore واقعی نیز مستقل باقی می‌مانند.
 
 ### P2 — تقویم و تجربه محصول
@@ -125,6 +127,7 @@
 | [گزارش تاریخچه مالی اختصاصی هر قسط](finance/installment-financial-history-implementation.md) | Query تاریخچه، نمایش رویدادهای Ledger، اصلاح و انتقال اتمیک تخصیص، آزمون‌ها و محدودیت‌های QA |
 | [گزارش اعتبارسنجی تاریخ Payment و Refund](finance/payment-refund-date-validation-implementation.md) | قرارداد تاریخ اختیاری، مسیرهای Repository، نرمال‌سازی، رد ورودی نامعتبر و آزمون‌ها |
 | [گزارش تعیین تکلیف نشانگر پرداخت قدیمی](finance/legacy-installment-payment-reconciliation.md) | تطبیق صریح با Payment موجود، رد نشانگر قدیمی، مرزهای Repository و آزمون‌های عدم ساخت Payment جعلی |
+| [گزارش تکرارپذیری و هم‌زمانی دفتر مالی](finance/financial-ledger-idempotency-concurrency.md) | قرارداد Replay، کلید Idempotency Payment، تست چنداتصالی SQLite و محدودیت Retry خودکار قفل |
 | [ممیزی ماژولار بودن دیتابیس](design/database-modularity-audit.md) | ارزیابی تفکیک SQLDelight، Gradle، Repositoryها، Triggerها و پیشنهاد مسیر بهبود؛ بدون تغییر Schema |
 | [وضعیت دفتر مالی](finance/financial-ledger-current-state.md) | وضعیت جاری UI، Repository، عملیات مالی و کارهای باز |
 | [سناریوها و نتایج آزمون دیتابیس](testing/database-financial-scenarios.md) | Fixture، قواعد مثبت/منفی، آزمون‌های واقعی و شواهد اجرای آن‌ها |

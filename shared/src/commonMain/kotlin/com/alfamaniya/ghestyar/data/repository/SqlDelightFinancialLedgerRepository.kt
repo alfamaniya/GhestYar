@@ -22,6 +22,212 @@ class SqlDelightFinancialLedgerRepository(
     private val database: GhestYarDatabase
 ) : FinancialLedgerRepository {
 
+    private data class PaymentReplayRecord(
+        val id: String,
+        val amountMinor: Long,
+        val currencyCode: String,
+        val paymentDate: String?,
+        val recordedAt: Long,
+        val methodCode: String?,
+        val methodLabel: String?,
+        val transactionReference: String?,
+        val status: String,
+        val source: String,
+        val voidReason: String?,
+        val idempotencyScope: String?,
+        val idempotencyKey: String?,
+        val createdAt: Long
+    )
+
+    private fun readPaymentReplayRecord(paymentId: String): PaymentReplayRecord? =
+        database.financialLedgerQueries.selectPaymentById(paymentId).executeAsOneOrNull()?.let { row ->
+            PaymentReplayRecord(
+                row.id, row.amountMinor, row.currencyCode, row.paymentDate, row.recordedAt,
+                row.methodCode, row.methodLabel, row.transactionReference, row.status,
+                row.source, row.voidReason, row.idempotencyScope, row.idempotencyKey, row.createdAt
+            )
+        }
+
+    private fun readPaymentReplayRecord(scope: String, key: String): PaymentReplayRecord? =
+        database.financialLedgerQueries.selectPaymentByIdempotencyKey(scope, key)
+            .executeAsOneOrNull()?.let { row ->
+                PaymentReplayRecord(
+                    row.id, row.amountMinor, row.currencyCode, row.paymentDate, row.recordedAt,
+                    row.methodCode, row.methodLabel, row.transactionReference, row.status,
+                    row.source, row.voidReason, row.idempotencyScope, row.idempotencyKey, row.createdAt
+                )
+            }
+
+    private data class AllocationReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val planId: String,
+        val installmentId: String?,
+        val chargeId: String?,
+        val amountMinor: Long,
+        val createdAt: Long
+    )
+
+    private fun readAllocationReplayRecord(allocationId: String): AllocationReplayRecord? =
+        database.financialLedgerQueries.selectPaymentAllocationById(allocationId)
+            .executeAsOneOrNull()?.let { row ->
+                AllocationReplayRecord(
+                    row.id, row.paymentId, row.planId, row.installmentId,
+                    row.chargeId, row.allocatedAmountMinor, row.createdAt
+                )
+            }
+
+    private fun requireMatchingAllocationReplay(
+        existing: AllocationReplayRecord,
+        allocation: NewPaymentAllocation
+    ) {
+        require(
+            existing.id == allocation.id &&
+                existing.paymentId == allocation.paymentId &&
+                existing.planId == allocation.planId &&
+                existing.installmentId == allocation.installmentId &&
+                existing.chargeId == allocation.chargeId &&
+                existing.amountMinor == allocation.amountMinor &&
+                existing.createdAt == allocation.createdAt
+        ) { "شناسه تخصیص قبلاً با اطلاعات متفاوت استفاده شده است." }
+    }
+
+    private data class RefundReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val amountMinor: Long,
+        val currencyCode: String,
+        val refundDate: String?,
+        val recordedAt: Long,
+        val referenceNumber: String?,
+        val status: String,
+        val reason: String?,
+        val createdAt: Long
+    )
+
+    private data class RefundReversalReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val paymentAllocationId: String,
+        val refundId: String?,
+        val amountMinor: Long,
+        val reasonCode: String,
+        val createdAt: Long,
+        val createdByDeviceId: String
+    )
+
+    private data class ChargeReplayRecord(
+        val id: String,
+        val planId: String,
+        val installmentId: String?,
+        val type: String,
+        val effect: String,
+        val title: String,
+        val amountMinor: Long,
+        val effectiveDate: String,
+        val status: String,
+        val description: String?,
+        val createdAt: Long,
+        val modifiedAt: Long
+    )
+
+    private fun readRefundReplayRecord(refundId: String): RefundReplayRecord? =
+        database.financialLedgerQueries.selectPaymentRefundById(refundId)
+            .executeAsOneOrNull()?.let { row ->
+                RefundReplayRecord(
+                    row.id, row.paymentId, row.amountMinor, row.currencyCode, row.refundDate,
+                    row.recordedAt, row.referenceNumber, row.status, row.reason, row.createdAt
+                )
+            }
+
+    private fun readRefundReversalReplayRecords(refundId: String): List<RefundReversalReplayRecord> =
+        database.financialLedgerQueries.selectPaymentRefundReversals(refundId)
+            .executeAsList().map { row ->
+                RefundReversalReplayRecord(
+                    row.id, row.paymentId, row.paymentAllocationId, row.refundId,
+                    row.amountMinor, row.reasonCode, row.createdAt, row.createdByDeviceId
+                )
+            }
+
+    private fun requireMatchingRefundReplay(
+        existing: RefundReplayRecord,
+        refund: NewUnallocatedRefund,
+        normalizedRefundDate: String?
+    ) {
+        require(
+            existing.id == refund.id &&
+                existing.paymentId == refund.paymentId &&
+                existing.amountMinor == refund.amountMinor &&
+                existing.currencyCode == refund.currencyCode &&
+                existing.refundDate == normalizedRefundDate &&
+                existing.recordedAt == refund.recordedAt &&
+                existing.referenceNumber == refund.referenceNumber &&
+                existing.status == "CONFIRMED" &&
+                existing.reason == refund.reason &&
+                existing.createdAt == refund.createdAt
+        ) { "شناسه بازپرداخت قبلاً با اطلاعات متفاوت استفاده شده است." }
+    }
+
+    private data class AllocationReversalReplayRecord(
+        val id: String,
+        val paymentId: String,
+        val paymentAllocationId: String,
+        val refundId: String?,
+        val amountMinor: Long,
+        val reasonCode: String,
+        val createdAt: Long,
+        val createdByDeviceId: String
+    )
+
+    private fun readAllocationReversalReplayRecord(reversalId: String): AllocationReversalReplayRecord? =
+        database.financialLedgerQueries.selectPaymentAllocationReversalById(reversalId)
+            .executeAsOneOrNull()?.let { row ->
+                AllocationReversalReplayRecord(
+                    row.id, row.paymentId, row.paymentAllocationId, row.refundId,
+                    row.amountMinor, row.reasonCode, row.createdAt, row.createdByDeviceId
+                )
+            }
+
+    private fun readChargeReplayRecord(chargeId: String): ChargeReplayRecord? =
+        database.financialLedgerQueries.selectInstallmentChargeById(chargeId)
+            .executeAsOneOrNull()?.let { row ->
+                ChargeReplayRecord(
+                    row.id, row.planId, row.installmentId, row.type, row.effect, row.title,
+                    row.amountMinor, row.effectiveDate, row.status, row.description,
+                    row.createdAt, row.modifiedAt
+                )
+            }
+
+    private fun validatePaymentIdempotency(payment: NewPayment) {
+        require(
+            (payment.idempotencyScope == null && payment.idempotencyKey == null) ||
+                (!payment.idempotencyScope.isNullOrBlank() && !payment.idempotencyKey.isNullOrBlank())
+        ) { "کلید تکرارپذیری پرداخت باید همراه Scope غیرخالی ارائه شود." }
+    }
+
+    private fun requireMatchingPaymentReplay(
+        existing: PaymentReplayRecord,
+        payment: NewPayment,
+        normalizedPaymentDate: String?
+    ) {
+        require(
+            existing.id == payment.id &&
+                existing.amountMinor == payment.amountMinor &&
+                existing.currencyCode == payment.currencyCode &&
+                existing.paymentDate == normalizedPaymentDate &&
+                existing.recordedAt == payment.recordedAt &&
+                existing.methodCode == payment.methodCode &&
+                existing.methodLabel == payment.methodLabel &&
+                existing.transactionReference == payment.transactionReference &&
+                existing.status == "CONFIRMED" &&
+                existing.source == "MANUAL" &&
+                existing.voidReason == null &&
+                existing.idempotencyScope == payment.idempotencyScope &&
+                existing.idempotencyKey == payment.idempotencyKey &&
+                existing.createdAt == payment.createdAt
+        ) { "شناسه یا کلید پرداخت قبلاً با اطلاعات متفاوت استفاده شده است." }
+    }
+
     override fun getPayments(): List<FinancialPaymentSummary> {
         val detailsById = database.financialPaymentDetailsQueries
             .selectFinancialPaymentDetails()
@@ -191,13 +397,28 @@ class SqlDelightFinancialLedgerRepository(
         require(payment.id.isNotBlank()) { "شناسه پرداخت معتبر نیست." }
         require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
         require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+        validatePaymentIdempotency(payment)
         val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
         database.transaction {
+            val existingById = readPaymentReplayRecord(payment.id)
+            val existingByKey = if (payment.idempotencyScope != null && payment.idempotencyKey != null) {
+                readPaymentReplayRecord(payment.idempotencyScope, payment.idempotencyKey)
+            } else {
+                null
+            }
+            require(existingById == null || existingByKey == null || existingById.id == existingByKey.id) {
+                "شناسه و کلید تکرارپذیری به دو پرداخت متفاوت اشاره می‌کنند."
+            }
+            val existing = existingByKey ?: existingById
+            if (existing != null) {
+                requireMatchingPaymentReplay(existing, payment, normalizedPaymentDate)
+                return@transaction
+            }
             database.financialLedgerQueries.insertPayment(
                 payment.id, payment.amountMinor, payment.currencyCode, normalizedPaymentDate,
                 payment.recordedAt, payment.methodCode, payment.methodLabel,
-                payment.transactionReference, "CONFIRMED", "MANUAL", null, null, null,
-                payment.createdAt
+                payment.transactionReference, "CONFIRMED", "MANUAL", null,
+                payment.idempotencyScope, payment.idempotencyKey, payment.createdAt
             )
         }
     }
@@ -207,6 +428,7 @@ class SqlDelightFinancialLedgerRepository(
         require(payment.id.isNotBlank()) { "شناسه پرداخت معتبر نیست." }
         require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
         require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+        validatePaymentIdempotency(payment)
         require(allocation.id.isNotBlank()) { "شناسه تخصیص معتبر نیست." }
         require(allocation.paymentId == payment.id) { "تخصیص باید به همین پرداخت متصل باشد." }
         require(allocation.installmentId.isNullOrBlank().not() && allocation.chargeId == null) {
@@ -219,6 +441,24 @@ class SqlDelightFinancialLedgerRepository(
         val normalizedPaymentDate = normalizeOptionalJalaliDate(payment.paymentDate, "پرداخت")
 
         database.transaction {
+            val existingById = readPaymentReplayRecord(payment.id)
+            val existingByKey = if (payment.idempotencyScope != null && payment.idempotencyKey != null) {
+                readPaymentReplayRecord(payment.idempotencyScope, payment.idempotencyKey)
+            } else {
+                null
+            }
+            require(existingById == null || existingByKey == null || existingById.id == existingByKey.id) {
+                "شناسه و کلید تکرارپذیری به دو پرداخت متفاوت اشاره می‌کنند."
+            }
+            val existingPayment = existingByKey ?: existingById
+            if (existingPayment != null) {
+                requireMatchingPaymentReplay(existingPayment, payment, normalizedPaymentDate)
+                val existingAllocation = readAllocationReplayRecord(allocation.id)
+                    ?: error("پرداخت قبلی بدون تخصیص اتمیک مورد انتظار پیدا شد؛ تکرار درخواست امن نیست.")
+                requireMatchingAllocationReplay(existingAllocation, allocation)
+                return@transaction
+            }
+
             val plan = database.planQueries.selectPlans().executeAsList()
                 .firstOrNull { it.id == allocation.planId }
                 ?: error("برنامه قسط پیدا نشد.")
@@ -247,8 +487,8 @@ class SqlDelightFinancialLedgerRepository(
                 "CONFIRMED",
                 "MANUAL",
                 null,
-                null,
-                null,
+                payment.idempotencyScope,
+                payment.idempotencyKey,
                 payment.createdAt
             )
 
@@ -278,6 +518,11 @@ class SqlDelightFinancialLedgerRepository(
             "تخصیص باید دقیقاً به یک قسط یا یک هزینه متصل باشد."
         }
         database.transaction {
+            val existingAllocation = readAllocationReplayRecord(allocation.id)
+            if (existingAllocation != null) {
+                requireMatchingAllocationReplay(existingAllocation, allocation)
+                return@transaction
+            }
             val status = database.financialLedgerQueries
                 .selectPaymentStatusForUpdate(allocation.paymentId).executeAsOneOrNull()
             require(status == "CONFIRMED") { "فقط پرداخت تأییدشده قابل تخصیص است." }
@@ -327,6 +572,33 @@ class SqlDelightFinancialLedgerRepository(
         }
 
         database.transaction {
+            val existingReversal = readAllocationReversalReplayRecord(correction.reversalId)
+            if (existingReversal != null) {
+                require(
+                    existingReversal.id == correction.reversalId &&
+                        existingReversal.paymentAllocationId == correction.allocationId &&
+                        existingReversal.refundId == null &&
+                        existingReversal.amountMinor == correction.amountMinor &&
+                        existingReversal.reasonCode == correction.reasonCode &&
+                        existingReversal.createdAt == correction.createdAt &&
+                        existingReversal.createdByDeviceId == correction.createdByDeviceId
+                ) { "شناسه اصلاح تخصیص قبلاً با اطلاعات متفاوت استفاده شده است." }
+
+                if (correction.reasonCode == "REALLOCATION") {
+                    val replacement = readAllocationReplayRecord(
+                        requireNotNull(correction.replacementAllocationId)
+                    ) ?: error("معکوس‌سازی قبلی بدون تخصیص جایگزین مورد انتظار پیدا شد.")
+                    require(
+                        replacement.paymentId == existingReversal.paymentId &&
+                            replacement.installmentId == correction.targetInstallmentId &&
+                            replacement.chargeId == null &&
+                            replacement.amountMinor == correction.amountMinor &&
+                            replacement.createdAt == correction.createdAt
+                    ) { "تخصیص جایگزین قبلی با درخواست تکراری مطابقت ندارد." }
+                }
+                return@transaction
+            }
+
             val source = database.financialLedgerQueries
                 .selectAllocationForCorrection(correction.allocationId)
                 .executeAsOneOrNull()
@@ -393,6 +665,14 @@ class SqlDelightFinancialLedgerRepository(
         require(refund.currencyCode.isNotBlank()) { "واحد پول بازپرداخت مشخص نشده است." }
         val normalizedRefundDate = normalizeOptionalJalaliDate(refund.refundDate, "بازپرداخت")
         database.transaction {
+            val existingRefund = readRefundReplayRecord(refund.id)
+            if (existingRefund != null) {
+                requireMatchingRefundReplay(existingRefund, refund, normalizedRefundDate)
+                require(readRefundReversalReplayRecords(refund.id).isEmpty()) {
+                    "این شناسه قبلاً برای بازپرداخت دارای معکوس‌سازی استفاده شده است."
+                }
+                return@transaction
+            }
             val available = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
                 ?: error("پرداخت موردنظر پیدا نشد.")
@@ -429,6 +709,28 @@ class SqlDelightFinancialLedgerRepository(
             "مجموع معکوس‌سازی نمی‌تواند از مبلغ بازپرداخت بیشتر باشد."
         }
         database.transaction {
+            val existingRefund = readRefundReplayRecord(refund.id)
+            if (existingRefund != null) {
+                requireMatchingRefundReplay(existingRefund, refund, normalizedRefundDate)
+                val existingReversals = readRefundReversalReplayRecords(refund.id).sortedBy { it.id }
+                val requestedReversals = reversals.sortedBy { it.id }
+                require(existingReversals.size == requestedReversals.size) {
+                    "شناسه بازپرداخت قبلاً با مجموعه معکوس‌سازی متفاوت استفاده شده است."
+                }
+                requestedReversals.zip(existingReversals).forEach { (requested, existing) ->
+                    require(
+                        existing.id == requested.id &&
+                            existing.paymentId == refund.paymentId &&
+                            existing.paymentAllocationId == requested.allocationId &&
+                            existing.refundId == refund.id &&
+                            existing.amountMinor == requested.amountMinor &&
+                            existing.reasonCode == "REFUND" &&
+                            existing.createdAt == requested.createdAt &&
+                            existing.createdByDeviceId == requested.createdByDeviceId
+                    ) { "شناسه معکوس‌سازی قبلاً با اطلاعات متفاوت استفاده شده است." }
+                }
+                return@transaction
+            }
             val unallocated = database.financialLedgerQueries
                 .selectPaymentUnallocatedBalanceForUpdate(refund.paymentId).executeAsOneOrNull()
                 ?: error("پرداخت موردنظر پیدا نشد.")
@@ -470,6 +772,24 @@ class SqlDelightFinancialLedgerRepository(
         require(charge.title.isNotBlank())
         require(charge.effectiveDate.isNotBlank())
         database.transaction {
+            val existingCharge = readChargeReplayRecord(charge.id)
+            if (existingCharge != null) {
+                require(
+                    existingCharge.id == charge.id &&
+                        existingCharge.planId == charge.planId &&
+                        existingCharge.installmentId == charge.installmentId &&
+                        existingCharge.type == charge.type &&
+                        existingCharge.effect == charge.effect &&
+                        existingCharge.title == charge.title &&
+                        existingCharge.amountMinor == charge.amountMinor &&
+                        existingCharge.effectiveDate == charge.effectiveDate &&
+                        existingCharge.status == "ACTIVE" &&
+                        existingCharge.description == charge.description &&
+                        existingCharge.createdAt == charge.createdAt &&
+                        existingCharge.modifiedAt == charge.modifiedAt
+                ) { "شناسه هزینه قبلاً با اطلاعات متفاوت یا وضعیت غیرفعال استفاده شده است." }
+                return@transaction
+            }
             database.financialLedgerQueries.insertInstallmentCharge(
                 charge.id, charge.planId, charge.installmentId, charge.type, charge.effect,
                 charge.title, charge.amountMinor, charge.effectiveDate, "ACTIVE",
