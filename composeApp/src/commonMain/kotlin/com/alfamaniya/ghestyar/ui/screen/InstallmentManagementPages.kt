@@ -506,6 +506,12 @@ private fun InstallmentTimelineRow(
                 }
 
                 errorText?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                LegacyInstallmentPaymentResolutionSection(
+                    installment = item,
+                    repository = financialLedgerRepository,
+                    installmentBalanceMinor = balances[item.id] ?: item.amountMinor,
+                    onChanged = onFinancialDataChanged
+                )
                 InstallmentFinancialHistorySection(
                     installment = item,
                     installments = installments,
