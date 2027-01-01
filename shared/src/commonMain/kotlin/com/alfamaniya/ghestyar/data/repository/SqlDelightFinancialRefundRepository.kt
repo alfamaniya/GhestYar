@@ -1,6 +1,8 @@
 package com.alfamaniya.ghestyar.data.repository
 
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 
 /**
  * Immutable input for a confirmed refund.
@@ -47,6 +49,13 @@ class SqlDelightFinancialRefundRepository(
         require(refund.amountMinor > 0L) {
             "Refund amount must be greater than zero."
         }
+        val normalizedRefundDate = refund.refundDate
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::normalizeJalaliDate)
+        require(normalizedRefundDate == null || isValidJalaliDate(normalizedRefundDate)) {
+            "Refund date must be a valid Jalali date."
+        }
 
         var reversedAmount = 0L
         allocationReversals.forEach { reversal ->
@@ -65,7 +74,7 @@ class SqlDelightFinancialRefundRepository(
                 refund.paymentId,
                 refund.amountMinor,
                 refund.currencyCode,
-                refund.refundDate,
+                normalizedRefundDate,
                 refund.recordedAt,
                 refund.referenceNumber,
                 "CONFIRMED",
