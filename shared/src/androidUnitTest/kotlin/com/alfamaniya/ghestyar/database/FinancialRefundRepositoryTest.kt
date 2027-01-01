@@ -88,6 +88,60 @@ class FinancialRefundRepositoryTest {
     }
 
     @Test
+    fun validRefundDatesAreNormalizedForAllocatedAndUnallocatedRefunds() {
+        withDatabase { database ->
+            database.planQueries.insertPlan("plan", "Test plan", null, null, "1405/01/01", null, "IRR", 1L, null, 0L)
+            database.planQueries.insertInstallment("installment", "plan", 1L, "1405/01/10", 800L, 0L, null)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+
+            repository.recordPayment(NewPayment("allocated-payment", 1_000L, "IRR", null, 1_000L, null, null, null, 1_000L))
+            repository.allocatePayment(NewPaymentAllocation("allocated-payment-allocation", "allocated-payment", "plan", "installment", null, 500L, 1_100L))
+            repository.recordRefund(
+                NewUnallocatedRefund("allocated-refund", "allocated-payment", 100L, "IRR", "۱۴۰۵-۰۱-۱۲", 2_000L, null, null, 2_000L),
+                listOf(NewRefundReversal("allocated-refund-reversal", "allocated-payment-allocation", 100L, 2_000L, "device-local"))
+            )
+
+            repository.recordPayment(NewPayment("free-payment", 1_000L, "IRR", null, 3_000L, null, null, null, 3_000L))
+            repository.recordUnallocatedRefund(
+                NewUnallocatedRefund("free-refund", "free-payment", 200L, "IRR", "١٤٠٥-٠١-١٣", 4_000L, null, null, 4_000L)
+            )
+
+            assertEquals("1405/01/12", repository.getRefunds().first { it.id == "allocated-refund" }.refundDate)
+            assertEquals("1405/01/13", repository.getRefunds().first { it.id == "free-refund" }.refundDate)
+        }
+    }
+
+    @Test
+    fun invalidRefundDatesAreRejectedBeforeAnyRefundOrReversalIsWritten() {
+        withDatabase { database ->
+            database.planQueries.insertPlan("plan", "Test plan", null, null, "1405/01/01", null, "IRR", 1L, null, 0L)
+            database.planQueries.insertInstallment("installment", "plan", 1L, "1405/01/10", 800L, 0L, null)
+            val repository = SqlDelightFinancialLedgerRepository(database)
+            repository.recordPayment(NewPayment("free-payment", 1_000L, "IRR", null, 1_000L, null, null, null, 1_000L))
+            repository.recordPayment(NewPayment("allocated-payment", 1_000L, "IRR", null, 1_100L, null, null, null, 1_100L))
+            repository.allocatePayment(NewPaymentAllocation("allocation", "allocated-payment", "plan", "installment", null, 500L, 1_200L))
+
+            assertFails {
+                repository.recordUnallocatedRefund(
+                    NewUnallocatedRefund("invalid-free-refund", "free-payment", 200L, "IRR", "1405/13/40", 2_000L, null, null, 2_000L)
+                )
+            }
+            assertFails {
+                repository.recordRefund(
+                    NewUnallocatedRefund("invalid-allocated-refund", "allocated-payment", 100L, "IRR", "1405/00/10", 2_100L, null, null, 2_100L),
+                    listOf(NewRefundReversal("invalid-reversal", "allocation", 100L, 2_100L, "device-local"))
+                )
+            }
+
+            assertEquals(0, repository.getRefunds().size)
+            assertEquals(0L, database.financialLedgerQueries.selectPaymentAllocationReversalCount("allocated-payment").executeAsOne())
+            assertEquals(1_000L, repository.getPayments().first { it.id == "free-payment" }.unallocatedAmountMinor)
+            assertEquals(500L, repository.getRefundableAllocations("allocated-payment").single().remainingAmountMinor)
+            assertEquals(500L, repository.getPayments().first { it.id == "allocated-payment" }.unallocatedAmountMinor)
+        }
+    }
+
+    @Test
     fun chargeHistoryAndAllocationUsePersistedOutstandingBalance() {
         withDatabase { database ->
             database.planQueries.insertPlan("plan", "Test plan", null, null, "1405/01/01", null, "IRR", 1L, null, 0L)
