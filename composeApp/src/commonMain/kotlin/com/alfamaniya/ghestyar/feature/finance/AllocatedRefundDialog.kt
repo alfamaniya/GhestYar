@@ -28,11 +28,12 @@ internal fun AllocatedRefundDialog(
     payment: FinancialPaymentSummary,
     allocations: List<RefundableAllocation>,
     onDismiss: () -> Unit,
-    onSave: (Long, String, String, Map<String, Long>) -> Unit
+    onSave: (Long, String, String, String, Map<String, Long>) -> Unit
 ) {
     val reversalAmounts = remember(payment.id) { mutableStateMapOf<String, String>() }
     var freeAmount by remember(payment.id) { mutableStateOf("0") }
     var date by remember(payment.id) { mutableStateOf("") }
+    var referenceNumber by remember(payment.id) { mutableStateOf("") }
     var reason by remember(payment.id) { mutableStateOf("") }
 
     val parsedReversals = allocations.mapNotNull { allocation ->
@@ -82,6 +83,7 @@ internal fun AllocatedRefundDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("تاریخ شمسی (اختیاری)") }, singleLine = true)
+                OutlinedTextField(value = referenceNumber, onValueChange = { referenceNumber = it }, label = { Text("شماره مرجع بازپرداخت (اختیاری)") }, singleLine = true)
                 OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("دلیل (اختیاری)") }, singleLine = true)
                 Text("جمع بازپرداخت: ${formatGroupedNumber(total)} ریال", style = MaterialTheme.typography.titleSmall)
                 if (invalidReversal || free < 0L || free > payment.unallocatedAmountMinor) {
@@ -93,7 +95,7 @@ internal fun AllocatedRefundDialog(
             TextButton(
                 enabled = total > 0L && total < Long.MAX_VALUE && !invalidReversal &&
                     free >= 0L && free <= payment.unallocatedAmountMinor,
-                onClick = { onSave(free, date, reason, parsedReversals) }
+                onClick = { onSave(free, date, referenceNumber, reason, parsedReversals) }
             ) { Text("ثبت بازپرداخت") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
