@@ -1,8 +1,8 @@
 # وضعیت تکمیل جریان دفتر مالی
 
 **تاریخ بازبینی:** ۲۰۲۷-۰۱-۰۱  
-**شاخه مبنای مستند:** `feat/validate-payment-refund-dates-2027-01-01`  
-**Commit کد مبنای main:** `0bf7d9f9118a75b5c169f56c7d5aa34850949d41`
+**شاخه مبنای مستند:** `main`  
+**Commit کد مبنای main:** `5aa14dd9b8abb13a92a25cf9d86ea90fa81fa002`
 
 ## شواهد CI و ساخت نسخه
 
@@ -12,7 +12,7 @@
 - [Android Signed Draft Release](https://github.com/alfamaniya/GhestYar/actions/runs/53157069981) موفق شد: Shared Unit، ساخت Production Release APK/AAB، بررسی هویت و گواهی، zipalign و امضای AAB انجام شدند. Draft مربوط به `v0.1.0` همراه `SHA256SUMS.txt` ایجاد شد؛ این اجرا Android Unit یا آزمون SQLCipher روی دستگاه را اجرا نمی‌کند و Draft را عمومی منتشر نمی‌کند.
 - [CI روی PR شماره ۱۷](https://github.com/alfamaniya/GhestYar/actions/runs/53174556786) موفق شد: Shared Unit و Android Unit هر دو Flavor؛ آزمون جدید مسیر Payment+Allocation اتمیک نیز در Shared Unit اجرا شد. Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow `skipped` شد.
 - [CI روی PR شماره ۲۱](https://github.com/alfamaniya/GhestYar/actions/runs/53180497405) موفق شد: Shared Unit و Android Unit موفق شدند؛ Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow `skipped` شد. PR #21 با Commit ادغام `0bf7d9f9118a75b5c169f56c7d5aa34850949d41` در `main` ادغام شد.
-- CI مربوط به اعتبارسنجی تاریخ Payment و Refund در PR بعدی باید پس از ایجاد Pull Request ثبت شود.
+- [CI روی PR شماره ۲۲](https://github.com/alfamaniya/GhestYar/actions/runs/53184224990) موفق شد: Shared Unit و Android Unit هر دو موفق شدند؛ Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow `skipped` شد. PR #22 با Commit `5aa14dd9b8abb13a92a25cf9d86ea90fa81fa002` در `main` ادغام شد.
 - دو Draft با نام نسخه `v0.1.0` در مخزن وجود دارند؛ پیش از انتشار عمومی باید Draft نهایی انتخاب و از انتشار نسخه تکراری جلوگیری شود.
 
 ## وضعیت پیاده‌سازی
@@ -47,7 +47,7 @@
 - مسیر اصلاح تخصیص فقط Payment تأییدشده و مانده خالص مثبت را می‌پذیرد؛ مبلغ نمی‌تواند از مانده همان تخصیص بیشتر باشد. انتقال فقط درون همان Plan و به قسط متفاوت انجام می‌شود و Reversal/Allocation جایگزین در یک تراکنش ثبت می‌شوند.
 - آزمون‌های Repository، ثبت موفق و مانده تخصیص‌نیافته صفر، رد بیش‌پرداخت، اختلاف مبلغ/ارز/تاریخ و Rollback در شکست درج Allocation را پوشش می‌دهند.
 - تست دیتابیس، بازپرداخت ترکیبی موفق و عدم ثبت Refund/Reversal در حالت بیش‌ازحد را پوشش می‌دهد.
-- آزمون‌های جدید `FinancialDateValidationRepositoryTest.kt` مسیر عمومی Payment، پرداخت متصل به قسط، هر دو مسیر بازپرداخت و Repository مستقل Refund را برای تاریخ نامعتبر، تاریخ نرمال‌شده و حفظ تاریخ خالی بررسی می‌کنند؛ اجرای CI این PR هنوز در انتظار است.
+- آزمون‌های جدید `FinancialDateValidationRepositoryTest.kt` مسیر عمومی Payment، پرداخت متصل به قسط، هر دو مسیر بازپرداخت و Repository مستقل Refund را برای تاریخ نامعتبر، تاریخ نرمال‌شده و حفظ تاریخ خالی بررسی می‌کنند؛ CI شماره `53184224990` این آزمون‌ها را همراه Shared Unit و Android Unit با موفقیت اجرا کرد.
 - فایل `FinancialLedgerDatabaseTest.kt` دارای ۲۸ تابع `@Test` است؛ `BackupDataTest.kt` نیز ۵ آزمون Android Unit دارد.
 
 ## مواردی که هنوز تأیید نشده‌اند
