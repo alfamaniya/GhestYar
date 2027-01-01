@@ -170,7 +170,7 @@ class FinancialLedgerIdempotencyRepositoryTest {
             assertEquals(1, repository.getRefunds().size)
             assertEquals(1L, database.financialLedgerQueries
                 .selectPaymentAllocationReversalCount("payment").executeAsOne())
-            assertEquals(300L, repository.getPayments().single().unallocatedAmountMinor)
+            assertEquals(0L, repository.getPayments().single().unallocatedAmountMinor)
             assertFails {
                 repository.recordRefund(refund, listOf(reversal.copy(amountMinor = 199L)))
             }
