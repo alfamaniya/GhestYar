@@ -608,3 +608,49 @@ SET resolutionStatus = 'REJECTED', resolvedPaymentId = NULL
 WHERE installmentId = ?
   AND legacyIsPaid = 1
   AND resolutionStatus = 'PENDING';
+
+-- Stable identifiers make retries observable. Exact payload matches are treated as
+-- successful replays by repositories; a reused identifier with different data is a conflict.
+selectPaymentById:
+SELECT
+    id, amountMinor, currencyCode, paymentDate, recordedAt, methodCode, methodLabel,
+    transactionReference, status, source, voidReason, idempotencyScope, idempotencyKey, createdAt
+FROM Payment
+WHERE id = ?;
+
+selectPaymentByIdempotencyKey:
+SELECT
+    id, amountMinor, currencyCode, paymentDate, recordedAt, methodCode, methodLabel,
+    transactionReference, status, source, voidReason, idempotencyScope, idempotencyKey, createdAt
+FROM Payment
+WHERE idempotencyScope = ? AND idempotencyKey = ?;
+
+selectPaymentAllocationById:
+SELECT id, paymentId, planId, installmentId, chargeId, allocatedAmountMinor, createdAt
+FROM PaymentAllocation
+WHERE id = ?;
+
+selectPaymentRefundById:
+SELECT id, paymentId, amountMinor, currencyCode, refundDate, recordedAt,
+       referenceNumber, status, reason, createdAt
+FROM PaymentRefund
+WHERE id = ?;
+
+selectPaymentRefundReversals:
+SELECT id, paymentId, paymentAllocationId, refundId, amountMinor,
+       reasonCode, createdAt, createdByDeviceId
+FROM PaymentAllocationReversal
+WHERE refundId = ?
+ORDER BY id;
+
+selectPaymentAllocationReversalById:
+SELECT id, paymentId, paymentAllocationId, refundId, amountMinor,
+       reasonCode, createdAt, createdByDeviceId
+FROM PaymentAllocationReversal
+WHERE id = ?;
+
+selectInstallmentChargeById:
+SELECT id, planId, installmentId, type, effect, title, amountMinor,
+       effectiveDate, status, description, createdAt, modifiedAt
+FROM InstallmentCharge
+WHERE id = ?;
