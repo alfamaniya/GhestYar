@@ -10,12 +10,14 @@
 - **shared:** مدل‌های دامنه، Repositoryها، منطق اقساط و دفتر مالی، SQLDelight و Migrationها.
 - **دیتابیس محلی:** در Android با SQLCipher رمزنگاری می‌شود؛ کلید دیتابیس با Android Keystore محافظت می‌شود.
 - **دفتر مالی:** Payment، Allocation، Refund، Reversal و Charge رویدادهای مستقل‌اند. مانده و وضعیت تسویه از Ledger محاسبه می‌شود؛ مقدار قدیمی `isPaid` نباید منبع حقیقت پرداخت یا مبنای ساخت Payment جعلی باشد.
+- **مدل ساده محصول:** وام، قسط و پرداخت به‌ترتیب با InstallmentPlan، Installment و Payment نمایش داده می‌شوند؛ اتصال پرداخت به قسط از PaymentAllocation عبور می‌کند. جزئیات در [راهنمای تطبیق مدل وام، اقساط و UI](docs/design/loan-data-ui-implementation-guide.md) آمده است.
 - **پشتیبان Google Drive:** فایل `ghestyar-backup.json` در `appDataFolder` ذخیره می‌شود. خروجی فعلی JSON نسخه ۵ است و خود فایل بکاپ رمزنگاری مستقل برنامه ندارد. محدودیت‌ها و سازگاری نسخه‌ها در [سند امنیت](docs/security/encryption.md) تشریح شده‌اند.
 
 ## اسناد مرجع
 
 - [نمایه وضعیت و اولویت کارهای باز](docs/documentation-status.md)
 - [معماری و طرح دیتابیس](docs/design/database-schema-design.md)
+- [راهنمای تطبیق مدل وام، اقساط و UI](docs/design/loan-data-ui-implementation-guide.md)
 - [ممیزی ماژولار بودن دیتابیس](docs/design/database-modularity-audit.md)
 - [وضعیت فعلی دفتر مالی](docs/finance/financial-ledger-current-state.md)
 - [سناریوها و نتایج آزمون دیتابیس](docs/testing/database-financial-scenarios.md)
