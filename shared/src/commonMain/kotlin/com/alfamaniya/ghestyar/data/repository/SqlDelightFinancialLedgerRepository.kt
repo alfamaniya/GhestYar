@@ -1,6 +1,8 @@
 package com.alfamaniya.ghestyar.data.repository
 
 import com.alfamaniya.ghestyar.database.GhestYarDatabase
+import com.alfamaniya.ghestyar.domain.date.isValidJalaliDate
+import com.alfamaniya.ghestyar.domain.date.normalizeJalaliDate
 import com.alfamaniya.ghestyar.domain.repository.FinancialChargeSummary
 import com.alfamaniya.ghestyar.domain.repository.FinancialLedgerRepository
 import com.alfamaniya.ghestyar.domain.repository.FinancialPaymentSummary
@@ -82,6 +84,81 @@ class SqlDelightFinancialLedgerRepository(
                 payment.recordedAt, payment.methodCode, payment.methodLabel,
                 payment.transactionReference, "CONFIRMED", "MANUAL", null, null, null,
                 payment.createdAt
+            )
+        }
+    }
+
+    /** The payment and its sole installment allocation are committed or rolled back together. */
+    override fun recordPaymentForInstallment(payment: NewPayment, allocation: NewPaymentAllocation) {
+        require(payment.id.isNotBlank()) { "شناسه پرداخت معتبر نیست." }
+        require(payment.amountMinor > 0L) { "مبلغ پرداخت باید بیشتر از صفر باشد." }
+        require(payment.currencyCode.isNotBlank()) { "واحد پول مشخص نشده است." }
+        require(allocation.id.isNotBlank()) { "شناسه تخصیص معتبر نیست." }
+        require(allocation.paymentId == payment.id) { "تخصیص باید به همین پرداخت متصل باشد." }
+        require(allocation.installmentId.isNullOrBlank().not() && allocation.chargeId == null) {
+            "پرداخت از صفحه قسط باید فقط به همان قسط تخصیص یابد."
+        }
+        require(allocation.amountMinor == payment.amountMinor) {
+            "تمام مبلغ پرداخت باید به قسط انتخاب‌شده تخصیص یابد."
+        }
+        require(allocation.amountMinor > 0L) { "مبلغ تخصیص باید بیشتر از صفر باشد." }
+        val normalizedPaymentDate = payment.paymentDate
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::normalizeJalaliDate)
+        require(normalizedPaymentDate == null || isValidJalaliDate(normalizedPaymentDate)) {
+            "تاریخ پرداخت شمسی معتبر نیست."
+        }
+
+        database.transaction {
+            val plan = database.planQueries.selectPlans().executeAsList()
+                .firstOrNull { it.id == allocation.planId }
+                ?: error("برنامه قسط پیدا نشد.")
+            require(plan.isArchived == 0L) { "ثبت پرداخت برای برنامه بایگانی‌شده مجاز نیست." }
+            require(plan.currencyCode == payment.currencyCode) {
+                "واحد پول پرداخت با واحد پول برنامه یکسان نیست."
+            }
+
+            val installmentBalance = database.financialLedgerQueries
+                .selectInstallmentBalanceForUpdate(requireNotNull(allocation.installmentId))
+                .executeAsOneOrNull()
+                ?: error("قسط انتخاب‌شده پیدا نشد.")
+            require(allocation.amountMinor <= installmentBalance) {
+                "مبلغ پرداخت از مانده قسط بیشتر است."
+            }
+
+            database.financialLedgerQueries.insertPayment(
+                payment.id,
+                payment.amountMinor,
+                payment.currencyCode,
+                normalizedPaymentDate,
+                payment.recordedAt,
+                payment.methodCode,
+                payment.methodLabel,
+                payment.transactionReference,
+                "CONFIRMED",
+                "MANUAL",
+                null,
+                null,
+                null,
+                payment.createdAt
+            )
+
+            val unallocatedBalance = database.financialLedgerQueries
+                .selectPaymentUnallocatedBalanceForUpdate(payment.id)
+                .executeAsOneOrNull()
+                ?: error("پرداخت تازه ثبت‌شده پیدا نشد.")
+            require(allocation.amountMinor <= unallocatedBalance) {
+                "مبلغ تخصیص از اعتبار تخصیص‌نیافته پرداخت بیشتر است."
+            }
+            database.financialLedgerQueries.insertPaymentAllocation(
+                allocation.id,
+                payment.id,
+                allocation.planId,
+                allocation.installmentId,
+                null,
+                allocation.amountMinor,
+                allocation.createdAt
             )
         }
     }
