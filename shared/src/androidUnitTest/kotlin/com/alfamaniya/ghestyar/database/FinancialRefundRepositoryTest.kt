@@ -4,7 +4,9 @@
 package com.alfamaniya.ghestyar.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import com.alfamaniya.ghestyar.data.repository.ConfirmedPaymentRefund
 import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialLedgerRepository
+import com.alfamaniya.ghestyar.data.repository.SqlDelightFinancialRefundRepository
 import com.alfamaniya.ghestyar.domain.repository.NewInstallmentCharge
 import com.alfamaniya.ghestyar.domain.repository.NewPayment
 import com.alfamaniya.ghestyar.domain.repository.NewPaymentAllocation
@@ -138,6 +140,61 @@ class FinancialRefundRepositoryTest {
             assertEquals(1_000L, repository.getPayments().first { it.id == "free-payment" }.unallocatedAmountMinor)
             assertEquals(500L, repository.getRefundableAllocations("allocated-payment").single().remainingAmountMinor)
             assertEquals(500L, repository.getPayments().first { it.id == "allocated-payment" }.unallocatedAmountMinor)
+        }
+    }
+
+    @Test
+    fun standaloneRefundRepositoryNormalizesValidJalaliDate() {
+        withDatabase { database ->
+            val ledgerRepository = SqlDelightFinancialLedgerRepository(database)
+            ledgerRepository.recordPayment(NewPayment("payment", 500L, "IRR", null, 1_000L, null, null, null, 1_000L))
+            val refundRepository = SqlDelightFinancialRefundRepository(database)
+
+            refundRepository.recordConfirmedRefund(
+                ConfirmedPaymentRefund(
+                    id = "standalone-refund",
+                    paymentId = "payment",
+                    amountMinor = 200L,
+                    currencyCode = "IRR",
+                    refundDate = "۱۴۰۵-۰۱-۱۴",
+                    recordedAt = 2_000L,
+                    referenceNumber = null,
+                    reason = null,
+                    createdAt = 2_000L
+                ),
+                emptyList()
+            )
+
+            assertEquals("1405/01/14", ledgerRepository.getRefunds().single().refundDate)
+        }
+    }
+
+    @Test
+    fun standaloneRefundRepositoryRejectsInvalidDateBeforeWriting() {
+        withDatabase { database ->
+            val ledgerRepository = SqlDelightFinancialLedgerRepository(database)
+            ledgerRepository.recordPayment(NewPayment("payment", 500L, "IRR", null, 1_000L, null, null, null, 1_000L))
+            val refundRepository = SqlDelightFinancialRefundRepository(database)
+
+            assertFails {
+                refundRepository.recordConfirmedRefund(
+                    ConfirmedPaymentRefund(
+                        id = "invalid-standalone-refund",
+                        paymentId = "payment",
+                        amountMinor = 200L,
+                        currencyCode = "IRR",
+                        refundDate = "1405/13/01",
+                        recordedAt = 2_000L,
+                        referenceNumber = null,
+                        reason = null,
+                        createdAt = 2_000L
+                    ),
+                    emptyList()
+                )
+            }
+
+            assertEquals(0, ledgerRepository.getRefunds().size)
+            assertEquals(500L, ledgerRepository.getPayments().single().unallocatedAmountMinor)
         }
     }
 
