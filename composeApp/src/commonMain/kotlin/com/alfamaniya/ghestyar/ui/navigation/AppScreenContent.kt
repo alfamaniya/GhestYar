@@ -155,9 +155,10 @@ fun AppScreenContent(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ExtendedFloatingActionButton(
-                            onClick = { showInstallmentPaymentDialog = true },
-                            text = { Text("ثبت پرداخت") }
-                        )
+                            onClick = { showInstallmentPaymentDialog = true }
+                        ) {
+                            Text("ثبت پرداخت")
+                        }
                         FloatingActionButton(onClick = { showAddInstallmentsDialog = true }) {
                             Text("+")
                         }
