@@ -119,7 +119,16 @@ class BackupRestoreGuardTest {
             database.transaction {
                 // Inject a prior write to verify the exception aborts and rolls back
                 // the whole transaction, not just the Plan/Installment delete.
-                database.planQueries.updatePlanDetails("Temporary title", null, "plan")
+                database.planQueries.updatePlanDetails(
+                    "Temporary title",
+                    null,
+                    null,
+                    "1405/01/01",
+                    1L,
+                    null,
+                    null,
+                    "plan"
+                )
                 BackupRestoreGuard.requireSafe(database)
                 database.planQueries.deleteAllInstallments()
                 database.planQueries.deleteAllPlans()
