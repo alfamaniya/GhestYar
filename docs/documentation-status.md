@@ -2,7 +2,7 @@
 
 - **تاریخ بازبینی:** ۲۰۲۷-۰۱-۰۱
 - **شاخه مبنای بررسی:** `main`
-- **Commit مبنای main پیش از PR جاری:** `413778a58bf688a331e9049b663968ebb9724c85` (ادغام PR #20)
+- **Commit فعلی main پیش از PR جاری:** `0bf7d9f9118a75b5c169f56c7d5aa34850949d41` (ادغام PR #21)
 - **مبنای صحت‌سنجی:** README، Workflowها، Gradle و نسخه برنامه، SQLDelight و Migrationها، Repositoryهای مالی، UI برنامه/اقساط/دفتر مالی، BackupData، آزمون‌های مالی و نتایج GitHub Actions.
 - **نقش این سند:** نمایه وضعیت فعلی و مرجع اولویت کارهای باز؛ گزارش‌های قدیمی فقط در آرشیو نگهداری می‌شوند.
 
@@ -18,7 +18,8 @@
 | UI مالی | صفحه دفتر مالی و ثبت دریافت وجه عمومی، تخصیص، بازپرداخت و ابطال Payment حفظ شده‌اند. صفحه جزئیات هر قسط تاریخچه Payment/Allocation/Refund/Reversal/Charge و وضعیت ابطال را از Ledger نمایش می‌دهد؛ اصلاح تخصیص و انتقال اتمیک به قسط دیگر نیز در همان صفحه فراهم شده است. CI مربوط به PR #19 موفق است؛ بازبینی دستی دستگاه همچنان انجام نشده است |
 | UI برنامه و اقساط | فرم ایجاد برنامه و تولید اقساط اولیه، کارت خلاصه با شمارش واقعی، ویرایش مشخصات Plan، فهرست همه اقساط و جریان افزودن قسط به برنامه موجود در صفحه جزئیات، State، UseCase و Repository پیاده‌سازی و در PR شماره ۱۵ ادغام شده‌اند |
 | نگاشت Plan | `installmentCount` تعداد برنامه‌ریزی‌شده است، نه تعداد واقعی. فرم ویرایش تعداد برنامه‌ریزی‌شده و تعداد واقعی ثبت‌شده را جدا نمایش می‌دهد؛ تغییر هدف برنامه‌ریزی هیچ ردیف قسطی ایجاد/حذف نمی‌کند. این رفتار در PR #20 ادغام شده است؛ DataSource و Schema تغییری نکرده‌اند |
-| مبلغ پیش‌فرض | در شاخه PR جاری، فرم ایجاد دو ورودی جدا برای مبلغ اقساط اولیه و `defaultAmountMinor` دارد. مبلغ پیش‌فرض مستقل در Plan ذخیره و هنگام افزودن قسط جدید پیشنهاد می‌شود؛ خالی‌بودن آن به `NULL` منجر می‌شود. نتیجه CI این تغییر هنوز ثبت نشده است |
+| مبلغ پیش‌فرض | PR #21 با Commit ادغام `0bf7d9f9118a75b5c169f56c7d5aa34850949d41` در `main` قرار دارد. فرم ایجاد مبلغ اقساط اولیه و `defaultAmountMinor` را جدا می‌گیرد؛ مقدار پیش‌فرض در Plan ذخیره و هنگام افزودن قسط جدید پیشنهاد می‌شود. CI شماره `53180497405` موفق است |
+| تاریخ‌های مالی | اعتبارسنجی تاریخ اختیاری Payment در مسیر عمومی و مسیر متصل به قسط، و تاریخ اختیاری Refund در مسیر مانده آزاد، Refund ترکیبی و Repository مستقل اضافه شده است. تاریخ نامعتبر پیش از تراکنش رد و ارقام فارسی/عربی و جداکننده نرمال می‌شوند؛ آزمون‌های Repository افزوده شده‌اند و CI این تغییر در انتظار اجرا است |
 | پرداخت متصل به قسط | `FinancialLedgerRepository.recordPaymentForInstallment`، پرداخت و تخصیص کامل آن به قسط انتخاب‌شده را در یک تراکنش ثبت می‌کند. مسیر عمومی Payment و تخصیص جداگانه/چندمقصدی حفظ شده است |
 | Backup | خروجی JSON نسخه ۵ شامل Plan، Installment و داده‌های هسته مالی؛ Import نسخه‌های ۱ تا ۵ |
 | امنیت بکاپ | JSON در Google Drive بدون رمزنگاری مستقل برنامه ذخیره می‌شود؛ این تصمیم محصول حفظ شده است |
@@ -30,14 +31,16 @@
 | اجرا | نتیجه | آنچه واقعاً اثبات می‌کند |
 |---|---|---|
 | [CI روی PR شماره ۸](https://github.com/alfamaniya/GhestYar/actions/runs/53156417004) | موفق | Shared Unit و هر دو Android Unit برای تغییر مسیر Artifactهای Release موفق شدند؛ این اجرا روی Commit شاخه PR و پیش از ادغام بود |
-| [CI پس از Push به main](https://github.com/alfamaniya/GhestYar/actions/runs/53156884874) | `skipped` | Commit پیام `[run ci]` نداشت؛ شرط Workflow اجرای Push را رد کرده است. این نتیجه شکست آزمون نیست |
+| [CI پس از Push به main](https://github.com/alfamaniya/GhestYar/actions/runs/53156884874) | `skipped` | پیام Commit شامل `[run ci]` نبود؛ شرط Workflow اجرای Push را رد کرد. این نتیجه شکست آزمون نیست |
 | [Android Test APK](https://github.com/alfamaniya/GhestYar/actions/runs/53157050491) | موفق | Keystore رسمی آماده شد؛ Shared Unit اجرا شد؛ Staging Debug APK ساخته، بررسی و به‌عنوان Artifact بارگذاری شد |
-| [Android Signed Draft Release](https://github.com/alfamaniya/GhestYar/actions/runs/53157069981) | موفق | Shared Unit موفق شد؛ Production Release APK و AAB ساخته و از نظر هویت، گواهی و امضا بررسی شدند؛ Draft Release و فایل SHA256SUMS ایجاد شدند |
-| [CI روی PR شماره ۱۳](https://github.com/alfamaniya/GhestYar/actions/runs/53170833188) | موفق | Shared Unit و Android Unit هر دو Flavor روی Commit سرشاخه PR `1c9174b9340d573597e158de9384690690e76bf4` موفق شدند؛ PR سپس با Commit ادغام `eccd2e93861462dbf1438f740aec08f711e6a07f` در main ادغام شد |
-| [CI روی PR شماره ۱۵](https://github.com/alfamaniya/GhestYar/actions/runs/53173125957) | موفق | Shared Unit و Android Unit هر دو Flavor روی سرشاخه PR موفق شدند. Job ساخت APK امضاشده در Pull Request طبق سیاست Workflow `skipped` شد |
-| [CI روی PR شماره ۱۷](https://github.com/alfamaniya/GhestYar/actions/runs/53174556786) | موفق | Shared Unit و Android Unit هر دو Flavor روی Commit نهایی PR موفق شدند؛ Job ساخت APKهای امضاشده در Pull Request طبق سیاست Workflow `skipped` شد |
-| [CI روی PR شماره ۱۹](https://github.com/alfamaniya/GhestYar/actions/runs/53178050187) | موفق | Shared Unit و Android Unit هر دو موفق شدند؛ Job ساخت APKهای امضاشده در PR طبق سیاست Workflow `skipped` شد. PR #19 با Commit `1755dc474745dc0233a5f8d42b27a429a6a3a674` در `main` ادغام شده است |
-| [CI روی PR شماره ۲۰](https://github.com/alfamaniya/GhestYar/actions/runs/53179441965) | موفق | Shared Unit و Android Unit هر دو موفق شدند؛ ساخت APK امضاشده در PR طبق سیاست Workflow `skipped` شد. PR #20 با Commit `413778a58bf688a331e9049b663968ebb9724c85` در `main` ادغام شد |
+| [Android Signed Draft Release](https://github.com/alfamaniya/GhestYar/actions/runs/53157069981) | موفق | Shared Unit موفق شد؛ Production Release APK و AAB ساخته و از نظر هویت، گواهی و امضا بررسی شدند؛ Draft Release و فایل SHA-256 ایجاد شدند |
+| [CI روی PR شماره ۱۳](https://github.com/alfamaniya/GhestYar/actions/runs/53170833188) | موفق | Shared Unit و Android Unit هر دو Flavor روی Commit سرشاخه PR `1c9174b9340d573597e158de9384690690e76bf4` موفق شدند؛ PR با Commit `eccd2e93861462dbf1438f740aec08f711e6a07f` در main ادغام شد |
+| [CI روی PR شماره ۱۵](https://github.com/alfamaniya/GhestYar/actions/runs/53173125957) | موفق | Shared Unit و Android Unit هر دو Flavor روی سرشاخه PR موفق شدند؛ Job ساخت APK امضاشده طبق سیاست PR اجرا نشد |
+| [CI روی PR شماره ۱۷](https://github.com/alfamaniya/GhestYar/actions/runs/53174556786) | موفق | Shared Unit و Android Unit هر دو Flavor روی Commit نهایی PR موفق شدند؛ Job ساخت APK امضاشده طبق سیاست PR اجرا نشد |
+| [CI روی PR شماره ۱۹](https://github.com/alfamaniya/GhestYar/actions/runs/53178050187) | موفق | Shared Unit و Android Unit هر دو موفق شدند؛ Job ساخت APK امضاشده طبق سیاست PR اجرا نشد. PR #19 با Commit `1755dc474745dc0233a5f8d42b27a429a6a3a674` ادغام شد |
+| [CI روی PR شماره ۲۰](https://github.com/alfamaniya/GhestYar/actions/runs/53179441965) | موفق | Shared Unit و Android Unit هر دو موفق شدند؛ Job ساخت APK امضاشده طبق سیاست PR اجرا نشد. PR #20 با Commit `413778a58bf688a331e9049b663968ebb9724c85` ادغام شد |
+| [CI روی PR شماره ۲۱](https://github.com/alfamaniya/GhestYar/actions/runs/53180497405) | موفق | Shared Unit و Android Unit موفق شدند؛ Job ساخت APK امضاشده طبق سیاست PR اجرا نشد. PR #21 با Commit `0bf7d9f9118a75b5c169f56c7d5aa34850949d41` ادغام شد |
+| CI اعتبارسنجی تاریخ Payment/Refund | در انتظار ایجاد/اجرای PR | آزمون‌های جدید Repository به تغییرات اضافه شده‌اند؛ هنوز نتیجه CI برای این تغییر صادر نشده است |
 
 ### وضعیت Draft Release
 
@@ -66,10 +69,10 @@
 - CI مربوط به PR شماره ۱۳ نیز Shared و هر دو Android Unit را موفق اجرا کرده است؛ این اجرا پیش از ادغام PR انجام شد.
 - CI مربوط به PR شماره ۱۵ نیز Shared Unit و Android Unit هر دو Flavor را موفق اجرا کرده است؛ ساخت APK امضاشده در Pull Request عمداً اجرا نشده است.
 - CI مربوط به PR شماره ۱۷ نیز Shared Unit و Android Unit هر دو Flavor را موفق اجرا کرده است؛ این اجرا شامل آزمون جدید Repository پرداخت اتمیک و کامپایل UI جدید بود.
-- `InstallmentPaymentRepositoryTest.kt` سناریوهای ثبت موفق Payment+Allocation، رد بیش‌پرداخت، Rollback کامل هنگام شکست درج Allocation، عدم تطابق مبلغ، اختلاف ارز و تاریخ شمسی نامعتبر را پوشش می‌دهد. CI شماره `53178050187` نیز آزمون‌های تاریخچه رویدادهای قسط، نمایش Refund/Charge/ابطال Payment، اصلاح تخصیص، انتقال اتمیک و رد انتقال بین‌برنامه‌ای را با موفقیت اجرا کرده است.
-- آزمون Instrumented مهاجرت SQLCipher نسخه ۶ به ۸ در `composeApp/src/androidInstrumentedTest` نگهداری می‌شود؛ اجرای موفق آن روی دستگاه Android واقعی هنوز ثبت نشده است.
+- `InstallmentPaymentRepositoryTest.kt` سناریوهای ثبت موفق Payment+Allocation، رد بیش‌پرداخت، Rollback کامل هنگام شکست درج Allocation، عدم تطابق مبلغ، اختلاف ارز و تاریخ شمسی نامعتبر را پوشش می‌دهد. CI شماره `53178050187` آزمون‌های تاریخچه رویدادهای قسط، نمایش Refund/Charge/ابطال Payment، اصلاح تخصیص، انتقال اتمیک و رد انتقال بین‌برنامه‌ای را موفق اجرا کرده است.
 - PR #20، CI شماره `53179441965`، Fake Repository و آزمون‌های `UpdatePlan` را برای همه فیلدهای قابل ویرایش، پاک‌کردن مقادیر اختیاری و اعتبارسنجی تاریخ/تعداد/مبلغ با موفقیت اجرا کرد.
-- در شاخه PR جاری، آزمون Android Unit `InstallmentPlanRepositoryTest` ذخیره و بازخوانی SQLDelight مبلغ پیش‌فرض مستقل از مقادیر اقساط اولیه و حالت NULL را پوشش می‌دهد؛ نتیجه CI هنوز مشخص نشده است.
+- PR #21، CI شماره `53180497405`، آزمون Android Unit `InstallmentPlanRepositoryTest` را برای ذخیره و بازخوانی SQLDelight مبلغ پیش‌فرض مستقل از مقادیر اقساط اولیه و حالت NULL با موفقیت اجرا کرد.
+- `FinancialDateValidationRepositoryTest.kt` پنج آزمون جدید برای مسیر عمومی Payment، پرداخت متصل به قسط، بازپرداخت مانده آزاد، Refund ترکیبی و Repository مستقل Refund دارد. رد تاریخ نامعتبر بدون mutation و نرمال‌سازی ارقام فارسی/عربی بررسی می‌شوند؛ CI این تغییر هنوز اجرا نشده است.
 - آزمون‌های `AddInstallmentsToPlan` برای ادامه شماره‌گذاری، تولید سررسید ماهانه، مبلغ پیش‌فرض/مبلغ جایگزین، برنامه بایگانی‌شده، نبود مبلغ و سقف ۶۰۰ اضافه شده‌اند و CI آن‌ها را با موفقیت اجرا کرده است.
 - آزمون تراکنش `InstallmentLocalDataSource.addInstallments` به‌صورت مستقل و بازبینی دستی UI روی دستگاه Android هنوز انجام نشده‌اند.
 - بازبینی دستی UI برای مسیر پرداخت مستقیم روی دستگاه Android نیز هنوز انجام نشده است.
@@ -89,8 +92,8 @@
 **انجام‌شده در این دوره — ثبت پرداخت از جزئیات قسط:** PR شماره ۱۷ با Commit `1464059d7cb0e865b06c78b27df0263933b8fce7` در `main` ادغام شد. CI شماره `53174556786` برای Shared Unit و Android Unit هر دو Flavor موفق بود. Payment و Allocation قسط انتخاب‌شده در یک تراکنش ثبت می‌شوند؛ پرداخت می‌تواند جزئی باشد و چند Payment برای یک قسط مجاز است. مسیر عمومی دفتر مالی و تخصیص چندمقصدی حفظ شده‌اند. جزئیات در [گزارش ثبت پرداخت از جزئیات قسط](finance/installment-linked-payment-implementation.md) آمده است.
 
 1. **تکمیل‌شده — معنای تعداد اقساط:** PR #20 با Commit `413778a58bf688a331e9049b663968ebb9724c85` ادغام شد. UI تعداد برنامه‌ریزی‌شده و تعداد واقعی را جدا نشان می‌دهد و آزمون‌های UpdatePlan برای فیلدهای قابل ویرایش و اعتبارسنجی کامل شدند. CI شماره `53179441965` برای Shared و Android Unit موفق بود.
-2. **در PR جاری، در انتظار CI — مبلغ پیش‌فرض هنگام ایجاد:** فرم ایجاد، مبلغ اقساط اولیه و مبلغ پیش‌فرض اقساط بعدی را جدا می‌گیرد؛ مقدار دوم در Plan ذخیره می‌شود و برای افزودن قسط پیشنهاد خواهد شد. آزمون SQLDelight ذخیره/بازخوانی مستقل و مقدار NULL افزوده شده است.
-3. تکمیل اعتبارسنجی تاریخ Payment و Refund در همه مسیرهای Repository/UseCase؛ مسیر پرداخت متصل به قسط تاریخ Payment را اعتبارسنجی می‌کند، اما تاریخ Refund و مسیر عمومی Payment هنوز نیازمند تکمیل‌اند.
+2. **تکمیل‌شده — مبلغ پیش‌فرض هنگام ایجاد:** PR #21 با Commit `0bf7d9f9118a75b5c169f56c7d5aa34850949d41` ادغام شد. فرم ایجاد، مبلغ اقساط اولیه و مبلغ پیش‌فرض اقساط بعدی را جدا می‌گیرد؛ مقدار دوم در Plan ذخیره و هنگام افزودن قسط پیشنهاد می‌شود. CI شماره `53180497405` برای Shared و Android Unit موفق بود.
+3. **در انتظار CI PR جاری — اعتبارسنجی تاریخ Payment و Refund:** اعتبارسنجی تاریخ اختیاری در مسیر عمومی Payment، پرداخت متصل به قسط، Refund مانده آزاد، Refund ترکیبی و Repository مستقل اعمال شد. تاریخ نامعتبر قبل از تراکنش رد می‌شود؛ تاریخ معتبر نرمال و تاریخ خالی NULL باقی می‌ماند. آزمون‌های Repository اضافه شده‌اند.
 4. تعیین تکلیف LegacyInstallmentPaymentState با نمایش، تأیید یا رد صریح؛ بدون ساخت Payment یا تاریخ پرداخت جعلی.
 5. افزودن آزمون رقابت چند writer، retry و idempotency برای Payment، Allocation، Refund و Charge.
 6. بازبینی دستی جریان‌های مالی و اقساط روی دستگاه و اندازه‌های مختلف صفحه؛ آزمون Instrumented SQLCipher و Restore واقعی نیز مستقل باقی می‌مانند.
@@ -116,6 +119,7 @@
 | [گزارش پیاده‌سازی افزودن قسط به برنامه موجود](design/loan-data-ui-append-installments-implementation.md) | تصمیم‌ها، رفتار اجراشده، شواهد CI و محدودیت آزمون‌های باقی‌مانده نخستین مورد P1 |
 | [گزارش ثبت پرداخت از جزئیات قسط](finance/installment-linked-payment-implementation.md) | رفتار UI، مرز تراکنش Payment/Allocation، اعتبارسنجی و شواهد CI برای پرداخت اتمیک قسط |
 | [گزارش تاریخچه مالی اختصاصی هر قسط](finance/installment-financial-history-implementation.md) | Query تاریخچه، نمایش رویدادهای Ledger، اصلاح و انتقال اتمیک تخصیص، آزمون‌ها و محدودیت‌های QA |
+| [گزارش اعتبارسنجی تاریخ Payment و Refund](finance/payment-refund-date-validation-implementation.md) | قرارداد تاریخ اختیاری، مسیرهای Repository، نرمال‌سازی، رد ورودی نامعتبر و آزمون‌ها |
 | [ممیزی ماژولار بودن دیتابیس](design/database-modularity-audit.md) | ارزیابی تفکیک SQLDelight، Gradle، Repositoryها، Triggerها و پیشنهاد مسیر بهبود؛ بدون تغییر Schema |
 | [وضعیت دفتر مالی](finance/financial-ledger-current-state.md) | وضعیت جاری UI، Repository، عملیات مالی و کارهای باز |
 | [سناریوها و نتایج آزمون دیتابیس](testing/database-financial-scenarios.md) | Fixture، قواعد مثبت/منفی، آزمون‌های واقعی و شواهد اجرای آن‌ها |
