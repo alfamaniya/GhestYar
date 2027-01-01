@@ -71,9 +71,12 @@ class LegacyInstallmentPaymentReconciliationRepositoryTest {
     fun cannotConfirmUsingPaymentThatIsNotAllocatedToThisInstallment() {
         withDatabase { database ->
             seedLegacyPaidInstallment(database)
+            insertPayment(database, "linked-payment", 1_000L)
+            allocate(database, "linked-allocation", "linked-payment", 1_000L)
             insertPayment(database, "other-payment", 1_000L)
             val repository = SqlDelightFinancialLedgerRepository(database)
 
+            assertEquals(0L, repository.getInstallmentBalances("plan").single().balanceMinor)
             assertFails {
                 repository.confirmLegacyInstallmentPaymentState("installment", "other-payment")
             }
@@ -82,7 +85,7 @@ class LegacyInstallmentPaymentReconciliationRepositoryTest {
                 "PENDING",
                 repository.getLegacyInstallmentPaymentStates("plan").single().resolutionStatus
             )
-            assertEquals(1_000L, repository.getInstallmentBalances("plan").single().balanceMinor)
+            assertEquals(0L, repository.getInstallmentBalances("plan").single().balanceMinor)
         }
     }
 
