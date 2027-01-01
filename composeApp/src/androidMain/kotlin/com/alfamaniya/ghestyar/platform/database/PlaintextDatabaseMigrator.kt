@@ -10,9 +10,8 @@ import java.io.FileInputStream
 /**
  * Builds and verifies an encrypted staging copy of the legacy plaintext database.
  *
- * This operation intentionally never replaces or deletes the source database. The caller must
- * keep the application database closed while preparing the copy. Activation is a separate,
- * future step after instrumentation tests prove data preservation and rollback behaviour.
+ * The copy operation never replaces or deletes the source database. Activation is performed
+ * separately, only after the staging database has been checkpointed and verified.
  */
 object PlaintextDatabaseMigrator {
     private const val DATABASE_NAME = "ghestyar.db"
@@ -22,6 +21,51 @@ object PlaintextDatabaseMigrator {
     @Synchronized
     fun prepareEncryptedCopy(context: Context, databaseKey: ByteArray): File? =
         prepareEncryptedCopyInternal(context, databaseKey, null)
+
+    @Synchronized
+    fun hasLegacyPlaintextDatabase(context: Context): Boolean {
+        val source = context.getDatabasePath(DATABASE_NAME)
+        return source.exists() && source.length() > 0L && isPlaintextSQLite(source)
+    }
+
+    /** Atomically activates a verified staging copy and retains the plaintext source for recovery. */
+    @Synchronized
+    fun activateEncryptedCopy(context: Context, staging: File): Boolean {
+        val source = context.getDatabasePath(DATABASE_NAME)
+        check(staging.exists() && staging.length() > 0L) {
+            "Encrypted database staging copy is missing."
+        }
+        check(staging.parentFile == source.parentFile) {
+            "Encrypted database staging copy is outside the application database directory."
+        }
+
+        val backup = File(source.parentFile, source.name + ".plaintext-backup")
+        check(!backup.exists()) {
+            "An earlier plaintext backup already exists; refusing to activate again."
+        }
+
+        if (!source.renameTo(backup)) {
+            throw IllegalStateException("Could not preserve the plaintext database before activation.")
+        }
+
+        return try {
+            if (!staging.renameTo(source)) {
+                throw IllegalStateException("Could not activate the encrypted database staging copy.")
+            }
+            listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                File(source.absolutePath + suffix).delete()
+            }
+            true
+        } catch (failure: Exception) {
+            if (backup.exists() && !source.exists()) {
+                check(backup.renameTo(source)) {
+                    "Could not restore the plaintext database after activation failure."
+                }
+            }
+            staging.delete()
+            throw failure
+        }
+    }
 
     /** Internal fault-injection seam used only by instrumentation tests. */
     @Synchronized
